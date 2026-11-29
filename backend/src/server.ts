@@ -2,20 +2,21 @@ import express, { Request, Response } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
-import dotenv from 'dotenv';
 import { prisma } from './config/db';
+import { env } from './config/env';
+import authRoutes from './routes/authRoutes';
+import { errorHandler, notFoundHandler } from './middlewares/errorMiddleware';
 
-dotenv.config();
-
-const app = express();
-const PORT = process.env.PORT || 4000;
+export const app = express();
 
 app.use(helmet());
-app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
-  credentials: true,
-}));
-app.use(express.json());
+app.use(
+  cors({
+    origin: env.FRONTEND_URL,
+    credentials: true,
+  })
+);
+app.use(express.json({ limit: '1mb' }));
 app.use(cookieParser());
 
 // Health-check endpoint with live PostgreSQL connection check
@@ -37,6 +38,13 @@ app.get('/api/v1/health', async (_req: Request, res: Response) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}/api/v1/health`);
-});
+app.use('/api/v1/auth', authRoutes);
+
+app.use(notFoundHandler);
+app.use(errorHandler);
+
+if (require.main === module) {
+  app.listen(env.PORT, () => {
+    console.log(`Server running on http://localhost:${env.PORT}/api/v1/health`);
+  });
+}
