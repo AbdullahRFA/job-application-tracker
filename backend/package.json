@@ -6,7 +6,7 @@
   "scripts": {
     "test": "tsx --test tests/**/*.test.ts",
     "dev": "tsx watch src/server.ts",
-    "build": "prisma generate && tsc && mkdir -p public",
+    "build": "prisma generate && tsc && mkdir -p public && printf 'User-agent: *\\nDisallow: /\\n' > public/robots.txt",
     "postinstall": "prisma generate",
     "start": "node dist/server.js"
   },
