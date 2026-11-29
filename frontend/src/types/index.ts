@@ -1,0 +1,98 @@
+export type RoleName = 'USER' | 'ADMIN' | 'SUPER_ADMIN';
+export type UserStatus = 'ACTIVE' | 'SUSPENDED';
+export type CompanyTier = 'TIER_1' | 'TIER_2' | 'TIER_3';
+export type ApplicationStatus =
+  | 'APPLIED'
+  | 'IN_PROGRESS'
+  | 'INTERVIEW_SCHEDULED'
+  | 'OFFER_RECEIVED'
+  | 'REJECTED'
+  | 'WITHDRAWN';
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: RoleName;
+  status: UserStatus;
+  isEmailVerified: boolean;
+  emailRemindersOptIn: boolean;
+  aiOptIn: boolean;
+  createdAt?: string;
+  lastLoginAt?: string | null;
+}
+
+export interface Application {
+  id: string;
+  userId: string;
+  companyName: string;
+  tier: CompanyTier;
+  jobRole: string;
+  deadline: string;
+  status: ApplicationStatus;
+  jobPostLink: string | null;
+  hrContact: string | null;
+  feedback: string | null;
+  action: string | null;
+  createdAt: string;
+  updatedAt: string;
+  isOverdue: boolean;
+  msRemaining: number;
+}
+
+export interface DashboardSummary {
+  counters: {
+    total: number;
+    appliedOrInProgress: number;
+    interviewsScheduled: number;
+    offersReceived: number;
+    rejected: number;
+    withdrawn: number;
+    overdue: number;
+  };
+  upcomingDeadlines7Days: Application[];
+  urgentReminders48Hours: Application[];
+  charts: {
+    byStatus: { status: ApplicationStatus; count: number }[];
+    byMonth: { month: string; count: number }[];
+  };
+}
+
+export interface Pagination {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface ActivityLog {
+  id: string;
+  userId: string;
+  actionType: string;
+  entity: string;
+  ipAddress: string | null;
+  metadata: Record<string, unknown> | null;
+  timestamp: string;
+}
+
+export interface AuditLog {
+  id: string;
+  adminId: string | null;
+  action: string;
+  targetId: string;
+  details: Record<string, unknown> | null;
+  timestamp: string;
+  admin?: {
+    id: string;
+    name: string;
+    email: string;
+    role: RoleName;
+  } | null;
+}
+
+export interface SystemSettings {
+  maxFailedLoginAttempts: number;
+  lockoutDurationMinutes: number;
+  sessionIdleTimeoutMinutes: number;
+  requireEmailVerification: boolean;
+}
