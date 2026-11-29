@@ -6,7 +6,7 @@
   "scripts": {
     "test": "tsx --test tests/**/*.test.ts",
     "dev": "tsx watch src/server.ts",
-    "build": "tsc",
+    "build": "prisma generate && tsc && mkdir -p public",
     "postinstall": "prisma generate",
     "start": "node dist/server.js"
   },
