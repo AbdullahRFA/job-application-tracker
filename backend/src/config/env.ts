@@ -27,4 +27,12 @@ export const env = {
   LOCKOUT_DURATION_MINUTES: Number(process.env.LOCKOUT_DURATION_MINUTES) || 15,
   SESSION_IDLE_TIMEOUT_MINUTES: Number(process.env.SESSION_IDLE_TIMEOUT_MINUTES) || 30,
   BCRYPT_ROUNDS: Number(process.env.BCRYPT_ROUNDS) || 12,
+  SMTP_HOST: process.env.SMTP_HOST || '',
+  SMTP_PORT: Number(process.env.SMTP_PORT) || 587,
+  SMTP_SECURE: process.env.SMTP_SECURE === 'true',
+  SMTP_USER: process.env.SMTP_USER || '',
+  SMTP_PASS: process.env.SMTP_PASS || '',
+  SMTP_FROM: process.env.SMTP_FROM || 'JobTrack <no-reply@jobtracker.com>',
+  CRON_SECRET: process.env.CRON_SECRET || '',
+  REMINDER_WINDOW_HOURS: Number(process.env.REMINDER_WINDOW_HOURS) || 48,
 };

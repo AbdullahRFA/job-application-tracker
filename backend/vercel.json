@@ -8,5 +8,11 @@
       "source": "/(.*)",
       "destination": "/api"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/v1/reminders/dispatch",
+      "schedule": "0 9 * * *"
+    }
   ]
 }
