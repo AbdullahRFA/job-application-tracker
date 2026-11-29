@@ -1,0 +1,279 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import {
+  AlertTriangle,
+  Bell,
+  Briefcase,
+  CalendarClock,
+  CheckCircle2,
+  Plus,
+  XCircle,
+} from 'lucide-react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { AppShell } from '@/components/AppShell';
+import { CountdownBadge } from '@/components/CountdownBadge';
+import { ApplicationModal } from '@/components/ApplicationModal';
+import { api, getApiErrorMessage } from '@/lib/api';
+import { DashboardSummary } from '@/types';
+
+const STATUS_LABELS: Record<string, string> = {
+  APPLIED: 'Applied',
+  IN_PROGRESS: 'In Progress',
+  INTERVIEW_SCHEDULED: 'Interview',
+  OFFER_RECEIVED: 'Offer',
+  REJECTED: 'Rejected',
+  WITHDRAWN: 'Withdrawn',
+};
+
+export default function DashboardPage() {
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+
+  const loadSummary = useCallback(async () => {
+    try {
+      const res = await api.get('/dashboard/summary');
+      setSummary(res.data.data);
+      setError(null);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Failed to load dashboard'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadSummary();
+  }, [loadSummary]);
+
+  const cards = summary
+    ? [
+        {
+          label: 'Total Applications',
+          value: summary.counters.total,
+          icon: Briefcase,
+          color: 'text-indigo-600 bg-indigo-50',
+        },
+        {
+          label: 'Applied / In Progress',
+          value: summary.counters.appliedOrInProgress,
+          icon: CalendarClock,
+          color: 'text-sky-600 bg-sky-50',
+        },
+        {
+          label: 'Interviews Scheduled',
+          value: summary.counters.interviewsScheduled,
+          icon: Bell,
+          color: 'text-amber-600 bg-amber-50',
+        },
+        {
+          label: 'Offers Received',
+          value: summary.counters.offersReceived,
+          icon: CheckCircle2,
+          color: 'text-emerald-600 bg-emerald-50',
+        },
+        {
+          label: 'Rejected',
+          value: summary.counters.rejected,
+          icon: XCircle,
+          color: 'text-rose-600 bg-rose-50',
+        },
+      ]
+    : [];
+
+  return (
+    <AppShell>
+      <div className="space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
+            <p className="text-sm text-slate-600">
+              Your job search metrics, upcoming deadlines, and application trends.
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <Link
+              href="/applications"
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              View All Applications
+            </Link>
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+            >
+              <Plus className="h-4 w-4" />
+              Add Application
+            </button>
+          </div>
+        </div>
+
+        {error && (
+          <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            {error}
+          </div>
+        )}
+
+        {summary && summary.urgentReminders48Hours.length > 0 && (
+          <div
+            role="status"
+            className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
+              <div>
+                <h2 className="text-sm font-semibold text-amber-900">
+                  {summary.urgentReminders48Hours.length} deadline(s) within 48 hours
+                </h2>
+                <p className="text-xs text-amber-800">
+                  {summary.urgentReminders48Hours
+                    .map((a) => `${a.companyName} (${a.jobRole})`)
+                    .join(', ')}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/applications"
+              className="text-xs font-semibold text-amber-900 underline hover:text-amber-700"
+            >
+              Review now
+            </Link>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <div key={i} className="h-28 animate-pulse rounded-xl border border-slate-200 bg-white" />
+            ))}
+          </div>
+        ) : (
+          summary && (
+            <>
+              <section aria-label="Summary counters" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                {cards.map((card) => {
+                  const Icon = card.icon;
+                  return (
+                    <div
+                      key={card.label}
+                      className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-slate-500">{card.label}</span>
+                        <span className={`rounded-lg p-2 ${card.color}`}>
+                          <Icon className="h-4 w-4" />
+                        </span>
+                      </div>
+                      <p className="mt-3 text-3xl font-bold text-slate-900 tabular-nums">
+                        {card.value}
+                      </p>
+                    </div>
+                  );
+                })}
+              </section>
+
+              <div className="grid gap-6 lg:grid-cols-2">
+                <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+                  <h2 className="text-base font-semibold text-slate-900">Applications by Status</h2>
+                  <div className="mt-4 h-64 w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        data={summary.charts.byStatus.map((item) => ({
+                          name: STATUS_LABELS[item.status] || item.status,
+                          count: item.count,
+                        }))}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                        <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                        <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                        <Tooltip />
+                        <Bar dataKey="count" fill="#4f46e5" radius={[6, 6, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </section>
+
+                <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+                  <h2 className="text-base font-semibold text-slate-900">Applications by Month</h2>
+                  <div className="mt-4 h-64 w-full">
+                    {summary.charts.byMonth.length === 0 ? (
+                      <div className="flex h-full items-center justify-center text-sm text-slate-500">
+                        Add applications to see monthly trends.
+                      </div>
+                    ) : (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={summary.charts.byMonth}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                          <XAxis dataKey="month" tick={{ fontSize: 12 }} />
+                          <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                          <Tooltip />
+                          <Bar dataKey="count" fill="#0ea5e9" radius={[6, 6, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    )}
+                  </div>
+                </section>
+              </div>
+
+              <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-base font-semibold text-slate-900">
+                    Upcoming Deadlines (Next 7 Days)
+                  </h2>
+                  {summary.counters.overdue > 0 && (
+                    <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">
+                      {summary.counters.overdue} overdue
+                    </span>
+                  )}
+                </div>
+
+                {summary.upcomingDeadlines7Days.length === 0 ? (
+                  <p className="mt-4 text-sm text-slate-500">
+                    No active deadlines within the next 7 days.
+                  </p>
+                ) : (
+                  <div className="mt-4 divide-y divide-slate-100">
+                    {summary.upcomingDeadlines7Days.map((app) => (
+                      <div
+                        key={app.id}
+                        className="flex flex-wrap items-center justify-between gap-3 py-3"
+                      >
+                        <div>
+                          <p className="text-sm font-semibold text-slate-900">
+                            {app.companyName} — <span className="font-normal text-slate-700">{app.jobRole}</span>
+                          </p>
+                          <p className="text-xs text-slate-500">
+                            Due {new Date(app.deadline).toLocaleString()} • {app.action || 'No next action set'}
+                          </p>
+                        </div>
+                        <CountdownBadge deadline={app.deadline} status={app.status} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </>
+          )
+        )}
+      </div>
+
+      <ApplicationModal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        onSaved={loadSummary}
+      />
+    </AppShell>
+  );
+}
