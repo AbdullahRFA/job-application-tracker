@@ -12,6 +12,7 @@ export default function ProfilePage() {
   const [emailRemindersOptIn, setEmailRemindersOptIn] = useState(user?.emailRemindersOptIn || false);
   const [aiOptIn, setAiOptIn] = useState(user?.aiOptIn || false);
   const [saving, setSaving] = useState(false);
+  const [testingReminder, setTestingReminder] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,6 +41,20 @@ export default function ProfilePage() {
       setError(getApiErrorMessage(err));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleTestReminder = async () => {
+    setTestingReminder(true);
+    setMessage(null);
+    setError(null);
+    try {
+      const res = await api.post('/reminders/test-mine');
+      setMessage(res.data.message);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Failed to send test reminder'));
+    } finally {
+      setTestingReminder(false);
     }
   };
 
@@ -145,13 +160,23 @@ export default function ProfilePage() {
             </label>
           </div>
 
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
-          >
-            {saving ? 'Saving...' : 'Save Preferences'}
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+            >
+              {saving ? 'Saving...' : 'Save Preferences'}
+            </button>
+            <button
+              type="button"
+              disabled={testingReminder}
+              onClick={handleTestReminder}
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            >
+              {testingReminder ? 'Sending...' : 'Send Test Reminder'}
+            </button>
+          </div>
         </form>
 
         <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">

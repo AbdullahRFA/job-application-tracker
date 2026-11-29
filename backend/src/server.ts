@@ -8,6 +8,7 @@ import authRoutes from './routes/authRoutes';
 import applicationRoutes from './routes/applicationRoutes';
 import dashboardRoutes from './routes/dashboardRoutes';
 import adminRoutes from './routes/adminRoutes';
+import reminderRoutes from './routes/reminderRoutes';
 import { errorHandler, notFoundHandler } from './middlewares/errorMiddleware';
 
 export const app = express();
@@ -45,6 +46,7 @@ app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/applications', applicationRoutes);
 app.use('/api/v1/dashboard', dashboardRoutes);
 app.use('/api/v1/admin', adminRoutes);
+app.use('/api/v1/reminders', reminderRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

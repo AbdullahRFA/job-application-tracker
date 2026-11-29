@@ -50,3 +50,7 @@ Requires `ADMIN` or `SUPER_ADMIN` role (`403` for `USER`). Private `feedback` fi
 - `PATCH /admin/roles/:roleName/permissions` — Update permissions for a role.
 - `GET /admin/settings` — Get security settings (`maxFailedLoginAttempts`, `lockoutDurationMinutes`, `sessionIdleTimeoutMinutes`, `requireEmailVerification`).
 - `PATCH /admin/settings` — Update security settings (logged to `AuditLog`).
+
+## Email Reminders (`/reminders`)
+- `GET /reminders/dispatch` / `POST /reminders/dispatch` — Dispatch 48-hour deadline reminder emails to opted-in users (`FR-NOT-02`). Protected by `CRON_SECRET` or `ADMIN`/`SUPER_ADMIN` JWT; deduplicated per user every 24 hours.
+- `POST /reminders/test-mine` — Authenticated user triggers a test deadline reminder email for their own upcoming deadlines.
