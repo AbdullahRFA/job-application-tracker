@@ -33,6 +33,17 @@ export const resetPasswordSchema = z.object({
   password: passwordSchema,
 });
 
+const optionalProfileUrl = z
+  .union([z.string().trim().url('Must be a valid URL (https://...)'), z.literal(''), z.null()])
+  .optional()
+  .transform((val) => (val === '' ? null : val));
+
+const optionalProfileText = (maxLen: number) =>
+  z
+    .union([z.string().trim().max(maxLen), z.literal(''), z.null()])
+    .optional()
+    .transform((val) => (val === '' ? null : val));
+
 export const updateProfileSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
   emailRemindersOptIn: z.boolean().optional(),
@@ -43,4 +54,20 @@ export const updateProfileSchema = z.object({
     .max(43200, 'Reminder lead time cannot exceed 30 days (43,200 minutes)')
     .optional(),
   aiOptIn: z.boolean().optional(),
+  headline: optionalProfileText(160),
+  bio: optionalProfileText(3000),
+  phone: optionalProfileText(40),
+  skills: z.array(z.string().trim().min(1).max(50)).max(30).optional(),
+  linkedinUrl: optionalProfileUrl,
+  githubUrl: optionalProfileUrl,
+  portfolioUrl: optionalProfileUrl,
+  experienceSummary: optionalProfileText(4000),
+  locationName: optionalProfileText(200),
+  locationLat: z.number().min(-90).max(90).nullable().optional(),
+  locationLng: z.number().min(-180).max(180).nullable().optional(),
+});
+
+export const uploadAvatarSchema = z.object({
+  imageBase64: z.string().min(10, 'Image data is required'),
+  mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
 });

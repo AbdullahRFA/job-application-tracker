@@ -109,11 +109,22 @@ export function AppShell({ children, allowedRoles }: AppShellProps) {
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="hidden sm:flex items-center gap-2 text-right">
+            <div className="hidden sm:flex items-center gap-2.5 text-right">
               <div>
                 <p className="text-sm font-medium text-slate-900 leading-none">{user.name}</p>
                 <p className="mt-1 text-xs text-slate-500">{user.role.replace('_', ' ')}</p>
               </div>
+              {user.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt={user.name}
+                  className="h-8 w-8 rounded-full object-cover ring-1 ring-slate-200"
+                />
+              ) : (
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">
+                  {user.name.charAt(0).toUpperCase()}
+                </div>
+              )}
             </div>
             <button
               type="button"

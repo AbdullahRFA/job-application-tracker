@@ -12,6 +12,7 @@ import {
   resendVerification,
   resetPassword,
   updateMe,
+  uploadAvatar,
   verifyEmail,
 } from '../controllers/authController';
 import { authenticate } from '../middlewares/authMiddleware';
@@ -41,6 +42,7 @@ router.post('/reset-password', authRateLimiter, resetPassword);
 
 router.get('/me', authenticate, getMe);
 router.patch('/me', authenticate, updateMe);
+router.post('/me/avatar', authenticate, uploadAvatar);
 router.get('/me/export', authenticate, exportPersonalData);
 router.delete('/me', authenticate, deleteAccount);
 
