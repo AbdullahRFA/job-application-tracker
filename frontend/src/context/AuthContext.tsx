@@ -2,7 +2,15 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { api, setStoredToken } from '@/lib/api';
+import {
+  api,
+  clearStoredTokens,
+  getStoredRefreshToken,
+  getStoredToken,
+  setStoredRefreshToken,
+  setStoredToken,
+} from '@/lib/api';
+import { getCached, invalidateCache, setCached } from '@/lib/cache';
 import { User } from '@/types';
 
 interface AuthContextValue {
@@ -20,23 +28,35 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [sessionIdleTimeoutMinutes, setSessionIdleTimeoutMinutes] = useState(30);
+  const cachedUser = getCached<User>('auth_user');
+  const [user, setUser] = useState<User | null>(cachedUser);
+  const [loading, setLoading] = useState(!cachedUser);
+  const [sessionIdleTimeoutMinutes, setSessionIdleTimeoutMinutes] = useState(480);
   const [idleNotice, setIdleNotice] = useState<string | null>(null);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const router = useRouter();
 
   const refreshUser = useCallback(async () => {
+    const hasToken = Boolean(getStoredToken() || getStoredRefreshToken());
+    if (!hasToken) {
+      setUser(null);
+      invalidateCache();
+      setLoading(false);
+      return;
+    }
+
     try {
       const res = await api.get('/auth/me');
-      setUser(res.data.data.user);
+      const fetchedUser = res.data.data.user as User;
+      setUser(fetchedUser);
+      setCached('auth_user', fetchedUser);
       if (typeof res.data.data.sessionIdleTimeoutMinutes === 'number') {
         setSessionIdleTimeoutMinutes(res.data.data.sessionIdleTimeoutMinutes);
       }
     } catch {
       setUser(null);
-      setStoredToken(null);
+      clearStoredTokens();
+      invalidateCache();
     } finally {
       setLoading(false);
     }
@@ -53,7 +73,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // Ignore network errors during logout
       } finally {
-        setStoredToken(null);
+        clearStoredTokens();
+        invalidateCache();
         setUser(null);
         if (reason) {
           setIdleNotice(reason);
@@ -64,7 +85,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [router]
   );
 
-  // FR-AUTH-08: Idle session timeout
+  // FR-AUTH-08: Idle session timeout (default 8h, configurable by Super Admin)
   useEffect(() => {
     if (!user) {
       if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
@@ -81,25 +102,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const events: (keyof WindowEventMap)[] = ['mousedown', 'keydown', 'scroll', 'touchstart'];
     events.forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        resetTimer();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
     resetTimer();
 
     return () => {
       if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
       events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [user, sessionIdleTimeoutMinutes, logout]);
 
   const login = async (email: string, password: string): Promise<User> => {
     setIdleNotice(null);
+    invalidateCache();
     const res = await api.post('/auth/login', { email, password });
-    const { accessToken, user: loggedInUser, sessionIdleTimeoutMinutes: timeout } = res.data.data;
+    const {
+      accessToken,
+      refreshToken,
+      user: loggedInUser,
+      sessionIdleTimeoutMinutes: timeout,
+    } = res.data.data;
     if (accessToken) {
       setStoredToken(accessToken);
+    }
+    if (refreshToken) {
+      setStoredRefreshToken(refreshToken);
     }
     if (typeof timeout === 'number') {
       setSessionIdleTimeoutMinutes(timeout);
     }
     setUser(loggedInUser);
+    setCached('auth_user', loggedInUser);
     return loggedInUser;
   };
 
