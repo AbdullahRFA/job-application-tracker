@@ -11,6 +11,7 @@ export const api = axios.create({
 });
 
 const TOKEN_KEY = 'jobtrack_access_token';
+const REFRESH_TOKEN_KEY = 'jobtrack_refresh_token';
 
 export function getStoredToken(): string | null {
   if (typeof window === 'undefined') return null;
@@ -24,6 +25,25 @@ export function setStoredToken(token: string | null): void {
   } else {
     window.localStorage.removeItem(TOKEN_KEY);
   }
+}
+
+export function getStoredRefreshToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  return window.localStorage.getItem(REFRESH_TOKEN_KEY);
+}
+
+export function setStoredRefreshToken(token: string | null): void {
+  if (typeof window === 'undefined') return;
+  if (token) {
+    window.localStorage.setItem(REFRESH_TOKEN_KEY, token);
+  } else {
+    window.localStorage.removeItem(REFRESH_TOKEN_KEY);
+  }
+}
+
+export function clearStoredTokens(): void {
+  setStoredToken(null);
+  setStoredRefreshToken(null);
 }
 
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
@@ -74,10 +94,13 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const res = await api.post('/auth/refresh');
+        const storedRefresh = getStoredRefreshToken();
+        const res = await api.post('/auth/refresh', storedRefresh ? { refreshToken: storedRefresh } : {});
         const newToken = res.data?.data?.accessToken as string | undefined;
+        const newRefresh = res.data?.data?.refreshToken as string | undefined;
         if (newToken) {
           setStoredToken(newToken);
+          if (newRefresh) setStoredRefreshToken(newRefresh);
           processQueue(newToken);
           if (originalRequest.headers) {
             originalRequest.headers.Authorization = `Bearer ${newToken}`;
@@ -85,7 +108,7 @@ api.interceptors.response.use(
           return api(originalRequest);
         }
       } catch {
-        setStoredToken(null);
+        clearStoredTokens();
         processQueue(null);
       } finally {
         isRefreshing = false;

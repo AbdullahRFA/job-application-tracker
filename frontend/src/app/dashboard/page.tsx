@@ -24,6 +24,7 @@ import { AppShell } from '@/components/AppShell';
 import { CountdownBadge } from '@/components/CountdownBadge';
 import { ApplicationModal } from '@/components/ApplicationModal';
 import { api, getApiErrorMessage } from '@/lib/api';
+import { getCached, invalidateCache, setCached } from '@/lib/cache';
 import { DashboardSummary } from '@/types';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -37,8 +38,9 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export default function DashboardPage() {
-  const [summary, setSummary] = useState<DashboardSummary | null>(null);
-  const [loading, setLoading] = useState(true);
+  const cachedSummary = getCached<DashboardSummary>('dashboard_summary');
+  const [summary, setSummary] = useState<DashboardSummary | null>(cachedSummary);
+  const [loading, setLoading] = useState(!cachedSummary);
   const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -46,6 +48,7 @@ export default function DashboardPage() {
     try {
       const res = await api.get('/dashboard/summary');
       setSummary(res.data.data);
+      setCached('dashboard_summary', res.data.data);
       setError(null);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load dashboard'));
@@ -273,7 +276,10 @@ export default function DashboardPage() {
       <ApplicationModal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        onSaved={loadSummary}
+        onSaved={() => {
+          invalidateCache('applications_list');
+          loadSummary();
+        }}
       />
     </AppShell>
   );

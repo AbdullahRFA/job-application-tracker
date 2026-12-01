@@ -56,7 +56,7 @@ function getCookieOptions(maxAgeMs: number): CookieOptions {
   return {
     httpOnly: true,
     secure: isProd,
-    sameSite: isProd ? 'strict' : 'lax',
+    sameSite: isProd ? 'none' : 'lax',
     maxAge: maxAgeMs,
     path: '/',
   };
@@ -273,8 +273,8 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
       ipAddress,
     });
 
-    res.cookie('accessToken', accessToken, getCookieOptions(15 * 60 * 1000));
-    res.cookie('refreshToken', refreshToken, getCookieOptions(7 * 24 * 60 * 60 * 1000));
+    res.cookie('accessToken', accessToken, getCookieOptions(2 * 60 * 60 * 1000));
+    res.cookie('refreshToken', refreshToken, getCookieOptions(30 * 24 * 60 * 60 * 1000));
 
     res.status(200).json({
       success: true,
@@ -355,10 +355,13 @@ export async function refresh(req: Request, res: Response, next: NextFunction): 
       isEmailVerified: user.isEmailVerified,
     });
 
-    res.cookie('accessToken', accessToken, getCookieOptions(15 * 60 * 1000));
+    const newRefreshToken = signRefreshToken(user.id);
+
+    res.cookie('accessToken', accessToken, getCookieOptions(2 * 60 * 60 * 1000));
+    res.cookie('refreshToken', newRefreshToken, getCookieOptions(30 * 24 * 60 * 60 * 1000));
     res.status(200).json({
       success: true,
-      data: { accessToken },
+      data: { accessToken, refreshToken: newRefreshToken },
     });
   } catch (err) {
     next(err);

@@ -28,6 +28,7 @@ import { CountdownBadge } from '@/components/CountdownBadge';
 import { ApplicationModal } from '@/components/ApplicationModal';
 import { ApplicationDetailModal } from '@/components/ApplicationDetailModal';
 import { api, getApiErrorMessage } from '@/lib/api';
+import { getCached, invalidateCache, setCached } from '@/lib/cache';
 import { Application, ApplicationStatus, CompanyTier } from '@/types';
 
 const TIER_LABELS: Record<CompanyTier, { label: string; badge: string; accent: string }> = {
@@ -59,8 +60,9 @@ const STATUS_OPTIONS: { value: ApplicationStatus; label: string; pill: string }[
 ];
 
 export default function ApplicationsPage() {
-  const [applications, setApplications] = useState<Application[]>([]);
-  const [loading, setLoading] = useState(true);
+  const cachedApps = getCached<Application[]>('applications_list');
+  const [applications, setApplications] = useState<Application[]>(cachedApps ?? []);
+  const [loading, setLoading] = useState(!cachedApps);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
@@ -77,8 +79,11 @@ export default function ApplicationsPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const fetchApplications = useCallback(async () => {
+    const hasFilters = Boolean(search.trim() || statusFilter || tierFilter || overdueOnly);
     try {
-      setLoading(true);
+      if (!hasFilters && !getCached<Application[]>('applications_list')) {
+        setLoading(true);
+      }
       const params: Record<string, string> = { limit: '100' };
       if (search.trim()) params.search = search.trim();
       if (statusFilter) params.status = statusFilter;
@@ -87,6 +92,9 @@ export default function ApplicationsPage() {
 
       const res = await api.get('/applications', { params });
       setApplications(res.data.data.items);
+      if (!hasFilters) {
+        setCached('applications_list', res.data.data.items);
+      }
       setError(null);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load applications'));
@@ -96,16 +104,25 @@ export default function ApplicationsPage() {
   }, [search, statusFilter, tierFilter, overdueOnly]);
 
   useEffect(() => {
+    if (!search.trim()) {
+      fetchApplications();
+      return;
+    }
     const timer = setTimeout(() => {
       fetchApplications();
     }, 200);
     return () => clearTimeout(timer);
-  }, [fetchApplications]);
+  }, [fetchApplications, search]);
 
   const handleStatusChange = async (id: string, status: ApplicationStatus) => {
     try {
       await api.patch(`/applications/${id}`, { status });
-      setApplications((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)));
+      setApplications((prev) => {
+        const next = prev.map((a) => (a.id === id ? { ...a, status } : a));
+        setCached('applications_list', next);
+        return next;
+      });
+      invalidateCache('dashboard_summary');
       setNotice('Status updated.');
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to update status'));
@@ -116,7 +133,12 @@ export default function ApplicationsPage() {
     if (!window.confirm(`Delete application for ${app.companyName} (${app.jobRole})?`)) return;
     try {
       await api.delete(`/applications/${app.id}`);
-      setApplications((prev) => prev.filter((a) => a.id !== app.id));
+      setApplications((prev) => {
+        const next = prev.filter((a) => a.id !== app.id);
+        setCached('applications_list', next);
+        return next;
+      });
+      invalidateCache('dashboard_summary');
       setNotice('Application deleted.');
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to delete application'));
@@ -618,7 +640,10 @@ export default function ApplicationsPage() {
         open={modalOpen}
         initial={editingApp}
         onClose={() => setModalOpen(false)}
-        onSaved={fetchApplications}
+        onSaved={() => {
+          invalidateCache('dashboard_summary');
+          fetchApplications();
+        }}
       />
     </AppShell>
   );
