@@ -20,7 +20,7 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '4mb' }));
 app.use(cookieParser());
 
 // Health-check endpoint with live PostgreSQL connection check

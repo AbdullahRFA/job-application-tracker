@@ -35,4 +35,7 @@ export const env = {
   SMTP_FROM: process.env.SMTP_FROM || 'JobTrack <no-reply@jobtracker.com>',
   CRON_SECRET: process.env.CRON_SECRET || '',
   REMINDER_WINDOW_HOURS: Number(process.env.REMINDER_WINDOW_HOURS) || 48,
+  SUPABASE_URL: process.env.SUPABASE_URL || '',
+  SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
+  SUPABASE_STORAGE_BUCKET: process.env.SUPABASE_STORAGE_BUCKET || 'avatars',
 };

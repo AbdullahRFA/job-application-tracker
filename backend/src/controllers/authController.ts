@@ -20,8 +20,36 @@ import {
   registerSchema,
   resetPasswordSchema,
   updateProfileSchema,
+  uploadAvatarSchema,
   verifyEmailSchema,
 } from '../validators/authValidator';
+import { uploadAvatarToSupabase } from '../services/storageService';
+
+const USER_PROFILE_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  role: true,
+  status: true,
+  isEmailVerified: true,
+  emailRemindersOptIn: true,
+  reminderLeadMinutes: true,
+  aiOptIn: true,
+  avatarUrl: true,
+  headline: true,
+  bio: true,
+  phone: true,
+  skills: true,
+  linkedinUrl: true,
+  githubUrl: true,
+  portfolioUrl: true,
+  experienceSummary: true,
+  locationName: true,
+  locationLat: true,
+  locationLng: true,
+  createdAt: true,
+  lastLoginAt: true,
+} as const;
 
 function getCookieOptions(maxAgeMs: number): CookieOptions {
   const isProd = env.NODE_ENV === 'production';
@@ -265,6 +293,18 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
           emailRemindersOptIn: user.emailRemindersOptIn,
           reminderLeadMinutes: user.reminderLeadMinutes,
           aiOptIn: user.aiOptIn,
+          avatarUrl: user.avatarUrl,
+          headline: user.headline,
+          bio: user.bio,
+          phone: user.phone,
+          skills: user.skills,
+          linkedinUrl: user.linkedinUrl,
+          githubUrl: user.githubUrl,
+          portfolioUrl: user.portfolioUrl,
+          experienceSummary: user.experienceSummary,
+          locationName: user.locationName,
+          locationLat: user.locationLat,
+          locationLng: user.locationLng,
         },
       },
     });
@@ -429,19 +469,7 @@ export async function getMe(req: Request, res: Response, next: NextFunction): Pr
 
     const user = await prisma.user.findUnique({
       where: { id: req.user.id },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        status: true,
-        isEmailVerified: true,
-        emailRemindersOptIn: true,
-        reminderLeadMinutes: true,
-        aiOptIn: true,
-        createdAt: true,
-        lastLoginAt: true,
-      },
+      select: USER_PROFILE_SELECT,
     });
 
     if (!user) {
@@ -471,17 +499,7 @@ export async function updateMe(req: Request, res: Response, next: NextFunction):
     const updated = await prisma.user.update({
       where: { id: req.user.id },
       data,
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        status: true,
-        isEmailVerified: true,
-        emailRemindersOptIn: true,
-        reminderLeadMinutes: true,
-        aiOptIn: true,
-      },
+      select: USER_PROFILE_SELECT,
     });
 
     await logActivity({
@@ -495,6 +513,45 @@ export async function updateMe(req: Request, res: Response, next: NextFunction):
     res.status(200).json({
       success: true,
       message: 'Profile updated successfully',
+      data: { user: updated },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function uploadAvatar(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!req.user) {
+      throw new AppError('Authentication required', 401);
+    }
+
+    const { imageBase64, mimeType } = uploadAvatarSchema.parse(req.body);
+    const stripped = imageBase64.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
+    const buffer = Buffer.from(stripped, 'base64');
+
+    if (buffer.length === 0 || buffer.length > 2 * 1024 * 1024) {
+      throw new AppError('Profile image must be between 1 byte and 2 MB', 400);
+    }
+
+    const avatarUrl = await uploadAvatarToSupabase(req.user.id, buffer, mimeType);
+
+    const updated = await prisma.user.update({
+      where: { id: req.user.id },
+      data: { avatarUrl },
+      select: USER_PROFILE_SELECT,
+    });
+
+    await logActivity({
+      userId: req.user.id,
+      actionType: 'AVATAR_UPDATE',
+      entity: 'User',
+      ipAddress: getClientIp(req),
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Profile picture uploaded successfully',
       data: { user: updated },
     });
   } catch (err) {

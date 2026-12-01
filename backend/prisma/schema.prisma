@@ -75,6 +75,18 @@ model User {
   emailRemindersOptIn Boolean      @default(false) @map("email_reminders_opt_in") // FR-NOT-02
   reminderLeadMinutes Int          @default(2880) @map("reminder_lead_minutes")   // Custom reminder lead time in minutes (default 48h)
   aiOptIn             Boolean      @default(false) @map("ai_opt_in")         // FR-RAG-03 (Phase 2 readiness)
+  avatarUrl           String?      @map("avatar_url")
+  headline            String?
+  bio                 String?      @db.Text
+  phone               String?
+  skills              String[]     @default([])
+  linkedinUrl         String?      @map("linkedin_url")
+  githubUrl           String?      @map("github_url")
+  portfolioUrl        String?      @map("portfolio_url")
+  experienceSummary   String?      @db.Text @map("experience_summary")
+  locationName        String?      @map("location_name")
+  locationLat         Float?       @map("location_lat")
+  locationLng         Float?       @map("location_lng")
   createdAt           DateTime     @default(now()) @map("created_at")
   updatedAt           DateTime     @updatedAt @map("updated_at")
   lastLoginAt         DateTime?    @map("last_login_at")

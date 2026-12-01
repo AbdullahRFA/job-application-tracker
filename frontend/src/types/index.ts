@@ -20,6 +20,18 @@ export interface User {
   emailRemindersOptIn: boolean;
   reminderLeadMinutes?: number;
   aiOptIn: boolean;
+  avatarUrl?: string | null;
+  headline?: string | null;
+  bio?: string | null;
+  phone?: string | null;
+  skills?: string[];
+  linkedinUrl?: string | null;
+  githubUrl?: string | null;
+  portfolioUrl?: string | null;
+  experienceSummary?: string | null;
+  locationName?: string | null;
+  locationLat?: number | null;
+  locationLng?: number | null;
   createdAt?: string;
   lastLoginAt?: string | null;
 }
