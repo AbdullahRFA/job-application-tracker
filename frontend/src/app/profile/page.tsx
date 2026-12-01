@@ -398,21 +398,33 @@ export default function ProfilePage() {
           </div>
         </section>
 
-        {/* Edit Profile, Location & Reminder Settings Form (shown only when editingProfile is true) */}
+        {/* Edit Profile Pop-up Modal (shown when editingProfile is true) */}
         {editingProfile && (
-        <form onSubmit={handleSave} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-slate-900">
-              Edit LinkedIn Profile, Location &amp; Preferences
-            </h2>
-            <button
-              type="button"
-              onClick={() => setEditingProfile(false)}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Cancel
-            </button>
-          </div>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-profile-modal-title"
+          onClick={() => setEditingProfile(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs overflow-y-auto"
+        >
+          <form
+            onSubmit={handleSave}
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] w-full max-w-3xl overflow-y-auto space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+          >
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h2 id="edit-profile-modal-title" className="text-lg font-semibold text-slate-900">
+                Edit LinkedIn Profile, Location &amp; Preferences
+              </h2>
+              <button
+                type="button"
+                aria-label="Close edit profile modal"
+                onClick={() => setEditingProfile(false)}
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -661,14 +673,7 @@ export default function ProfilePage() {
             </label>
           </div>
 
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
-            >
-              {saving ? 'Saving...' : 'Save Profile & Preferences'}
-            </button>
+          <div className="flex flex-wrap justify-between gap-3 border-t border-slate-100 pt-4">
             <button
               type="button"
               disabled={testingReminder}
@@ -677,8 +682,25 @@ export default function ProfilePage() {
             >
               {testingReminder ? 'Sending...' : 'Send Test Reminder'}
             </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingProfile(false)}
+                className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+              >
+                {saving ? 'Saving...' : 'Save Profile & Preferences'}
+              </button>
+            </div>
           </div>
-        </form>
+          </form>
+        </div>
         )}
 
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
