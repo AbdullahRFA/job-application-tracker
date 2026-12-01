@@ -9,35 +9,53 @@ import {
   useLegacyTable as useReactTable,
 } from '@tanstack/react-table/legacy';
 import {
+  ArrowRight,
   ArrowUpDown,
+  Briefcase,
   Download,
   ExternalLink,
+  LayoutGrid,
+  List,
   Pencil,
   Plus,
   Search,
+  Sparkles,
   Trash2,
   Upload,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { CountdownBadge } from '@/components/CountdownBadge';
 import { ApplicationModal } from '@/components/ApplicationModal';
+import { ApplicationDetailModal } from '@/components/ApplicationDetailModal';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { Application, ApplicationStatus, CompanyTier } from '@/types';
 
-const TIER_LABELS: Record<CompanyTier, string> = {
-  TIER_1: 'Tier 1',
-  TIER_2: 'Tier 2',
-  TIER_3: 'Tier 3',
+const TIER_LABELS: Record<CompanyTier, { label: string; badge: string; accent: string }> = {
+  TIER_1: {
+    label: 'Tier 1',
+    badge: 'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200',
+    accent: 'from-indigo-500 to-violet-500',
+  },
+  TIER_2: {
+    label: 'Tier 2',
+    badge: 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200',
+    accent: 'from-sky-500 to-cyan-500',
+  },
+  TIER_3: {
+    label: 'Tier 3',
+    badge: 'bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-200',
+    accent: 'from-slate-400 to-slate-500',
+  },
 };
 
-const STATUS_OPTIONS: { value: ApplicationStatus; label: string }[] = [
-  { value: 'NOT_APPLIED_YET', label: 'Not applied yet' },
-  { value: 'APPLIED', label: 'Applied' },
-  { value: 'IN_PROGRESS', label: 'In Progress' },
-  { value: 'INTERVIEW_SCHEDULED', label: 'Interview Scheduled' },
-  { value: 'OFFER_RECEIVED', label: 'Offer Received' },
-  { value: 'REJECTED', label: 'Rejected' },
-  { value: 'WITHDRAWN', label: 'Withdrawn' },
+const STATUS_OPTIONS: { value: ApplicationStatus; label: string; pill: string }[] = [
+  { value: 'NOT_APPLIED_YET', label: 'Not applied yet', pill: 'border-slate-300 bg-slate-100 text-slate-700' },
+  { value: 'APPLIED', label: 'Applied', pill: 'border-blue-200 bg-blue-50 text-blue-700' },
+  { value: 'IN_PROGRESS', label: 'In Progress', pill: 'border-amber-200 bg-amber-50 text-amber-800' },
+  { value: 'INTERVIEW_SCHEDULED', label: 'Interview Scheduled', pill: 'border-purple-200 bg-purple-50 text-purple-700' },
+  { value: 'OFFER_RECEIVED', label: 'Offer Received', pill: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
+  { value: 'REJECTED', label: 'Rejected', pill: 'border-rose-200 bg-rose-50 text-rose-700' },
+  { value: 'WITHDRAWN', label: 'Withdrawn', pill: 'border-zinc-200 bg-zinc-100 text-zinc-600' },
 ];
 
 export default function ApplicationsPage() {
@@ -45,6 +63,7 @@ export default function ApplicationsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -54,6 +73,7 @@ export default function ApplicationsPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingApp, setEditingApp] = useState<Application | null>(null);
+  const [selectedApp, setSelectedApp] = useState<Application | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const fetchApplications = useCallback(async () => {
@@ -144,7 +164,13 @@ export default function ApplicationsPage() {
           return (
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-semibold text-slate-900">{app.companyName}</span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedApp(app)}
+                  className="font-semibold text-slate-900 hover:text-indigo-600 text-left"
+                >
+                  {app.companyName}
+                </button>
                 {app.jobPostLink && (
                   <a
                     href={app.jobPostLink}
@@ -172,8 +198,8 @@ export default function ApplicationsPage() {
         accessorKey: 'tier',
         header: 'Tier',
         cell: ({ row }) => (
-          <span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
-            {TIER_LABELS[row.original.tier]}
+          <span className={`inline-flex rounded-md px-2 py-0.5 text-xs font-medium ${TIER_LABELS[row.original.tier].badge}`}>
+            {TIER_LABELS[row.original.tier].label}
           </span>
         ),
       },
@@ -272,11 +298,36 @@ export default function ApplicationsPage() {
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Job Applications</h1>
             <p className="text-sm text-slate-600">
-              Manage your applications, live countdowns, HR contacts, and next actions.
+              Click any card to inspect the full job description, timeline, and notes.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5">
+              <button
+                type="button"
+                aria-label="Card view"
+                onClick={() => setViewMode('cards')}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium ${
+                  viewMode === 'cards' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                Cards
+              </button>
+              <button
+                type="button"
+                aria-label="Table view"
+                onClick={() => setViewMode('table')}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium ${
+                  viewMode === 'table' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <List className="h-3.5 w-3.5" />
+                Table
+              </button>
+            </div>
+
             <input
               ref={fileInputRef}
               type="file"
@@ -306,7 +357,7 @@ export default function ApplicationsPage() {
                 setEditingApp(null);
                 setModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-indigo-700"
             >
               <Plus className="h-4 w-4" />
               Add Application
@@ -325,7 +376,7 @@ export default function ApplicationsPage() {
           </div>
         )}
 
-        <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-4">
           <div className="relative">
             <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
             <input
@@ -375,43 +426,170 @@ export default function ApplicationsPage() {
           </label>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
-          <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600">
-              {table.getHeaderGroups().map((headerGroup) => (
-                <tr key={headerGroup.id}>
-                  {headerGroup.headers.map((header) => (
-                    <th key={header.id} className="px-4 py-3">
-                      {header.isPlaceholder ? null : (
-                        <button
-                          type="button"
-                          onClick={header.column.getToggleSortingHandler()}
-                          className="inline-flex items-center gap-1 hover:text-slate-900"
+        {loading ? (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white" />
+            ))}
+          </div>
+        ) : applications.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+            <Briefcase className="mx-auto h-10 w-10 text-slate-400" />
+            <h2 className="mt-3 text-base font-semibold text-slate-900">No applications found</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Click &ldquo;Add Application&rdquo; to create your first job card.
+            </p>
+          </div>
+        ) : viewMode === 'cards' ? (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {applications.map((app) => {
+              const tierInfo = TIER_LABELS[app.tier];
+              const statusInfo =
+                STATUS_OPTIONS.find((s) => s.value === app.status) ?? STATUS_OPTIONS[0];
+
+              return (
+                <article
+                  key={app.id}
+                  onClick={() => setSelectedApp(app)}
+                  className="group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg"
+                >
+                  {/* Top gradient accent */}
+                  <div className={`h-1.5 w-full bg-gradient-to-r ${tierInfo.accent}`} />
+
+                  <div className="flex flex-1 flex-col p-5 space-y-4">
+                    {/* Header: Company + Tier + Quick Edit/Delete */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-start gap-3 min-w-0">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-sm font-bold text-indigo-700 ring-1 ring-indigo-100">
+                          {app.companyName.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <h2 className="truncate text-base font-bold text-slate-900 group-hover:text-indigo-600">
+                            {app.companyName}
+                          </h2>
+                          <p className="truncate text-sm font-medium text-slate-600">{app.jobRole}</p>
+                        </div>
+                      </div>
+
+                      <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${tierInfo.badge}`}>
+                        {tierInfo.label}
+                      </span>
+                    </div>
+
+                    {/* Status & Live Countdown */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div onClick={(e) => e.stopPropagation()}>
+                        <select
+                          aria-label={`Status for ${app.companyName}`}
+                          value={app.status}
+                          onChange={(e) =>
+                            handleStatusChange(app.id, e.target.value as ApplicationStatus)
+                          }
+                          className={`rounded-full border px-2.5 py-1 text-xs font-semibold focus:outline-none ${statusInfo.pill}`}
                         >
-                          {flexRender(header.column.columnDef.header, header.getContext())}
-                          {header.column.getCanSort() && <ArrowUpDown className="h-3 w-3" />}
-                        </button>
-                      )}
-                    </th>
-                  ))}
-                </tr>
-              ))}
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {loading ? (
-                <tr>
-                  <td colSpan={columns.length} className="px-4 py-8 text-center text-slate-500">
-                    Loading applications...
-                  </td>
-                </tr>
-              ) : table.getRowModel().rows.length === 0 ? (
-                <tr>
-                  <td colSpan={columns.length} className="px-4 py-8 text-center text-slate-500">
-                    No applications found. Click &ldquo;Add Application&rdquo; to create your first record.
-                  </td>
-                </tr>
-              ) : (
-                table.getRowModel().rows.map((row) => (
+                          {STATUS_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <CountdownBadge deadline={app.deadline} status={app.status} />
+                    </div>
+
+                    {/* Next Action & Deadline timestamp */}
+                    <div className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs space-y-1">
+                      <div className="flex items-start gap-1.5 text-slate-700">
+                        <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-500 mt-0.5" />
+                        <span className="line-clamp-2">
+                          <strong className="font-semibold text-slate-800">Action:</strong>{' '}
+                          {app.action || 'No next action set'}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        Deadline: {new Date(app.deadline).toLocaleString()}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Card Footer: Job Link & Edit/Delete Actions */}
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-5 py-3"
+                  >
+                    {app.jobPostLink ? (
+                      <a
+                        href={app.jobPostLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800"
+                      >
+                        Job Link
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedApp(app)}
+                        className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-indigo-600"
+                      >
+                        View details
+                        <ArrowRight className="h-3 w-3" />
+                      </button>
+                    )}
+
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        aria-label={`Edit ${app.companyName}`}
+                        onClick={() => {
+                          setEditingApp(app);
+                          setModalOpen(true);
+                        }}
+                        className="rounded-lg p-1.5 text-slate-500 hover:bg-white hover:text-indigo-600 hover:shadow-xs"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Delete ${app.companyName}`}
+                        onClick={() => handleDelete(app)}
+                        className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                {table.getHeaderGroups().map((headerGroup) => (
+                  <tr key={headerGroup.id}>
+                    {headerGroup.headers.map((header) => (
+                      <th key={header.id} className="px-4 py-3">
+                        {header.isPlaceholder ? null : (
+                          <button
+                            type="button"
+                            onClick={header.column.getToggleSortingHandler()}
+                            className="inline-flex items-center gap-1 hover:text-slate-900"
+                          >
+                            {flexRender(header.column.columnDef.header, header.getContext())}
+                            {header.column.getCanSort() && <ArrowUpDown className="h-3 w-3" />}
+                          </button>
+                        )}
+                      </th>
+                    ))}
+                  </tr>
+                ))}
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {table.getRowModel().rows.map((row) => (
                   <tr key={row.id} className="hover:bg-slate-50/60">
                     {row.getVisibleCells().map((cell) => (
                       <td key={cell.id} className="px-4 py-3 align-top">
@@ -419,12 +597,22 @@ export default function ApplicationsPage() {
                       </td>
                     ))}
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
+
+      <ApplicationDetailModal
+        application={selectedApp}
+        onClose={() => setSelectedApp(null)}
+        onEdit={(app) => {
+          setEditingApp(app);
+          setModalOpen(true);
+        }}
+        onDelete={handleDelete}
+      />
 
       <ApplicationModal
         open={modalOpen}
