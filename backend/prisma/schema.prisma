@@ -30,6 +30,7 @@ enum CompanyTier {
 
 // Section 1.4: Defined application status stages
 enum ApplicationStatus {
+  NOT_APPLIED_YET
   APPLIED
   IN_PROGRESS
   INTERVIEW_SCHEDULED
@@ -98,9 +99,11 @@ model Application {
   jobRole     String            @map("job_role")
   deadline    DateTime
   status      ApplicationStatus @default(APPLIED)
-  jobPostLink String?           @map("job_post_link")
-  hrContact   String?           @map("hr_contact")
-  feedback    String?           @db.Text // Section 3.5 Note: Private notes/feedback protected from Admin view
+  jobPostLink       String?           @map("job_post_link")
+  hrContact         String?           @map("hr_contact")
+  jobDescription    String?           @db.Text @map("job_description")
+  approxJoiningDate DateTime?         @map("approx_joining_date")
+  feedback          String?           @db.Text // Section 3.5 Note: Private notes/feedback protected from Admin view
   action      String?           @db.Text
   createdAt   DateTime          @default(now()) @map("created_at")
   updatedAt   DateTime          @updatedAt @map("updated_at") // FR-APP-06: "Last Modified" timestamp

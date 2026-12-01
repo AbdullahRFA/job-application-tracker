@@ -27,6 +27,7 @@ import { api, getApiErrorMessage } from '@/lib/api';
 import { DashboardSummary } from '@/types';
 
 const STATUS_LABELS: Record<string, string> = {
+  NOT_APPLIED_YET: 'Not Applied',
   APPLIED: 'Applied',
   IN_PROGRESS: 'In Progress',
   INTERVIEW_SCHEDULED: 'Interview',

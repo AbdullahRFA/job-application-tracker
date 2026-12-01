@@ -2,6 +2,7 @@ export type RoleName = 'USER' | 'ADMIN' | 'SUPER_ADMIN';
 export type UserStatus = 'ACTIVE' | 'SUSPENDED';
 export type CompanyTier = 'TIER_1' | 'TIER_2' | 'TIER_3';
 export type ApplicationStatus =
+  | 'NOT_APPLIED_YET'
   | 'APPLIED'
   | 'IN_PROGRESS'
   | 'INTERVIEW_SCHEDULED'
@@ -33,6 +34,8 @@ export interface Application {
   status: ApplicationStatus;
   jobPostLink: string | null;
   hrContact: string | null;
+  jobDescription: string | null;
+  approxJoiningDate: string | null;
   feedback: string | null;
   action: string | null;
   createdAt: string;

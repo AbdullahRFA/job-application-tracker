@@ -18,6 +18,11 @@ function toLocalDateTimeInput(iso?: string): string {
   return new Date(d.getTime() - offsetMs).toISOString().slice(0, 16);
 }
 
+function toLocalDateInput(iso?: string | null): string {
+  if (!iso) return '';
+  return new Date(iso).toISOString().slice(0, 10);
+}
+
 export function ApplicationModal({ open, initial, onClose, onSaved }: ApplicationModalProps) {
   const [companyName, setCompanyName] = useState('');
   const [tier, setTier] = useState<CompanyTier>('TIER_2');
@@ -26,6 +31,8 @@ export function ApplicationModal({ open, initial, onClose, onSaved }: Applicatio
   const [status, setStatus] = useState<ApplicationStatus>('APPLIED');
   const [jobPostLink, setJobPostLink] = useState('');
   const [hrContact, setHrContact] = useState('');
+  const [jobDescription, setJobDescription] = useState('');
+  const [approxJoiningDate, setApproxJoiningDate] = useState('');
   const [feedback, setFeedback] = useState('');
   const [action, setAction] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +49,8 @@ export function ApplicationModal({ open, initial, onClose, onSaved }: Applicatio
         setStatus(initial.status);
         setJobPostLink(initial.jobPostLink ?? '');
         setHrContact(initial.hrContact ?? '');
+        setJobDescription(initial.jobDescription ?? '');
+        setApproxJoiningDate(toLocalDateInput(initial.approxJoiningDate));
         setFeedback(initial.feedback ?? '');
         setAction(initial.action ?? '');
       } else {
@@ -52,6 +61,8 @@ export function ApplicationModal({ open, initial, onClose, onSaved }: Applicatio
         setStatus('APPLIED');
         setJobPostLink('');
         setHrContact('');
+        setJobDescription('');
+        setApproxJoiningDate('');
         setFeedback('');
         setAction('');
       }
@@ -73,6 +84,8 @@ export function ApplicationModal({ open, initial, onClose, onSaved }: Applicatio
       status,
       jobPostLink: jobPostLink.trim() || null,
       hrContact: hrContact.trim() || null,
+      jobDescription: jobDescription.trim() || null,
+      approxJoiningDate: approxJoiningDate ? new Date(`${approxJoiningDate}T00:00:00.000Z`).toISOString() : null,
       feedback: feedback.trim() || null,
       action: action.trim() || null,
     };
@@ -181,6 +194,7 @@ export function ApplicationModal({ open, initial, onClose, onSaved }: Applicatio
                 onChange={(e) => setStatus(e.target.value as ApplicationStatus)}
                 className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"
               >
+                <option value="NOT_APPLIED_YET">Not applied yet</option>
                 <option value="APPLIED">Applied</option>
                 <option value="IN_PROGRESS">In Progress</option>
                 <option value="INTERVIEW_SCHEDULED">Interview Scheduled</option>
@@ -235,17 +249,46 @@ export function ApplicationModal({ open, initial, onClose, onSaved }: Applicatio
             </div>
           </div>
 
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="action" className="block text-sm font-medium text-slate-700">
+                Next Action
+              </label>
+              <input
+                id="action"
+                type="text"
+                value={action}
+                onChange={(e) => setAction(e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                placeholder="e.g., Prepare system design round"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="approxJoiningDate" className="block text-sm font-medium text-slate-700">
+                Approximate Joining Date <span className="text-xs text-slate-500">(Optional)</span>
+              </label>
+              <input
+                id="approxJoiningDate"
+                type="date"
+                value={approxJoiningDate}
+                onChange={(e) => setApproxJoiningDate(e.target.value)}
+                className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
           <div>
-            <label htmlFor="action" className="block text-sm font-medium text-slate-700">
-              Next Action
+            <label htmlFor="jobDescription" className="block text-sm font-medium text-slate-700">
+              Job Description <span className="text-xs text-slate-500">(Optional)</span>
             </label>
-            <input
-              id="action"
-              type="text"
-              value={action}
-              onChange={(e) => setAction(e.target.value)}
+            <textarea
+              id="jobDescription"
+              rows={3}
+              value={jobDescription}
+              onChange={(e) => setJobDescription(e.target.value)}
               className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              placeholder="e.g., Prepare system design round"
+              placeholder="Paste key responsibilities, tech stack, or requirements..."
             />
           </div>
 

@@ -27,11 +27,26 @@ test('FR-APP-09: validates jobPostLink URL and hrContact email', () => {
     tier: CompanyTier.TIER_1,
     jobRole: 'Backend Engineer',
     deadline: '2026-12-15T12:00:00Z',
-    status: ApplicationStatus.INTERVIEW_SCHEDULED,
+    status: ApplicationStatus.NOT_APPLIED_YET,
     jobPostLink: 'https://acme.example.com/jobs/123',
     hrContact: 'hr@acme.example.com',
+    jobDescription: 'Build scalable Node.js APIs',
+    approxJoiningDate: '2027-01-15',
   });
   assert.equal(valid.success, true);
+
+  const optionalOmitted = createApplicationSchema.safeParse({
+    companyName: 'Beta Corp',
+    jobRole: 'Frontend Engineer',
+    deadline: '2026-12-20T12:00:00Z',
+    jobDescription: '',
+    approxJoiningDate: '',
+  });
+  assert.equal(optionalOmitted.success, true);
+  if (optionalOmitted.success) {
+    assert.equal(optionalOmitted.data.jobDescription, null);
+    assert.equal(optionalOmitted.data.approxJoiningDate, null);
+  }
 });
 
 test('FR-APP-05: enrichApplication flags overdue active applications only', () => {
@@ -46,6 +61,8 @@ test('FR-APP-05: enrichApplication flags overdue active applications only', () =
     status: ApplicationStatus.IN_PROGRESS,
     jobPostLink: null,
     hrContact: null,
+    jobDescription: null,
+    approxJoiningDate: null,
     feedback: null,
     action: null,
     createdAt: new Date('2026-11-01T00:00:00Z'),
