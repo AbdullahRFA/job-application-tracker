@@ -36,5 +36,11 @@ export const resetPasswordSchema = z.object({
 export const updateProfileSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
   emailRemindersOptIn: z.boolean().optional(),
+  reminderLeadMinutes: z
+    .number()
+    .int()
+    .min(1, 'Reminder lead time must be at least 1 minute')
+    .max(43200, 'Reminder lead time cannot exceed 30 days (43,200 minutes)')
+    .optional(),
   aiOptIn: z.boolean().optional(),
 });

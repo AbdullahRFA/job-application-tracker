@@ -1,15 +1,37 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Download, Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Download, Trash2, CheckCircle2, AlertCircle, BellRing } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { useAuth } from '@/context/AuthContext';
 import { api, getApiErrorMessage } from '@/lib/api';
+
+type LeadUnit = 'minutes' | 'hours' | 'days';
+
+function minutesToLeadParts(totalMinutes: number): { value: number; unit: LeadUnit } {
+  if (totalMinutes > 0 && totalMinutes % 1440 === 0) {
+    return { value: totalMinutes / 1440, unit: 'days' };
+  }
+  if (totalMinutes > 0 && totalMinutes % 60 === 0) {
+    return { value: totalMinutes / 60, unit: 'hours' };
+  }
+  return { value: Math.max(1, totalMinutes), unit: 'minutes' };
+}
+
+function leadPartsToMinutes(value: number, unit: LeadUnit): number {
+  const safeVal = Math.max(1, Math.floor(value) || 1);
+  if (unit === 'days') return safeVal * 1440;
+  if (unit === 'hours') return safeVal * 60;
+  return safeVal;
+}
 
 export default function ProfilePage() {
   const { user, setUser, logout } = useAuth();
   const [name, setName] = useState(user?.name || '');
   const [emailRemindersOptIn, setEmailRemindersOptIn] = useState(user?.emailRemindersOptIn || false);
+  const initialLead = minutesToLeadParts(user?.reminderLeadMinutes ?? 2880);
+  const [leadValue, setLeadValue] = useState<number>(initialLead.value);
+  const [leadUnit, setLeadUnit] = useState<LeadUnit>(initialLead.unit);
   const [aiOptIn, setAiOptIn] = useState(user?.aiOptIn || false);
   const [saving, setSaving] = useState(false);
   const [testingReminder, setTestingReminder] = useState(false);
@@ -20,6 +42,9 @@ export default function ProfilePage() {
     if (user) {
       setName(user.name);
       setEmailRemindersOptIn(user.emailRemindersOptIn);
+      const parts = minutesToLeadParts(user.reminderLeadMinutes ?? 2880);
+      setLeadValue(parts.value);
+      setLeadUnit(parts.unit);
       setAiOptIn(user.aiOptIn);
     }
   }, [user]);
@@ -29,14 +54,16 @@ export default function ProfilePage() {
     setSaving(true);
     setMessage(null);
     setError(null);
+    const reminderLeadMinutes = leadPartsToMinutes(leadValue, leadUnit);
     try {
       const res = await api.patch('/auth/me', {
         name,
         emailRemindersOptIn,
+        reminderLeadMinutes,
         aiOptIn,
       });
       setUser(res.data.data.user);
-      setMessage('Profile & privacy preferences saved.');
+      setMessage('Profile & reminder preferences saved.');
     } catch (err) {
       setError(getApiErrorMessage(err));
     } finally {
@@ -96,7 +123,7 @@ export default function ProfilePage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Profile &amp; Privacy</h1>
           <p className="text-sm text-slate-600">
-            Manage your account details, notification opt-ins, and personal data rights.
+            Manage your account details, custom reminder timing, and personal data rights.
           </p>
         </div>
 
@@ -128,7 +155,7 @@ export default function ProfilePage() {
             />
           </div>
 
-          <div className="space-y-3 border-t border-slate-100 pt-4">
+          <div className="space-y-4 border-t border-slate-100 pt-4">
             <label className="flex items-start gap-3 cursor-pointer">
               <input
                 type="checkbox"
@@ -139,10 +166,44 @@ export default function ProfilePage() {
               <div>
                 <p className="text-sm font-medium text-slate-900">Email deadline reminders</p>
                 <p className="text-xs text-slate-500">
-                  Opt in to receive email reminders when application deadlines are approaching.
+                  Opt in to receive email reminders before any active job application deadline.
                 </p>
               </div>
             </label>
+
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-4">
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-800">
+                <BellRing className="h-4 w-4 text-indigo-600" />
+                <span>Notify me before deadline</span>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <input
+                  id="leadValue"
+                  type="number"
+                  min={1}
+                  max={leadUnit === 'days' ? 30 : leadUnit === 'hours' ? 720 : 43200}
+                  value={leadValue}
+                  onChange={(e) => setLeadValue(Math.max(1, Number(e.target.value) || 1))}
+                  aria-label="Reminder time amount"
+                  className="w-24 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                />
+                <select
+                  id="leadUnit"
+                  value={leadUnit}
+                  onChange={(e) => setLeadUnit(e.target.value as LeadUnit)}
+                  aria-label="Reminder time unit"
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+                >
+                  <option value="minutes">Minutes</option>
+                  <option value="hours">Hours</option>
+                  <option value="days">Days</option>
+                </select>
+                <span className="text-xs text-slate-600">before each application deadline</span>
+              </div>
+              <p className="mt-2 text-xs text-slate-500">
+                Example: setting <strong>6 Hours</strong> notifies you when a job deadline is within 6 hours.
+              </p>
+            </div>
 
             <label className="flex items-start gap-3 cursor-pointer">
               <input
