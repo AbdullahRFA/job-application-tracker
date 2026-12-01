@@ -17,6 +17,7 @@ export interface User {
   status: UserStatus;
   isEmailVerified: boolean;
   emailRemindersOptIn: boolean;
+  reminderLeadMinutes?: number;
   aiOptIn: boolean;
   createdAt?: string;
   lastLoginAt?: string | null;

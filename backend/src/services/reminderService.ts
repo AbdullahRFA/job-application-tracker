@@ -17,11 +17,8 @@ export interface DispatchSummary {
   smtpConfigured: boolean;
 }
 
-export async function dispatchDeadlineReminders(
-  windowHours = env.REMINDER_WINDOW_HOURS
-): Promise<DispatchSummary> {
+export async function dispatchDeadlineReminders(): Promise<DispatchSummary> {
   const now = new Date();
-  const windowEnd = new Date(now.getTime() + windowHours * 60 * 60 * 1000);
   const dedupeSince = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
   const optedInUsers = await prisma.user.findMany({
@@ -35,13 +32,11 @@ export async function dispatchDeadlineReminders(
       id: true,
       name: true,
       email: true,
+      reminderLeadMinutes: true,
       applications: {
         where: {
           status: { in: ACTIVE_STATUSES },
-          deadline: {
-            gte: now,
-            lte: windowEnd,
-          },
+          deadline: { gte: now },
         },
         orderBy: { deadline: 'asc' },
         select: {
@@ -60,36 +55,53 @@ export async function dispatchDeadlineReminders(
   let skippedAlreadyNotified = 0;
 
   for (const user of optedInUsers) {
-    if (user.applications.length === 0) continue;
+    const leadMinutes = user.reminderLeadMinutes || env.REMINDER_WINDOW_HOURS * 60;
+    const windowEnd = new Date(now.getTime() + leadMinutes * 60_000);
 
-    const recentReminder = await prisma.activityLog.findFirst({
+    const dueApps = user.applications.filter((app) => app.deadline.getTime() <= windowEnd.getTime());
+    if (dueApps.length === 0) continue;
+
+    // Deduplicate per application within the last 24h
+    const recentLogs = await prisma.activityLog.findMany({
       where: {
         userId: user.id,
         actionType: 'DEADLINE_REMINDER_SENT',
         timestamp: { gte: dedupeSince },
       },
-      select: { id: true },
+      select: { metadata: true },
     });
 
-    if (recentReminder) {
+    const alreadyNotifiedAppIds = new Set<string>();
+    for (const log of recentLogs) {
+      const meta = log.metadata as { applicationIds?: unknown } | null;
+      if (meta && Array.isArray(meta.applicationIds)) {
+        for (const id of meta.applicationIds) {
+          if (typeof id === 'string') alreadyNotifiedAppIds.add(id);
+        }
+      }
+    }
+
+    const pendingApps = dueApps.filter((app) => !alreadyNotifiedAppIds.has(app.id));
+    if (pendingApps.length === 0) {
       skippedAlreadyNotified++;
       continue;
     }
 
-    await sendDeadlineReminderEmail(user.email, user.name, user.applications);
+    await sendDeadlineReminderEmail(user.email, user.name, pendingApps, leadMinutes);
 
     await logActivity({
       userId: user.id,
       actionType: 'DEADLINE_REMINDER_SENT',
       entity: 'Notification',
       metadata: {
-        count: user.applications.length,
-        applicationIds: user.applications.map((a) => a.id),
+        leadMinutes,
+        count: pendingApps.length,
+        applicationIds: pendingApps.map((a) => a.id),
       },
     });
 
     usersNotified++;
-    applicationsIncluded += user.applications.length;
+    applicationsIncluded += pendingApps.length;
   }
 
   return {

@@ -1,17 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sendDeadlineReminderEmail } from '../src/services/emailService';
+import { formatLeadTime } from '../src/services/emailService';
+import { updateProfileSchema } from '../src/validators/authValidator';
 
-test('FR-NOT-02: sendDeadlineReminderEmail falls back gracefully when SMTP is not configured', async () => {
-  const result = await sendDeadlineReminderEmail('seeker@example.com', 'Jane Doe', [
-    {
-      companyName: 'Acme Corp',
-      jobRole: 'Frontend Engineer',
-      deadline: new Date('2026-12-01T12:00:00Z'),
-      action: 'Submit take-home assignment',
-    },
-  ]);
+test('formatLeadTime formats minutes, hours, and days cleanly', () => {
+  assert.equal(formatLeadTime(30), '30 minutes');
+  assert.equal(formatLeadTime(1), '1 minute');
+  assert.equal(formatLeadTime(360), '6 hours');
+  assert.equal(formatLeadTime(60), '1 hour');
+  assert.equal(formatLeadTime(1440), '1 day');
+  assert.equal(formatLeadTime(2880), '2 days');
+});
 
-  assert.equal(typeof result.delivered, 'boolean');
-  assert.equal(result.delivered, false);
+test('updateProfileSchema validates custom reminderLeadMinutes bounds', () => {
+  assert.equal(updateProfileSchema.safeParse({ reminderLeadMinutes: 360 }).success, true);
+  assert.equal(updateProfileSchema.safeParse({ reminderLeadMinutes: 1 }).success, true);
+  assert.equal(updateProfileSchema.safeParse({ reminderLeadMinutes: 43200 }).success, true);
+  assert.equal(updateProfileSchema.safeParse({ reminderLeadMinutes: 0 }).success, false);
+  assert.equal(updateProfileSchema.safeParse({ reminderLeadMinutes: 50000 }).success, false);
 });

@@ -80,12 +80,26 @@ export async function sendPasswordResetEmail(email: string, token: string): Prom
   };
 }
 
+export function formatLeadTime(minutes: number): string {
+  if (minutes % 1440 === 0) {
+    const days = minutes / 1440;
+    return `${days} ${days === 1 ? 'day' : 'days'}`;
+  }
+  if (minutes % 60 === 0) {
+    const hours = minutes / 60;
+    return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+  }
+  return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+}
+
 export async function sendDeadlineReminderEmail(
   email: string,
   userName: string,
-  apps: ReminderApplicationItem[]
+  apps: ReminderApplicationItem[],
+  leadMinutes = 2880
 ): Promise<EmailDispatchResult> {
   const appUrl = `${env.FRONTEND_URL}/applications`;
+  const windowLabel = formatLeadTime(leadMinutes);
   const lines = apps.map(
     (a) =>
       `- ${a.companyName} (${a.jobRole}) — Due ${a.deadline.toUTCString()}${
@@ -96,7 +110,7 @@ export async function sendDeadlineReminderEmail(
   const text = [
     `Hi ${userName},`,
     '',
-    `You have ${apps.length} job application deadline(s) approaching within the next 48 hours:`,
+    `You have ${apps.length} job application deadline(s) approaching within the next ${windowLabel}:`,
     ...lines,
     '',
     `Review your applications: ${appUrl}`,
@@ -113,14 +127,14 @@ export async function sendDeadlineReminderEmail(
 
   const html = `
     <p>Hi ${userName},</p>
-    <p>You have <strong>${apps.length}</strong> job application deadline(s) approaching within the next 48 hours:</p>
+    <p>You have <strong>${apps.length}</strong> job application deadline(s) approaching within the next <strong>${windowLabel}</strong>:</p>
     <ul>${htmlItems}</ul>
     <p><a href="${appUrl}">Open JobTrack Applications</a></p>
   `;
 
   const delivered = await sendMail(
     email,
-    `JobTrack Reminder: ${apps.length} upcoming deadline(s) within 48 hours`,
+    `JobTrack Reminder: ${apps.length} upcoming deadline(s) within ${windowLabel}`,
     text,
     html
   );

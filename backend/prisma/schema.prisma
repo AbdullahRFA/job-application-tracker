@@ -72,6 +72,7 @@ model User {
   failedLoginAttempts Int          @default(0) @map("failed_login_attempts") // FR-AUTH-07
   lockedUntil         DateTime?    @map("locked_until")                      // FR-AUTH-07
   emailRemindersOptIn Boolean      @default(false) @map("email_reminders_opt_in") // FR-NOT-02
+  reminderLeadMinutes Int          @default(2880) @map("reminder_lead_minutes")   // Custom reminder lead time in minutes (default 48h)
   aiOptIn             Boolean      @default(false) @map("ai_opt_in")         // FR-RAG-03 (Phase 2 readiness)
   createdAt           DateTime     @default(now()) @map("created_at")
   updatedAt           DateTime     @updatedAt @map("updated_at")

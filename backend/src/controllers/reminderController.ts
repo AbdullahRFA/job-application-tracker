@@ -50,8 +50,14 @@ export async function sendTestReminderForMe(req: Request, res: Response, next: N
       throw new AppError('Authentication required', 401);
     }
 
+    const userRecord = await prisma.user.findUnique({
+      where: { id: req.user.id },
+      select: { reminderLeadMinutes: true },
+    });
+    const leadMinutes = userRecord?.reminderLeadMinutes ?? env.REMINDER_WINDOW_HOURS * 60;
+
     const now = new Date();
-    const windowEnd = new Date(now.getTime() + env.REMINDER_WINDOW_HOURS * 60 * 60 * 1000);
+    const windowEnd = new Date(now.getTime() + leadMinutes * 60_000);
 
     const upcoming = await prisma.application.findMany({
       where: {
@@ -80,13 +86,13 @@ export async function sendTestReminderForMe(req: Request, res: Response, next: N
         : [
             {
               companyName: 'Sample Company',
-              jobRole: 'Sample Role (No deadlines within 48h)',
-              deadline: new Date(now.getTime() + 24 * 60 * 60 * 1000),
+              jobRole: 'Sample Role (No deadlines within your reminder window)',
+              deadline: new Date(now.getTime() + Math.min(leadMinutes, 60) * 60_000),
               action: 'Add upcoming deadlines to receive real alerts',
             },
           ];
 
-    const result = await sendDeadlineReminderEmail(req.user.email, req.user.name, items);
+    const result = await sendDeadlineReminderEmail(req.user.email, req.user.name, items, leadMinutes);
 
     res.status(200).json({
       success: true,
