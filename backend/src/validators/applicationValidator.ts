@@ -17,6 +17,11 @@ const optionalTextSchema = (maxLen: number) =>
     .optional()
     .transform((val) => (val === '' ? null : val));
 
+const optionalDateSchema = z
+  .union([z.coerce.date(), z.literal(''), z.null()])
+  .optional()
+  .transform((val) => (val === '' ? null : val));
+
 export const createApplicationSchema = z.object({
   companyName: z.string().trim().min(1, 'Company name is required').max(120),
   tier: z.nativeEnum(CompanyTier).default(CompanyTier.TIER_2),
@@ -25,6 +30,8 @@ export const createApplicationSchema = z.object({
   status: z.nativeEnum(ApplicationStatus).default(ApplicationStatus.APPLIED),
   jobPostLink: optionalUrlSchema,
   hrContact: optionalEmailSchema,
+  jobDescription: optionalTextSchema(10000),
+  approxJoiningDate: optionalDateSchema,
   feedback: optionalTextSchema(5000),
   action: optionalTextSchema(1000),
 });

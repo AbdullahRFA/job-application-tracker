@@ -31,6 +31,7 @@ const TIER_LABELS: Record<CompanyTier, string> = {
 };
 
 const STATUS_OPTIONS: { value: ApplicationStatus; label: string }[] = [
+  { value: 'NOT_APPLIED_YET', label: 'Not applied yet' },
   { value: 'APPLIED', label: 'Applied' },
   { value: 'IN_PROGRESS', label: 'In Progress' },
   { value: 'INTERVIEW_SCHEDULED', label: 'Interview Scheduled' },
@@ -158,6 +159,11 @@ export default function ApplicationsPage() {
               </div>
               <p className="text-xs text-slate-600">{app.jobRole}</p>
               {app.hrContact && <p className="text-xs text-slate-400">HR: {app.hrContact}</p>}
+              {app.approxJoiningDate && (
+                <p className="text-xs text-slate-400">
+                  Est. Joining: {new Date(app.approxJoiningDate).toLocaleDateString()}
+                </p>
+              )}
             </div>
           );
         },

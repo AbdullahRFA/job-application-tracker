@@ -5,6 +5,7 @@ import { logActivity } from './activityService';
 import { sendDeadlineReminderEmail } from './emailService';
 
 const ACTIVE_STATUSES: ApplicationStatus[] = [
+  ApplicationStatus.NOT_APPLIED_YET,
   ApplicationStatus.APPLIED,
   ApplicationStatus.IN_PROGRESS,
   ApplicationStatus.INTERVIEW_SCHEDULED,

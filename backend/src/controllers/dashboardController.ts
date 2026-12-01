@@ -26,6 +26,7 @@ export async function getDashboardSummary(req: Request, res: Response, next: Nex
     };
 
     const statusCounts: Record<ApplicationStatus, number> = {
+      NOT_APPLIED_YET: 0,
       APPLIED: 0,
       IN_PROGRESS: 0,
       INTERVIEW_SCHEDULED: 0,
@@ -61,6 +62,7 @@ export async function getDashboardSummary(req: Request, res: Response, next: Nex
     }
 
     const activeStatuses = new Set<ApplicationStatus>([
+      ApplicationStatus.NOT_APPLIED_YET,
       ApplicationStatus.APPLIED,
       ApplicationStatus.IN_PROGRESS,
       ApplicationStatus.INTERVIEW_SCHEDULED,

@@ -64,6 +64,7 @@ export async function sendTestReminderForMe(req: Request, res: Response, next: N
         userId: req.user.id,
         status: {
           in: [
+            ApplicationStatus.NOT_APPLIED_YET,
             ApplicationStatus.APPLIED,
             ApplicationStatus.IN_PROGRESS,
             ApplicationStatus.INTERVIEW_SCHEDULED,
