@@ -3,7 +3,7 @@ import { GovtJobApplication, GovtJobStatus, Prisma } from '@prisma/client';
 import { prisma } from '../config/db';
 import { AppError } from '../utils/appError';
 import { logActivity } from '../services/activityService';
-import { toCsv } from '../utils/csv';
+import { parseCsv, toCsv } from '../utils/csv';
 import {
   checkGovtCircularAuthenticity,
   createGovtJobSchema,
@@ -37,6 +37,12 @@ export async function listGovtJobs(req: Request, res: Response, next: NextFuncti
     const where: Prisma.GovtJobApplicationWhereInput = { userId };
     if (query.status) where.status = query.status;
     if (query.grade) where.grade = { contains: query.grade, mode: 'insensitive' };
+    if (query.overdueOnly === 'true') {
+      where.closingDate = { lt: now };
+      if (!query.status) {
+        where.status = { notIn: [GovtJobStatus.SELECTED, GovtJobStatus.REJECTED] };
+      }
+    }
     if (query.search) {
       where.OR = [
         { ministryOrDept: { contains: query.search, mode: 'insensitive' } },
@@ -239,6 +245,76 @@ export async function exportGovtJobsCsv(req: Request, res: Response, next: NextF
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', 'attachment; filename="govt-job-applications.csv"');
     res.status(200).send(csv);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function importGovtJobsCsv(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const userId = req.user!.id;
+    const rawRows: Record<string, unknown>[] = Array.isArray(req.body?.rows)
+      ? req.body.rows
+      : typeof req.body?.csv === 'string'
+        ? parseCsv(req.body.csv)
+        : [];
+
+    if (rawRows.length === 0) {
+      throw new AppError('No govt job rows found to import', 400);
+    }
+
+    const validRecords: Prisma.GovtJobApplicationCreateManyInput[] = [];
+    const rowErrors: { row: number; errors: string[] }[] = [];
+
+    rawRows.forEach((raw, idx) => {
+      const normalized = {
+        ministryOrDept: raw.ministryOrDept ?? raw['Ministry / Department'] ?? raw.ministry,
+        postName: raw.postName ?? raw['Post Name'] ?? raw.post,
+        grade: raw.grade ?? raw.Grade ?? null,
+        vacancies: raw.vacancies ?? raw.Vacancies ?? null,
+        status: raw.status ?? raw.Status ?? 'NOT_APPLIED_YET',
+        closingDate: raw.closingDate ?? raw['Closing Date'] ?? raw.deadline,
+        feeAmount: raw.feeAmount ?? raw['Fee Amount'] ?? null,
+        paymentMethod: raw.paymentMethod ?? raw['Payment Method'] ?? null,
+        feePaymentDeadline: raw.feePaymentDeadline ?? raw['Fee Payment Deadline'] ?? null,
+        eligibleDistricts: raw.eligibleDistricts ?? raw['Eligible Districts'] ?? null,
+        memoNumber: raw.memoNumber ?? raw['Memo Number'] ?? null,
+        portalUrl: raw.portalUrl ?? raw['Portal URL'] ?? null,
+      };
+
+      const parsed = createGovtJobSchema.safeParse(normalized);
+      if (!parsed.success) {
+        rowErrors.push({
+          row: idx + 1,
+          errors: parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`),
+        });
+      } else {
+        validRecords.push({ userId, ...parsed.data });
+      }
+    });
+
+    let importedCount = 0;
+    if (validRecords.length > 0) {
+      const result = await prisma.govtJobApplication.createMany({ data: validRecords });
+      importedCount = result.count;
+    }
+
+    await logActivity({
+      userId,
+      actionType: 'GOVT_JOB_IMPORT',
+      entity: 'GovtJobApplication',
+      metadata: { importedCount, skippedCount: rowErrors.length },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: `Imported ${importedCount} circular(s)`,
+      data: {
+        importedCount,
+        skippedCount: rowErrors.length,
+        errors: rowErrors,
+      },
+    });
   } catch (err) {
     next(err);
   }

@@ -1,12 +1,22 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flexRender, SortingState } from '@tanstack/react-table';
+import {
+  LegacyColumnDef as ColumnDef,
+  getCoreRowModel,
+  getSortedRowModel,
+  useLegacyTable as useReactTable,
+} from '@tanstack/react-table/legacy';
 import {
   AlertTriangle,
+  ArrowUpDown,
   Banknote,
   Download,
   ExternalLink,
   Landmark,
+  LayoutGrid,
+  List,
   MapPin,
   Pencil,
   Plus,
@@ -15,6 +25,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { CountdownBadge } from '@/components/CountdownBadge';
@@ -22,6 +33,7 @@ import { GovtJobModal } from '@/components/GovtJobModal';
 import { GovtJobDetailModal } from '@/components/GovtJobDetailModal';
 import { ShareApplicationsModal } from '@/components/ShareApplicationsModal';
 import { api, getApiErrorMessage } from '@/lib/api';
+import { getCached, invalidateCache, setCached } from '@/lib/cache';
 import { GovtJobApplication, GovtJobStatus } from '@/types';
 
 const GOVT_STATUS_OPTIONS: { value: GovtJobStatus; label: string; pill: string }[] = [
@@ -40,15 +52,20 @@ export default function GovtJobsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [authenticityFilter, setAuthenticityFilter] = useState('');
+  const [overdueOnly, setOverdueOnly] = useState(false);
+  const [sorting, setSorting] = useState<SortingState>([]);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingJob, setEditingJob] = useState<GovtJobApplication | null>(null);
   const [selectedJob, setSelectedJob] = useState<GovtJobApplication | null>(null);
   const [selectedShareIds, setSelectedShareIds] = useState<string[]>([]);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const toggleShareSelect = (id: string) => {
     setSelectedShareIds((prev) =>
@@ -57,30 +74,48 @@ export default function GovtJobsPage() {
   };
 
   const fetchJobs = useCallback(async () => {
+    const hasFilters = Boolean(search.trim() || statusFilter || overdueOnly);
     try {
+      if (!hasFilters && !getCached<GovtJobApplication[]>('govt_jobs_list')) {
+        setLoading(true);
+      }
       const params: Record<string, string> = { limit: '100' };
       if (search.trim()) params.search = search.trim();
       if (statusFilter) params.status = statusFilter;
+      if (overdueOnly) params.overdueOnly = 'true';
 
       const res = await api.get('/govt-jobs', { params });
       setJobs(res.data.data.items);
+      if (!hasFilters) setCached('govt_jobs_list', res.data.data.items);
       setError(null);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load government job circulars'));
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter]);
+  }, [search, statusFilter, overdueOnly]);
 
   useEffect(() => {
+    const hasFilters = Boolean(search.trim() || statusFilter || overdueOnly);
+    if (!hasFilters) {
+      const cached = getCached<GovtJobApplication[]>('govt_jobs_list');
+      if (cached) {
+        setJobs(cached);
+        setLoading(false);
+      }
+    }
     const timer = setTimeout(fetchJobs, search.trim() ? 200 : 0);
     return () => clearTimeout(timer);
-  }, [fetchJobs, search]);
+  }, [fetchJobs, search, statusFilter, overdueOnly]);
 
   const handleStatusChange = async (id: string, status: GovtJobStatus) => {
     try {
       await api.patch(`/govt-jobs/${id}`, { status });
-      setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, status } : j)));
+      setJobs((prev) => {
+        const next = prev.map((j) => (j.id === id ? { ...j, status } : j));
+        setCached('govt_jobs_list', next);
+        return next;
+      });
       setNotice('Status updated.');
     } catch (err) {
       setError(getApiErrorMessage(err));
@@ -91,12 +126,219 @@ export default function GovtJobsPage() {
     if (!window.confirm(`Delete circular for ${job.postName} (${job.ministryOrDept})?`)) return;
     try {
       await api.delete(`/govt-jobs/${job.id}`);
-      setJobs((prev) => prev.filter((j) => j.id !== job.id));
+      setJobs((prev) => {
+        const next = prev.filter((j) => j.id !== job.id);
+        setCached('govt_jobs_list', next);
+        return next;
+      });
       setNotice('Circular deleted.');
     } catch (err) {
       setError(getApiErrorMessage(err));
     }
   };
+
+  const handleImportCsv = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const csvText = await file.text();
+      const res = await api.post('/govt-jobs/import', { csv: csvText });
+      invalidateCache('govt_jobs_list');
+      setNotice(res.data.message);
+      fetchJobs();
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Failed to import CSV'));
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const visibleJobs = useMemo(() => {
+    if (!authenticityFilter) return jobs;
+    return jobs.filter((j) => j.authenticity.status === authenticityFilter);
+  }, [jobs, authenticityFilter]);
+
+  const columns = useMemo<ColumnDef<GovtJobApplication>[]>(
+    () => [
+      {
+        accessorKey: 'postName',
+        header: 'Post & Ministry',
+        cell: ({ row }) => {
+          const job = row.original;
+          return (
+            <div className="flex items-start gap-2.5">
+              <input
+                type="checkbox"
+                aria-label={`Select ${job.postName} to share`}
+                checked={selectedShareIds.includes(job.id)}
+                onChange={() => toggleShareSelect(job.id)}
+                className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+              />
+              <div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedJob(job)}
+                    className="font-semibold text-slate-900 hover:text-indigo-600 text-left"
+                  >
+                    {job.postName}
+                  </button>
+                  {job.portalUrl && (
+                    <a
+                      href={job.portalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Open portal for ${job.postName}`}
+                      className="text-indigo-600 hover:text-indigo-800"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                </div>
+                <p className="text-xs text-slate-600">{job.ministryOrDept}</p>
+                {job.memoNumber && (
+                  <p className="text-[11px] text-slate-400">Memo: {job.memoNumber}</p>
+                )}
+              </div>
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: 'grade',
+        header: 'Grade / Fee',
+        cell: ({ row }) => {
+          const job = row.original;
+          return (
+            <div className="space-y-0.5 text-xs">
+              {job.grade ? (
+                <span className="inline-flex rounded-full bg-indigo-50 px-2.5 py-0.5 font-semibold text-indigo-700">
+                  {job.grade}
+                </span>
+              ) : (
+                <span className="text-slate-400">—</span>
+              )}
+              <p className="text-slate-600">Fee: {job.feeAmount || 'N/A'}</p>
+            </div>
+          );
+        },
+      },
+      {
+        id: 'authenticity',
+        header: 'Authenticity',
+        cell: ({ row }) => {
+          const auth = row.original.authenticity;
+          if (auth.status === 'VERIFIED') {
+            return (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                <ShieldCheck className="h-3.5 w-3.5" /> Verified Official
+              </span>
+            );
+          }
+          if (auth.status === 'WARNING') {
+            return (
+              <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">
+                <ShieldAlert className="h-3.5 w-3.5" /> Check Authenticity
+              </span>
+            );
+          }
+          return (
+            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
+              <AlertTriangle className="h-3.5 w-3.5" /> Needs Verification
+            </span>
+          );
+        },
+      },
+      {
+        accessorKey: 'status',
+        header: 'Status',
+        cell: ({ row }) => {
+          const job = row.original;
+          const statusInfo =
+            GOVT_STATUS_OPTIONS.find((s) => s.value === job.status) ?? GOVT_STATUS_OPTIONS[0];
+          return (
+            <select
+              aria-label={`Status for ${job.postName}`}
+              value={job.status}
+              onChange={(e) => handleStatusChange(job.id, e.target.value as GovtJobStatus)}
+              className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${statusInfo.pill}`}
+            >
+              {GOVT_STATUS_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          );
+        },
+      },
+      {
+        accessorKey: 'closingDate',
+        header: 'Closing Date',
+        cell: ({ row }) => {
+          const job = row.original;
+          const isTerminal = job.status === 'SELECTED' || job.status === 'REJECTED';
+          return (
+            <div className="space-y-1">
+              <CountdownBadge
+                deadline={job.closingDate}
+                status={isTerminal ? 'OFFER_RECEIVED' : 'APPLIED'}
+              />
+              <p className="text-xs text-slate-500">
+                {new Date(job.closingDate).toLocaleDateString()}
+              </p>
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: 'eligibleDistricts',
+        header: 'Districts',
+        cell: ({ row }) => (
+          <span className="text-xs text-slate-600 line-clamp-2 max-w-[160px]">
+            {row.original.eligibleDistricts || 'All Districts'}
+          </span>
+        ),
+      },
+      {
+        id: 'actions',
+        header: 'Actions',
+        cell: ({ row }) => (
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-label={`Edit ${row.original.postName}`}
+              onClick={() => {
+                setEditingJob(row.original);
+                setModalOpen(true);
+              }}
+              className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100 hover:text-indigo-600"
+            >
+              <Pencil className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              aria-label={`Delete ${row.original.postName}`}
+              onClick={() => handleDelete(row.original)}
+              className="rounded-md p-1.5 text-slate-600 hover:bg-red-50 hover:text-red-600"
+            >
+              <Trash2 className="h-4 w-4" />
+            </button>
+          </div>
+        ),
+      },
+    ],
+    [selectedShareIds]
+  );
+
+  const table = useReactTable({
+    data: visibleJobs,
+    columns,
+    state: { sorting },
+    onSortingChange: setSorting,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+  });
 
   const handleExportCsv = async () => {
     try {
@@ -125,13 +367,45 @@ export default function GovtJobsPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5">
+              <button
+                type="button"
+                aria-label="Card view"
+                onClick={() => setViewMode('cards')}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium ${
+                  viewMode === 'cards' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                Cards
+              </button>
+              <button
+                type="button"
+                aria-label="Table view"
+                onClick={() => setViewMode('table')}
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium ${
+                  viewMode === 'table' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <List className="h-3.5 w-3.5" />
+                Table
+              </button>
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv,text/csv"
+              onChange={handleImportCsv}
+              className="hidden"
+            />
             <button
               type="button"
-              onClick={() => setShareModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
-              <Share2 className="h-4 w-4" />
-              {selectedShareIds.length > 0 ? `Share (${selectedShareIds.length})` : 'Share'}
+              <Upload className="h-4 w-4" />
+              Import CSV
             </button>
             <button
               type="button"
@@ -139,6 +413,14 @@ export default function GovtJobsPage() {
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
             >
               <Download className="h-4 w-4" /> Export CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => setShareModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100"
+            >
+              <Share2 className="h-4 w-4" />
+              {selectedShareIds.length > 0 ? `Share (${selectedShareIds.length})` : 'Share'}
             </button>
             <button
               type="button"
@@ -164,7 +446,7 @@ export default function GovtJobsPage() {
           </div>
         )}
 
-        <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-2">
+        <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-4">
           <div className="relative">
             <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
             <input
@@ -176,6 +458,7 @@ export default function GovtJobsPage() {
             />
           </div>
           <select
+            aria-label="Filter by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
@@ -187,6 +470,26 @@ export default function GovtJobsPage() {
               </option>
             ))}
           </select>
+          <select
+            aria-label="Filter by authenticity"
+            value={authenticityFilter}
+            onChange={(e) => setAuthenticityFilter(e.target.value)}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          >
+            <option value="">All Authenticity</option>
+            <option value="VERIFIED">Verified Official</option>
+            <option value="UNVERIFIED">Needs Verification</option>
+            <option value="WARNING">Check Authenticity</option>
+          </select>
+          <label className="flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={overdueOnly}
+              onChange={(e) => setOverdueOnly(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+            />
+            Overdue deadlines only
+          </label>
         </div>
 
         {loading ? (
@@ -195,17 +498,17 @@ export default function GovtJobsPage() {
               <div key={i} className="h-60 animate-pulse rounded-2xl border border-slate-200 bg-white" />
             ))}
           </div>
-        ) : jobs.length === 0 ? (
+        ) : visibleJobs.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
             <Landmark className="mx-auto h-10 w-10 text-slate-400" />
             <h2 className="mt-3 text-base font-semibold text-slate-900">No govt job circulars yet</h2>
             <p className="mt-1 text-sm text-slate-500">
-              Click &ldquo;Add Circular&rdquo; to track a Bangladesh government job circular.
+              Click &ldquo;Add Circular&rdquo; or &ldquo;Import CSV&rdquo; to track a Bangladesh government job circular.
             </p>
           </div>
-        ) : (
+        ) : viewMode === 'cards' ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {jobs.map((job) => {
+            {visibleJobs.map((job) => {
               const statusInfo =
                 GOVT_STATUS_OPTIONS.find((s) => s.value === job.status) ?? GOVT_STATUS_OPTIONS[0];
               const isTerminal = job.status === 'SELECTED' || job.status === 'REJECTED';
@@ -347,6 +650,42 @@ export default function GovtJobsPage() {
               );
             })}
           </div>
+        ) : (
+          <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+              <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                {table.getHeaderGroups().map((headerGroup) => (
+                  <tr key={headerGroup.id}>
+                    {headerGroup.headers.map((header) => (
+                      <th key={header.id} className="px-4 py-3">
+                        {header.isPlaceholder ? null : (
+                          <button
+                            type="button"
+                            onClick={header.column.getToggleSortingHandler()}
+                            className="inline-flex items-center gap-1 hover:text-slate-900"
+                          >
+                            {flexRender(header.column.columnDef.header, header.getContext())}
+                            {header.column.getCanSort() && <ArrowUpDown className="h-3 w-3" />}
+                          </button>
+                        )}
+                      </th>
+                    ))}
+                  </tr>
+                ))}
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {table.getRowModel().rows.map((row) => (
+                  <tr key={row.id} className="hover:bg-slate-50/70">
+                    {row.getVisibleCells().map((cell) => (
+                      <td key={cell.id} className="px-4 py-3 align-middle">
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
@@ -364,7 +703,10 @@ export default function GovtJobsPage() {
         open={modalOpen}
         initial={editingJob}
         onClose={() => setModalOpen(false)}
-        onSaved={fetchJobs}
+        onSaved={() => {
+          invalidateCache('govt_jobs_list');
+          fetchJobs();
+        }}
       />
 
       <ShareApplicationsModal

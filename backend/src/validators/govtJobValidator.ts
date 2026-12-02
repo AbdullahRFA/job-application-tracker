@@ -54,6 +54,7 @@ export const listGovtJobsQuerySchema = z.object({
   search: z.string().trim().optional(),
   status: z.nativeEnum(GovtJobStatus).optional(),
   grade: z.string().trim().optional(),
+  overdueOnly: z.enum(['true', 'false']).optional(),
   sortBy: z.enum(['closingDate', 'ministryOrDept', 'postName', 'status', 'updatedAt']).default('closingDate'),
   sortOrder: z.enum(['asc', 'desc']).default('asc'),
   page: z.coerce.number().int().min(1).default(1),
