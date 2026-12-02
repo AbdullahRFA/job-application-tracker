@@ -49,6 +49,24 @@ enum SharePermission {
   EDIT
 }
 
+enum GovtApplicationMode {
+  ONLINE_TELETALK
+  ONLINE_GOV_PORTAL
+  OFFLINE_POST
+  OTHER
+}
+
+enum GovtJobStatus {
+  NOT_APPLIED_YET
+  APPLIED_FEE_PENDING
+  APPLIED_PAID
+  ADMIT_CARD_READY
+  WRITTEN_EXAM
+  VIVA_SCHEDULED
+  SELECTED
+  REJECTED
+}
+
 // Section 5.1: Role & Permission (Many-to-Many for fine-grained RBAC - FR-ADM-07)
 model Role {
   id          String       @id @default(uuid())
@@ -104,6 +122,7 @@ model User {
 
   // Relations
   applications    Application[]
+  govtJobs        GovtJobApplication[]
   activityLogs    ActivityLog[]
   auditActions    AuditLog[]        @relation("AdminAuditActions")
   shareLinks      ShareLink[]
@@ -215,4 +234,42 @@ model ShareConnection {
   @@unique([shareLinkId, viewerId])
   @@index([viewerId, lastAccessedAt])
   @@map("share_connections")
+}
+
+
+// Bangladesh Government Job Circular Tracker
+model GovtJobApplication {
+  id                 String              @id @default(uuid())
+  userId             String              @map("user_id")
+  ministryOrDept     String              @map("ministry_or_dept")
+  postName           String              @map("post_name")
+  grade              String?
+  vacancies          Int?
+  educationReq       String?             @db.Text @map("education_req")
+  experienceSkills   String?             @db.Text @map("experience_skills")
+  ageLimit           String?             @map("age_limit")
+  ageCutoffDate      DateTime?           @map("age_cutoff_date")
+  eligibleDistricts  String?             @db.Text @map("eligible_districts")
+  quotaRules         String?             @db.Text @map("quota_rules")
+  startDate          DateTime?           @map("start_date")
+  closingDate        DateTime            @map("closing_date")
+  portalUrl          String?             @map("portal_url")
+  applicationMode    GovtApplicationMode @default(ONLINE_TELETALK) @map("application_mode")
+  feeAmount          String?             @map("fee_amount")
+  paymentMethod      String?             @map("payment_method")
+  feePaymentDeadline DateTime?           @map("fee_payment_deadline")
+  docSpecs           String?             @db.Text @map("doc_specs")
+  memoNumber         String?             @map("memo_number")
+  circularDate       DateTime?           @map("circular_date")
+  circularPdfUrl     String?             @map("circular_pdf_url")
+  status             GovtJobStatus       @default(NOT_APPLIED_YET)
+  notes              String?             @db.Text
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([userId, closingDate])
+  @@map("govt_job_applications")
 }

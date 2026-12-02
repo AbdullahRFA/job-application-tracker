@@ -176,3 +176,54 @@ export interface ConnectedViewerItem {
     createdAt: string;
   };
 }
+
+export type GovtApplicationMode = 'ONLINE_TELETALK' | 'ONLINE_GOV_PORTAL' | 'OFFLINE_POST' | 'OTHER';
+export type GovtJobStatus =
+  | 'NOT_APPLIED_YET'
+  | 'APPLIED_FEE_PENDING'
+  | 'APPLIED_PAID'
+  | 'ADMIT_CARD_READY'
+  | 'WRITTEN_EXAM'
+  | 'VIVA_SCHEDULED'
+  | 'SELECTED'
+  | 'REJECTED';
+
+export interface GovtAuthenticityReport {
+  status: 'VERIFIED' | 'UNVERIFIED' | 'WARNING';
+  hasMemoNumber: boolean;
+  isOfficialPortalDomain: boolean | null;
+  warnings: string[];
+}
+
+export interface GovtJobApplication {
+  id: string;
+  userId: string;
+  ministryOrDept: string;
+  postName: string;
+  grade: string | null;
+  vacancies: number | null;
+  educationReq: string | null;
+  experienceSkills: string | null;
+  ageLimit: string | null;
+  ageCutoffDate: string | null;
+  eligibleDistricts: string | null;
+  quotaRules: string | null;
+  startDate: string | null;
+  closingDate: string;
+  portalUrl: string | null;
+  applicationMode: GovtApplicationMode;
+  feeAmount: string | null;
+  paymentMethod: string | null;
+  feePaymentDeadline: string | null;
+  docSpecs: string | null;
+  memoNumber: string | null;
+  circularDate: string | null;
+  circularPdfUrl: string | null;
+  status: GovtJobStatus;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  isOverdue: boolean;
+  msRemaining: number;
+  authenticity: GovtAuthenticityReport;
+}

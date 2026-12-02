@@ -10,6 +10,7 @@ import dashboardRoutes from './routes/dashboardRoutes';
 import adminRoutes from './routes/adminRoutes';
 import reminderRoutes from './routes/reminderRoutes';
 import shareRoutes from './routes/shareRoutes';
+import govtJobRoutes from './routes/govtJobRoutes';
 import { errorHandler, notFoundHandler } from './middlewares/errorMiddleware';
 
 export const app = express();
@@ -49,6 +50,7 @@ app.use('/api/v1/dashboard', dashboardRoutes);
 app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/reminders', reminderRoutes);
 app.use('/api/v1/shares', shareRoutes);
+app.use('/api/v1/govt-jobs', govtJobRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

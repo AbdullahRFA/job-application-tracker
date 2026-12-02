@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Briefcase,
+  Landmark,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -71,6 +72,7 @@ export function AppShell({ children, allowedRoles }: AppShellProps) {
   const navItems = [
     { href: '/dashboard', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
     { href: '/applications', label: 'Applications', shortLabel: 'Jobs', icon: Briefcase },
+    { href: '/govt-jobs', label: 'Govt Jobs', shortLabel: 'Govt', icon: Landmark },
     { href: '/shared-with-me', label: 'Shared With Me', shortLabel: 'Shared', icon: Users },
     { href: '/profile', label: 'Profile & Privacy', shortLabel: 'Profile', icon: UserCircle },
     ...(isAdmin ? [{ href: '/admin', label: 'Admin Console', shortLabel: 'Admin', icon: ShieldCheck }] : []),
