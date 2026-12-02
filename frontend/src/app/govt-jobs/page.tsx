@@ -362,14 +362,14 @@ export default function GovtJobsPage() {
       <div className="space-y-6">
         <ApplicationCategoryCards />
 
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
             <h1 className="text-2xl font-bold text-slate-900">Govt Job Tracker (BD)</h1>
             <p className="text-sm text-slate-600">
-              Track circulars, grades, district eligibility, Teletalk fee deadlines, and `.gov.bd` authenticity.
+              Track circulars, grades, district eligibility, Teletalk fees, and .gov.bd authenticity.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <div className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5">
               <button
                 type="button"
