@@ -57,32 +57,32 @@ export default function SharedWithMePage() {
               <Link
                 key={conn.id}
                 href={`/shared/${conn.shareLink.token}`}
-                className="group flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md"
+                className="group min-w-0 overflow-hidden flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md"
               >
-                <div className="space-y-3">
-                  <div className="flex items-start gap-3">
+                <div className="space-y-3 min-w-0">
+                  <div className="flex items-start gap-3 min-w-0">
                     {conn.owner.avatarUrl ? (
                       <img
                         src={conn.owner.avatarUrl}
                         alt={conn.owner.name}
-                        className="h-12 w-12 rounded-full object-cover ring-2 ring-indigo-100"
+                        className="h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-indigo-100"
                       />
                     ) : (
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-base font-bold text-indigo-700">
                         {conn.owner.name.charAt(0).toUpperCase()}
                       </div>
                     )}
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <h2 className="truncate text-base font-bold text-slate-900 group-hover:text-indigo-600">
                         {conn.owner.name}
                       </h2>
-                      <p className="truncate text-xs text-slate-600">
+                      <p className="line-clamp-2 break-words text-xs text-slate-600">
                         {conn.owner.headline || 'Job Seeker on JobTrack'}
                       </p>
                       {conn.owner.locationName && (
                         <p className="mt-1 flex items-center gap-1 text-[11px] text-slate-500">
-                          <MapPin className="h-3 w-3 text-indigo-500" />
-                          {conn.owner.locationName}
+                          <MapPin className="h-3 w-3 shrink-0 text-indigo-500" />
+                          <span className="truncate">{conn.owner.locationName}</span>
                         </p>
                       )}
                     </div>
