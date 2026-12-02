@@ -154,3 +154,28 @@ test('createShareSchema validates CORPORATE category and corporateJobIds for SEL
   });
   assert.equal(corpSelectedValid.success, true);
 });
+
+test('createShareSchema validates DEFENSE category and defenseJobIds for SELECTED scope', () => {
+  const defAllValid = createShareSchema.safeParse({
+    category: ShareCategory.DEFENSE,
+    scope: ShareScope.ALL,
+    permission: SharePermission.VIEW,
+  });
+  assert.equal(defAllValid.success, true);
+
+  const defSelectedMissing = createShareSchema.safeParse({
+    category: ShareCategory.DEFENSE,
+    scope: ShareScope.SELECTED,
+    permission: SharePermission.EDIT,
+    defenseJobIds: [],
+  });
+  assert.equal(defSelectedMissing.success, false);
+
+  const defSelectedValid = createShareSchema.safeParse({
+    category: ShareCategory.DEFENSE,
+    scope: ShareScope.SELECTED,
+    permission: SharePermission.EDIT,
+    defenseJobIds: ['550e8400-e29b-41d4-a716-446655440000'],
+  });
+  assert.equal(defSelectedValid.success, true);
+});

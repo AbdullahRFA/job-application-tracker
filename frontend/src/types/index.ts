@@ -116,7 +116,7 @@ export interface SystemSettings {
 
 export type ShareScope = 'ALL' | 'SELECTED';
 export type SharePermission = 'VIEW' | 'EDIT';
-export type ShareCategory = 'TECH' | 'GOVT' | 'UNIVERSITY' | 'BANK' | 'NGO' | 'CORPORATE';
+export type ShareCategory = 'TECH' | 'GOVT' | 'UNIVERSITY' | 'BANK' | 'NGO' | 'CORPORATE' | 'DEFENSE';
 
 export interface PublicOwnerProfile {
   id: string;
@@ -148,6 +148,7 @@ export interface ShareLinkItem {
     bankJobs?: number;
     ngoJobs?: number;
     corporateJobs?: number;
+    defenseJobs?: number;
     connections: number;
   };
 }
@@ -174,6 +175,7 @@ export interface ShareConnectionItem {
       bankJobs?: number;
       ngoJobs?: number;
       corporateJobs?: number;
+      defenseJobs?: number;
     };
   };
 }
@@ -506,4 +508,74 @@ export interface CorporateJobApplication {
   isOverdue: boolean;
   msRemaining: number;
   compliance: CorporateComplianceFlags;
+}
+
+export type DefenseForceBranch =
+  | 'ARMY'
+  | 'NAVY'
+  | 'AIR_FORCE'
+  | 'BGB'
+  | 'COAST_GUARD'
+  | 'ANSAR_VDP'
+  | 'POLICE'
+  | 'FIRE_SERVICE';
+
+export type DefenseEntryLevel =
+  | 'COMMISSIONED_OFFICER'
+  | 'SPECIAL_COMMISSION_DSSC'
+  | 'SI_SERGEANT'
+  | 'SOLDIER_SAINIK_CONSTABLE';
+
+export type DefenseJobStatus =
+  | 'NOT_APPLIED_YET'
+  | 'APPLIED_FEE_PAID'
+  | 'PRELIMINARY_MEDICAL_OR_PET'
+  | 'WRITTEN_EXAM'
+  | 'ISSB_OR_PSYCH_TEST'
+  | 'FINAL_MEDICAL_AND_VERIFICATION'
+  | 'SELECTED'
+  | 'REJECTED';
+
+export interface DefenseComplianceFlags {
+  requiresIssb: boolean;
+  requiresDistrictReporting: boolean;
+  drivingLicenseRequired: boolean;
+  strictUnmarried: boolean;
+  reminders: string[];
+}
+
+export interface DefenseJobApplication {
+  id: string;
+  userId: string;
+  forceName: string;
+  forceBranch: DefenseForceBranch;
+  postOrCourseName: string;
+  entryLevel: DefenseEntryLevel;
+  heightReq: string | null;
+  chestReq: string | null;
+  weightBmiRule: string | null;
+  eyesightAndMedical: string | null;
+  ageBracket: string | null;
+  ageCutoffDate: string | null;
+  maritalStatusRule: string | null;
+  citizenshipRule: string | null;
+  educationGpaReq: string | null;
+  drivingLicenseRequired: boolean;
+  permanentDistrict: string | null;
+  reportingDateTime: string | null;
+  reportingVenue: string | null;
+  selectionStages: string | null;
+  feeAmount: string | null;
+  paymentMethod: string | null;
+  requiredDocuments: string | null;
+  portalUrl: string | null;
+  circularUrl: string | null;
+  closingDate: string;
+  status: DefenseJobStatus;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  isOverdue: boolean;
+  msRemaining: number;
+  compliance: DefenseComplianceFlags;
 }

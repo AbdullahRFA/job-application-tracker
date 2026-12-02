@@ -56,6 +56,36 @@ enum ShareCategory {
   BANK
   NGO
   CORPORATE
+  DEFENSE
+}
+
+enum DefenseForceBranch {
+  ARMY
+  NAVY
+  AIR_FORCE
+  BGB
+  COAST_GUARD
+  ANSAR_VDP
+  POLICE
+  FIRE_SERVICE
+}
+
+enum DefenseEntryLevel {
+  COMMISSIONED_OFFICER
+  SPECIAL_COMMISSION_DSSC
+  SI_SERGEANT
+  SOLDIER_SAINIK_CONSTABLE
+}
+
+enum DefenseJobStatus {
+  NOT_APPLIED_YET
+  APPLIED_FEE_PAID
+  PRELIMINARY_MEDICAL_OR_PET
+  WRITTEN_EXAM
+  ISSB_OR_PSYCH_TEST
+  FINAL_MEDICAL_AND_VERIFICATION
+  SELECTED
+  REJECTED
 }
 
 enum CorporateCompanyType {
@@ -244,6 +274,7 @@ model User {
   bankJobs        BankJobApplication[]
   ngoJobs         NgoJobApplication[]
   corporateJobs   CorporateJobApplication[]
+  defenseJobs     DefenseJobApplication[]
   activityLogs    ActivityLog[]
   auditActions    AuditLog[]        @relation("AdminAuditActions")
   shareLinks      ShareLink[]
@@ -339,6 +370,7 @@ model ShareLink {
   bankJobs       BankJobApplication[]       @relation("SharedBankJobs")
   ngoJobs        NgoJobApplication[]        @relation("SharedNgoJobs")
   corporateJobs  CorporateJobApplication[]  @relation("SharedCorporateJobs")
+  defenseJobs    DefenseJobApplication[]    @relation("SharedDefenseJobs")
   connections    ShareConnection[]
 
   @@index([ownerId])
@@ -565,4 +597,45 @@ model CorporateJobApplication {
   @@index([userId, status])
   @@index([userId, closingDate])
   @@map("corporate_job_applications")
+}
+
+// Bangladesh Defense (Army, Navy, Air Force), Paramilitary (BGB, Coast Guard, Ansar) & Law Enforcement (Police, Fire)
+model DefenseJobApplication {
+  id                     String             @id @default(uuid())
+  userId                 String             @map("user_id")
+  forceName              String             @map("force_name")
+  forceBranch            DefenseForceBranch @default(ARMY) @map("force_branch")
+  postOrCourseName       String             @map("post_or_course_name")
+  entryLevel             DefenseEntryLevel  @default(COMMISSIONED_OFFICER) @map("entry_level")
+  heightReq              String?            @map("height_req")
+  chestReq               String?            @map("chest_req")
+  weightBmiRule          String?            @map("weight_bmi_rule")
+  eyesightAndMedical     String?            @db.Text @map("eyesight_and_medical")
+  ageBracket             String?            @map("age_bracket")
+  ageCutoffDate          DateTime?          @map("age_cutoff_date")
+  maritalStatusRule      String?            @map("marital_status_rule")
+  citizenshipRule        String?            @map("citizenship_rule")
+  educationGpaReq        String?            @db.Text @map("education_gpa_req")
+  drivingLicenseRequired Boolean            @default(false) @map("driving_license_required")
+  permanentDistrict      String?            @map("permanent_district")
+  reportingDateTime      DateTime?          @map("reporting_date_time")
+  reportingVenue         String?            @map("reporting_venue")
+  selectionStages        String?            @db.Text @map("selection_stages")
+  feeAmount              String?            @map("fee_amount")
+  paymentMethod          String?            @map("payment_method")
+  requiredDocuments      String?            @db.Text @map("required_documents")
+  portalUrl              String?            @map("portal_url")
+  circularUrl            String?            @map("circular_url")
+  closingDate            DateTime           @map("closing_date")
+  status                 DefenseJobStatus   @default(NOT_APPLIED_YET)
+  notes                  String?            @db.Text
+  createdAt              DateTime           @default(now()) @map("created_at")
+  updatedAt              DateTime           @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shareLinks ShareLink[] @relation("SharedDefenseJobs")
+
+  @@index([userId, status])
+  @@index([userId, closingDate])
+  @@map("defense_job_applications")
 }
