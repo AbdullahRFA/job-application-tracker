@@ -69,11 +69,11 @@ export function AppShell({ children, allowedRoles }: AppShellProps) {
   const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN';
 
   const navItems = [
-    { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/applications', label: 'Applications', icon: Briefcase },
-    { href: '/shared-with-me', label: 'Shared With Me', icon: Users },
-    { href: '/profile', label: 'Profile & Privacy', icon: UserCircle },
-    ...(isAdmin ? [{ href: '/admin', label: 'Admin Console', icon: ShieldCheck }] : []),
+    { href: '/dashboard', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
+    { href: '/applications', label: 'Applications', shortLabel: 'Jobs', icon: Briefcase },
+    { href: '/shared-with-me', label: 'Shared With Me', shortLabel: 'Shared', icon: Users },
+    { href: '/profile', label: 'Profile & Privacy', shortLabel: 'Profile', icon: UserCircle },
+    ...(isAdmin ? [{ href: '/admin', label: 'Admin Console', shortLabel: 'Admin', icon: ShieldCheck }] : []),
   ];
 
   return (
@@ -184,9 +184,34 @@ export function AppShell({ children, allowedRoles }: AppShellProps) {
         )}
       </header>
 
-      <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+      <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-3.5 pt-5 pb-24 sm:px-6 md:py-6 lg:px-8">
         {children}
       </main>
+
+      {/* Mobile App-Mode Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile bottom navigation"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        <div className="grid grid-flow-col auto-cols-fr">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex flex-col items-center justify-center gap-1 py-2 text-[11px] font-medium transition-colors ${
+                  active ? 'text-indigo-600' : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                <Icon className="h-5 w-5" />
+                <span className="truncate">{item.shortLabel}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 }
