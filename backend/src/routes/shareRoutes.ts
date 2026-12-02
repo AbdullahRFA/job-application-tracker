@@ -5,6 +5,7 @@ import {
   deleteShareLink,
   deleteSharedApplication,
   getPublicShare,
+  listConnectedViewers,
   listMyShareLinks,
   listSharedWithMe,
   updateShareLink,
@@ -23,6 +24,7 @@ router.delete('/public/:token/applications/:appId', optionalAuthenticate, delete
 // Authenticated owner & viewer routes
 router.use(authenticate, requireVerifiedEmail);
 router.get('/with-me', listSharedWithMe);
+router.get('/connections', listConnectedViewers);
 router.get('/', listMyShareLinks);
 router.post('/', createShareLink);
 router.patch('/:id', updateShareLink);
