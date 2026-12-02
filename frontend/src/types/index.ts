@@ -116,7 +116,7 @@ export interface SystemSettings {
 
 export type ShareScope = 'ALL' | 'SELECTED';
 export type SharePermission = 'VIEW' | 'EDIT';
-export type ShareCategory = 'TECH' | 'GOVT' | 'UNIVERSITY' | 'BANK' | 'NGO';
+export type ShareCategory = 'TECH' | 'GOVT' | 'UNIVERSITY' | 'BANK' | 'NGO' | 'CORPORATE';
 
 export interface PublicOwnerProfile {
   id: string;
@@ -147,6 +147,7 @@ export interface ShareLinkItem {
     universityJobs?: number;
     bankJobs?: number;
     ngoJobs?: number;
+    corporateJobs?: number;
     connections: number;
   };
 }
@@ -172,6 +173,7 @@ export interface ShareConnectionItem {
       universityJobs?: number;
       bankJobs?: number;
       ngoJobs?: number;
+      corporateJobs?: number;
     };
   };
 }
@@ -440,4 +442,68 @@ export interface NgoJobApplication {
   isOverdue: boolean;
   msRemaining: number;
   compliance: NgoComplianceFlags;
+}
+
+export type CorporateCompanyType =
+  | 'MNC'
+  | 'LOCAL_CONGLOMERATE'
+  | 'FMCG'
+  | 'THIRD_PARTY_AGENCY';
+
+export type CorporateRoleTrack =
+  | 'MANAGEMENT_TRAINEE'
+  | 'TERRITORY_SALES_TSO'
+  | 'FUNCTIONAL_EXECUTIVE'
+  | 'FACTORY_SUPPLY_CHAIN'
+  | 'THIRD_PARTY_PAYROLL';
+
+export type CorporateJobStatus =
+  | 'NOT_APPLIED_YET'
+  | 'APPLIED_ATS_SUBMITTED'
+  | 'APTITUDE_OR_GAMIFIED_TEST'
+  | 'VIDEO_INTERVIEW'
+  | 'ASSESSMENT_CENTER_CASE'
+  | 'PANEL_INTERVIEW'
+  | 'OFFER_RECEIVED'
+  | 'REJECTED';
+
+export interface CorporateComplianceFlags {
+  isThirdPartyPayroll: boolean;
+  isManagementTrainee: boolean;
+  usesGlobalAts: boolean;
+  hasServiceBond: boolean;
+  reminders: string[];
+}
+
+export interface CorporateJobApplication {
+  id: string;
+  userId: string;
+  companyName: string;
+  companyType: CorporateCompanyType;
+  postName: string;
+  roleTrack: CorporateRoleTrack;
+  directEmployer: string | null;
+  isThirdPartyPayroll: boolean;
+  businessUnitSbu: string | null;
+  workLocation: string | null;
+  workweekSchedule: string | null;
+  degreeAndCgpaReq: string | null;
+  technicalTools: string | null;
+  ageAndExpWindow: string | null;
+  salaryPackage: string | null;
+  benefitsSummary: string | null;
+  salesKpisAndProbation: string | null;
+  serviceBondOrNotice: string | null;
+  atsPortalType: string | null;
+  assessmentStages: string | null;
+  portalUrl: string | null;
+  circularUrl: string | null;
+  closingDate: string;
+  status: CorporateJobStatus;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  isOverdue: boolean;
+  msRemaining: number;
+  compliance: CorporateComplianceFlags;
 }

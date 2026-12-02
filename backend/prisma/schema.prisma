@@ -55,6 +55,33 @@ enum ShareCategory {
   UNIVERSITY
   BANK
   NGO
+  CORPORATE
+}
+
+enum CorporateCompanyType {
+  MNC
+  LOCAL_CONGLOMERATE
+  FMCG
+  THIRD_PARTY_AGENCY
+}
+
+enum CorporateRoleTrack {
+  MANAGEMENT_TRAINEE
+  TERRITORY_SALES_TSO
+  FUNCTIONAL_EXECUTIVE
+  FACTORY_SUPPLY_CHAIN
+  THIRD_PARTY_PAYROLL
+}
+
+enum CorporateJobStatus {
+  NOT_APPLIED_YET
+  APPLIED_ATS_SUBMITTED
+  APTITUDE_OR_GAMIFIED_TEST
+  VIDEO_INTERVIEW
+  ASSESSMENT_CENTER_CASE
+  PANEL_INTERVIEW
+  OFFER_RECEIVED
+  REJECTED
 }
 
 enum NgoOrgType {
@@ -216,6 +243,7 @@ model User {
   universityJobs  UniversityJobApplication[]
   bankJobs        BankJobApplication[]
   ngoJobs         NgoJobApplication[]
+  corporateJobs   CorporateJobApplication[]
   activityLogs    ActivityLog[]
   auditActions    AuditLog[]        @relation("AdminAuditActions")
   shareLinks      ShareLink[]
@@ -310,6 +338,7 @@ model ShareLink {
   universityJobs UniversityJobApplication[] @relation("SharedUniversityJobs")
   bankJobs       BankJobApplication[]       @relation("SharedBankJobs")
   ngoJobs        NgoJobApplication[]        @relation("SharedNgoJobs")
+  corporateJobs  CorporateJobApplication[]  @relation("SharedCorporateJobs")
   connections    ShareConnection[]
 
   @@index([ownerId])
@@ -498,4 +527,42 @@ model NgoJobApplication {
   @@index([userId, status])
   @@index([userId, closingDate])
   @@map("ngo_job_applications")
+}
+
+// Bangladesh Private Corporate, FMCG & Multinational Company (MNC) Job Tracker
+model CorporateJobApplication {
+  id                    String               @id @default(uuid())
+  userId                String               @map("user_id")
+  companyName           String               @map("company_name")
+  companyType           CorporateCompanyType @default(MNC) @map("company_type")
+  postName              String               @map("post_name")
+  roleTrack             CorporateRoleTrack   @default(FUNCTIONAL_EXECUTIVE) @map("role_track")
+  directEmployer        String?              @map("direct_employer")
+  isThirdPartyPayroll   Boolean              @default(false) @map("is_third_party_payroll")
+  businessUnitSbu       String?              @map("business_unit_sbu")
+  workLocation          String?              @map("work_location")
+  workweekSchedule      String?              @map("workweek_schedule")
+  degreeAndCgpaReq      String?              @db.Text @map("degree_and_cgpa_req")
+  technicalTools        String?              @map("technical_tools")
+  ageAndExpWindow       String?              @map("age_and_exp_window")
+  salaryPackage         String?              @map("salary_package")
+  benefitsSummary       String?              @db.Text @map("benefits_summary")
+  salesKpisAndProbation String?              @db.Text @map("sales_kpis_and_probation")
+  serviceBondOrNotice   String?              @map("service_bond_or_notice")
+  atsPortalType         String?              @map("ats_portal_type")
+  assessmentStages      String?              @db.Text @map("assessment_stages")
+  portalUrl             String?              @map("portal_url")
+  circularUrl           String?              @map("circular_url")
+  closingDate           DateTime             @map("closing_date")
+  status                CorporateJobStatus   @default(NOT_APPLIED_YET)
+  notes                 String?              @db.Text
+  createdAt             DateTime             @default(now()) @map("created_at")
+  updatedAt             DateTime             @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shareLinks ShareLink[] @relation("SharedCorporateJobs")
+
+  @@index([userId, status])
+  @@index([userId, closingDate])
+  @@map("corporate_job_applications")
 }

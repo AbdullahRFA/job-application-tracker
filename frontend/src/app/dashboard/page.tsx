@@ -7,6 +7,7 @@ import {
   Bell,
   Briefcase,
   Building,
+  Building2,
   CalendarClock,
   CheckCircle2,
   ChevronDown,
@@ -32,6 +33,7 @@ import { GovtJobModal } from '@/components/GovtJobModal';
 import { UniversityJobModal } from '@/components/UniversityJobModal';
 import { BankJobModal } from '@/components/BankJobModal';
 import { NgoJobModal } from '@/components/NgoJobModal';
+import { CorporateJobModal } from '@/components/CorporateJobModal';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { getCached, invalidateCache, setCached } from '@/lib/cache';
 import { DashboardSummary } from '@/types';
@@ -55,6 +57,7 @@ export default function DashboardPage() {
   const [univModalOpen, setUnivModalOpen] = useState(false);
   const [bankModalOpen, setBankModalOpen] = useState(false);
   const [ngoModalOpen, setNgoModalOpen] = useState(false);
+  const [corpModalOpen, setCorpModalOpen] = useState(false);
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
@@ -193,6 +196,14 @@ export default function DashboardPage() {
                     <Globe className="h-4 w-4 text-teal-600" />
                     NGO / INGO / UN (BD)
                   </Link>
+                  <Link
+                    href="/corporate-jobs"
+                    onClick={() => setViewMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-sky-50 hover:text-sky-700"
+                  >
+                    <Building2 className="h-4 w-4 text-sky-600" />
+                    Corporate / MNC (BD)
+                  </Link>
                 </div>
               )}
             </div>
@@ -267,6 +278,17 @@ export default function DashboardPage() {
                   >
                     <Globe className="h-4 w-4 text-teal-600" />
                     NGO / INGO / UN Circular
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddMenuOpen(false);
+                      setCorpModalOpen(true);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-sky-50 hover:text-sky-700"
+                  >
+                    <Building2 className="h-4 w-4 text-sky-600" />
+                    Corporate / MNC Circular
                   </button>
                 </div>
               )}
@@ -464,6 +486,15 @@ export default function DashboardPage() {
         onClose={() => setNgoModalOpen(false)}
         onSaved={() => {
           invalidateCache('ngo_jobs_list');
+          loadSummary();
+        }}
+      />
+
+      <CorporateJobModal
+        open={corpModalOpen}
+        onClose={() => setCorpModalOpen(false)}
+        onSaved={() => {
+          invalidateCache('corporate_jobs_list');
           loadSummary();
         }}
       />

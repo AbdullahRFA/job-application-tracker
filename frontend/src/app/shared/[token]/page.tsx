@@ -39,12 +39,16 @@ import { BankJobModal } from '@/components/BankJobModal';
 import { BankJobDetailModal } from '@/components/BankJobDetailModal';
 import { NgoJobModal } from '@/components/NgoJobModal';
 import { NgoJobDetailModal } from '@/components/NgoJobDetailModal';
+import { CorporateJobModal } from '@/components/CorporateJobModal';
+import { CorporateJobDetailModal } from '@/components/CorporateJobDetailModal';
 import {
   Application,
   ApplicationStatus,
   BankJobApplication,
   BankJobStatus,
   CompanyTier,
+  CorporateJobApplication,
+  CorporateJobStatus,
   GovtJobApplication,
   GovtJobStatus,
   NgoJobApplication,
@@ -73,6 +77,7 @@ interface SharedPayload {
   universityJobs?: UniversityJobApplication[];
   bankJobs?: BankJobApplication[];
   ngoJobs?: NgoJobApplication[];
+  corporateJobs?: CorporateJobApplication[];
 }
 
 const TIER_LABELS: Record<CompanyTier, { label: string; badge: string; accent: string }> = {
@@ -146,6 +151,17 @@ const NGO_STATUS_OPTIONS: { value: NgoJobStatus; label: string; pill: string }[]
   { value: 'REJECTED', label: 'Rejected', pill: 'border-rose-200 bg-rose-50 text-rose-700' },
 ];
 
+const CORP_STATUS_OPTIONS: { value: CorporateJobStatus; label: string; pill: string }[] = [
+  { value: 'NOT_APPLIED_YET', label: 'Not applied yet', pill: 'border-slate-300 bg-slate-100 text-slate-700' },
+  { value: 'APPLIED_ATS_SUBMITTED', label: 'Applied (ATS Submitted)', pill: 'border-blue-200 bg-blue-50 text-blue-700' },
+  { value: 'APTITUDE_OR_GAMIFIED_TEST', label: 'Aptitude / Gamified Test', pill: 'border-indigo-200 bg-indigo-50 text-indigo-700' },
+  { value: 'VIDEO_INTERVIEW', label: 'Video Interview', pill: 'border-purple-200 bg-purple-50 text-purple-700' },
+  { value: 'ASSESSMENT_CENTER_CASE', label: 'Assessment Center / Case', pill: 'border-amber-200 bg-amber-50 text-amber-800' },
+  { value: 'PANEL_INTERVIEW', label: 'Panel / CBI Interview', pill: 'border-cyan-200 bg-cyan-50 text-cyan-800' },
+  { value: 'OFFER_RECEIVED', label: 'Offer Received', pill: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
+  { value: 'REJECTED', label: 'Rejected', pill: 'border-rose-200 bg-rose-50 text-rose-700' },
+];
+
 function SharedApplicationsContent() {
   const params = useParams<{ token: string }>();
   const token = params?.token || '';
@@ -176,6 +192,10 @@ function SharedApplicationsContent() {
   const [ngoModalOpen, setNgoModalOpen] = useState(false);
   const [editingNgoJob, setEditingNgoJob] = useState<NgoJobApplication | null>(null);
 
+  const [selectedCorpJob, setSelectedCorpJob] = useState<CorporateJobApplication | null>(null);
+  const [corpModalOpen, setCorpModalOpen] = useState(false);
+  const [editingCorpJob, setEditingCorpJob] = useState<CorporateJobApplication | null>(null);
+
   const loadShared = useCallback(async () => {
     if (!token) return;
     try {
@@ -198,10 +218,51 @@ function SharedApplicationsContent() {
   const isUniv = data?.share.category === 'UNIVERSITY';
   const isBank = data?.share.category === 'BANK';
   const isNgo = data?.share.category === 'NGO';
+  const isCorp = data?.share.category === 'CORPORATE';
   const govtJobs = data?.govtJobs ?? [];
   const universityJobs = data?.universityJobs ?? [];
   const bankJobs = data?.bankJobs ?? [];
   const ngoJobs = data?.ngoJobs ?? [];
+  const corporateJobs = data?.corporateJobs ?? [];
+
+  const handleCorpStatusChange = async (jobId: string, status: CorporateJobStatus) => {
+    if (!canEdit) return;
+    try {
+      await api.patch(`/shares/public/${token}/corporate-jobs/${jobId}`, { status });
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              corporateJobs: (prev.corporateJobs ?? []).map((j) =>
+                j.id === jobId ? { ...j, status } : j
+              ),
+            }
+          : prev
+      );
+      setNotice('Status updated.');
+    } catch (err) {
+      setError(getApiErrorMessage(err));
+    }
+  };
+
+  const handleDeleteCorpJob = async (job: CorporateJobApplication) => {
+    if (!canEdit) return;
+    if (!window.confirm(`Delete circular for ${job.postName} (${job.companyName})?`)) return;
+    try {
+      await api.delete(`/shares/public/${token}/corporate-jobs/${job.id}`);
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              corporateJobs: (prev.corporateJobs ?? []).filter((j) => j.id !== job.id),
+            }
+          : prev
+      );
+      setNotice('Circular deleted.');
+    } catch (err) {
+      setError(getApiErrorMessage(err));
+    }
+  };
 
   const handleNgoStatusChange = async (jobId: string, status: NgoJobStatus) => {
     if (!canEdit) return;
@@ -547,7 +608,9 @@ function SharedApplicationsContent() {
                             ? `${data.owner.name}'s Shared Bank Job Circulars`
                             : isNgo
                               ? `${data.owner.name}'s Shared NGO/INGO Job Circulars`
-                              : `${data.owner.name}'s Shared Job Applications`)}
+                              : isCorp
+                                ? `${data.owner.name}'s Shared Corporate/MNC Circulars`
+                                : `${data.owner.name}'s Shared Job Applications`)}
                   </h2>
                   <p className="text-xs text-slate-500">
                     {isGovt
@@ -558,7 +621,9 @@ function SharedApplicationsContent() {
                           ? `Showing ${bankJobs.length} bank job circular(s)`
                           : isNgo
                             ? `Showing ${ngoJobs.length} NGO/INGO job circular(s)`
-                            : `Showing ${data.applications.length} application(s)`}
+                            : isCorp
+                              ? `Showing ${corporateJobs.length} corporate/MNC circular(s)`
+                              : `Showing ${data.applications.length} application(s)`}
                   </p>
                 </div>
 
@@ -578,6 +643,9 @@ function SharedApplicationsContent() {
                       } else if (isNgo) {
                         setEditingNgoJob(null);
                         setNgoModalOpen(true);
+                      } else if (isCorp) {
+                        setEditingCorpJob(null);
+                        setCorpModalOpen(true);
                       } else {
                         setEditingApp(null);
                         setModalOpen(true);
@@ -586,7 +654,7 @@ function SharedApplicationsContent() {
                     className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
                   >
                     <Plus className="h-4 w-4" />
-                    {isGovt || isUniv || isBank || isNgo ? 'Add Circular' : 'Add Application'}
+                    {isGovt || isUniv || isBank || isNgo || isCorp ? 'Add Circular' : 'Add Application'}
                   </button>
                 )}
               </div>
@@ -602,7 +670,140 @@ function SharedApplicationsContent() {
                 </div>
               )}
 
-              {isNgo ? (
+              {isCorp ? (
+                corporateJobs.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-sm text-slate-500">
+                    No corporate/MNC job circulars in this shared list yet.
+                  </div>
+                ) : (
+                  <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {corporateJobs.map((job) => {
+                      const statusInfo =
+                        CORP_STATUS_OPTIONS.find((s) => s.value === job.status) ?? CORP_STATUS_OPTIONS[0];
+                      const isTerminal = job.status === 'OFFER_RECEIVED' || job.status === 'REJECTED';
+
+                      return (
+                        <article
+                          key={job.id}
+                          onClick={() => setSelectedCorpJob(job)}
+                          className="group relative min-w-0 flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-lg"
+                        >
+                          <div className="h-1.5 w-full bg-gradient-to-r from-sky-500 to-blue-500" />
+
+                          <div className="flex flex-1 flex-col p-5 space-y-3.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-start gap-2.5 min-w-0">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 ring-1 ring-sky-200">
+                                  <Briefcase className="h-5 w-5" />
+                                </div>
+                                <div className="min-w-0">
+                                  <h3 className="truncate text-base font-bold text-slate-900 group-hover:text-sky-700">
+                                    {job.postName}
+                                  </h3>
+                                  <p className="truncate text-xs font-medium text-slate-600">
+                                    {job.companyName}
+                                  </p>
+                                </div>
+                              </div>
+                              <span className="shrink-0 rounded-full bg-sky-50 px-2.5 py-0.5 text-xs font-semibold text-sky-800">
+                                {job.companyType.replaceAll('_', ' ')}
+                              </span>
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              {canEdit ? (
+                                <div onClick={(e) => e.stopPropagation()}>
+                                  <select
+                                    aria-label={`Status for ${job.postName}`}
+                                    value={job.status}
+                                    onChange={(e) =>
+                                      handleCorpStatusChange(job.id, e.target.value as CorporateJobStatus)
+                                    }
+                                    className={`rounded-full border px-2.5 py-1 text-xs font-semibold focus:outline-none ${statusInfo.pill}`}
+                                  >
+                                    {CORP_STATUS_OPTIONS.map((opt) => (
+                                      <option key={opt.value} value={opt.value}>
+                                        {opt.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              ) : (
+                                <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${statusInfo.pill}`}>
+                                  {statusInfo.label}
+                                </span>
+                              )}
+                              <CountdownBadge
+                                deadline={job.closingDate}
+                                status={isTerminal ? 'OFFER_RECEIVED' : 'APPLIED'}
+                              />
+                            </div>
+
+                            <div className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs space-y-1.5 text-slate-700">
+                              <div className="flex items-center gap-1.5">
+                                <Banknote className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                                <span className="truncate">{job.salaryPackage || 'Negotiable'}</span>
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                                <span className="truncate">
+                                  {job.workLocation || 'Location N/A'}
+                                  {job.businessUnitSbu ? ` • ${job.businessUnitSbu}` : ''}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-slate-500">
+                                Closing: {new Date(job.closingDate).toLocaleString()}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-5 py-2.5"
+                          >
+                            {job.portalUrl ? (
+                              <a
+                                href={job.portalUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                              >
+                                Apply Portal <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
+                            ) : (
+                              <span className="text-xs text-slate-400">Click card for details</span>
+                            )}
+
+                            {canEdit && (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  aria-label={`Edit ${job.postName}`}
+                                  onClick={() => {
+                                    setEditingCorpJob(job);
+                                    setCorpModalOpen(true);
+                                  }}
+                                  className="rounded-lg p-1.5 text-slate-500 hover:bg-white hover:text-indigo-600"
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={`Delete ${job.postName}`}
+                                  onClick={() => handleDeleteCorpJob(job)}
+                                  className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )
+              ) : isNgo ? (
                 ngoJobs.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-sm text-slate-500">
                     No NGO/INGO/UN job circulars in this shared list yet.
@@ -1474,6 +1675,31 @@ function SharedApplicationsContent() {
           initial={editingNgoJob}
           shareToken={token}
           onClose={() => setNgoModalOpen(false)}
+          onSaved={loadShared}
+        />
+      )}
+
+      <CorporateJobDetailModal
+        job={selectedCorpJob}
+        canEdit={Boolean(canEdit)}
+        onClose={() => setSelectedCorpJob(null)}
+        onEdit={(job) => {
+          if (!canEdit) return;
+          setEditingCorpJob(job);
+          setCorpModalOpen(true);
+        }}
+        onDelete={(job) => {
+          if (!canEdit) return;
+          handleDeleteCorpJob(job);
+        }}
+      />
+
+      {canEdit && isCorp && (
+        <CorporateJobModal
+          open={corpModalOpen}
+          initial={editingCorpJob}
+          shareToken={token}
+          onClose={() => setCorpModalOpen(false)}
           onSaved={loadShared}
         />
       )}

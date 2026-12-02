@@ -3,12 +3,14 @@ import {
   createShareLink,
   createSharedApplication,
   createSharedBankJob,
+  createSharedCorporateJob,
   createSharedGovtJob,
   createSharedNgoJob,
   createSharedUniversityJob,
   deleteShareLink,
   deleteSharedApplication,
   deleteSharedBankJob,
+  deleteSharedCorporateJob,
   deleteSharedGovtJob,
   deleteSharedNgoJob,
   deleteSharedUniversityJob,
@@ -19,6 +21,7 @@ import {
   updateShareLink,
   updateSharedApplication,
   updateSharedBankJob,
+  updateSharedCorporateJob,
   updateSharedGovtJob,
   updateSharedNgoJob,
   updateSharedUniversityJob,
@@ -44,6 +47,9 @@ router.delete('/public/:token/bank-jobs/:jobId', optionalAuthenticate, deleteSha
 router.post('/public/:token/ngo-jobs', optionalAuthenticate, createSharedNgoJob);
 router.patch('/public/:token/ngo-jobs/:jobId', optionalAuthenticate, updateSharedNgoJob);
 router.delete('/public/:token/ngo-jobs/:jobId', optionalAuthenticate, deleteSharedNgoJob);
+router.post('/public/:token/corporate-jobs', optionalAuthenticate, createSharedCorporateJob);
+router.patch('/public/:token/corporate-jobs/:jobId', optionalAuthenticate, updateSharedCorporateJob);
+router.delete('/public/:token/corporate-jobs/:jobId', optionalAuthenticate, deleteSharedCorporateJob);
 
 // Authenticated owner & viewer routes
 router.use(authenticate, requireVerifiedEmail);

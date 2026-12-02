@@ -17,6 +17,7 @@ import { api, getApiErrorMessage } from '@/lib/api';
 import {
   Application,
   BankJobApplication,
+  CorporateJobApplication,
   GovtJobApplication,
   NgoJobApplication,
   ShareCategory,
@@ -34,6 +35,7 @@ interface ShareApplicationsModalProps {
   universityJobs?: UniversityJobApplication[];
   bankJobs?: BankJobApplication[];
   ngoJobs?: NgoJobApplication[];
+  corporateJobs?: CorporateJobApplication[];
   preselectedIds: string[];
   onClose: () => void;
 }
@@ -46,6 +48,7 @@ export function ShareApplicationsModal({
   universityJobs = [],
   bankJobs = [],
   ngoJobs = [],
+  corporateJobs = [],
   preselectedIds,
   onClose,
 }: ShareApplicationsModalProps) {
@@ -53,6 +56,7 @@ export function ShareApplicationsModal({
   const isUniv = category === 'UNIVERSITY';
   const isBank = category === 'BANK';
   const isNgo = category === 'NGO';
+  const isCorp = category === 'CORPORATE';
   const totalCount = isGovt
     ? govtJobs.length
     : isUniv
@@ -61,7 +65,9 @@ export function ShareApplicationsModal({
         ? bankJobs.length
         : isNgo
           ? ngoJobs.length
-          : applications.length;
+          : isCorp
+            ? corporateJobs.length
+            : applications.length;
   const [title, setTitle] = useState('');
   const [scope, setScope] = useState<ShareScope>('ALL');
   const [permission, setPermission] = useState<SharePermission>('VIEW');
@@ -132,7 +138,9 @@ export function ShareApplicationsModal({
                 ? 'bank job circular'
                 : isNgo
                   ? 'NGO/INGO job circular'
-                  : 'application'
+                  : isCorp
+                    ? 'corporate/MNC job circular'
+                    : 'application'
         } to share.`
       );
       return;
@@ -154,7 +162,9 @@ export function ShareApplicationsModal({
                 ? { bankJobIds: selectedIds }
                 : isNgo
                   ? { ngoJobIds: selectedIds }
-                  : { applicationIds: selectedIds }
+                  : isCorp
+                    ? { corporateJobIds: selectedIds }
+                    : { applicationIds: selectedIds }
           : {}),
       });
       const created = res.data.data.shareLink as ShareLinkItem;
@@ -212,7 +222,9 @@ export function ShareApplicationsModal({
                     ? 'Share Bank Job Circulars'
                     : isNgo
                       ? 'Share NGO / INGO / UN Circulars'
-                      : 'Share Job Applications'}
+                      : isCorp
+                        ? 'Share Corporate / FMCG / MNC Circulars'
+                        : 'Share Job Applications'}
             </h2>
           </div>
           <button
@@ -251,7 +263,9 @@ export function ShareApplicationsModal({
                       ? 'e.g., My 2026 BB BSC & Private Bank Circulars'
                       : isNgo
                         ? 'e.g., My 2026 MEAL & INGO Circulars'
-                        : 'e.g., My 2026 Frontend Job Search'
+                        : isCorp
+                          ? 'e.g., My 2026 Unilever UFLP & FMCG Circulars'
+                          : 'e.g., My 2026 Frontend Job Search'
               }
               className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             />
@@ -270,7 +284,7 @@ export function ShareApplicationsModal({
                       : 'border-slate-300 bg-white text-slate-700'
                   }`}
                 >
-                  {isGovt || isUniv || isBank || isNgo
+                  {isGovt || isUniv || isBank || isNgo || isCorp
                     ? `All Circulars (${totalCount})`
                     : `All Applications (${totalCount})`}
                 </button>
@@ -330,7 +344,9 @@ export function ShareApplicationsModal({
                       ? 'Choose bank job circulars to include:'
                       : isNgo
                         ? 'Choose NGO/INGO job circulars to include:'
-                        : 'Choose applications to include:'}
+                        : isCorp
+                          ? 'Choose corporate/MNC job circulars to include:'
+                          : 'Choose applications to include:'}
               </p>
               <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2.5">
                 {totalCount === 0 ? (
@@ -343,8 +359,26 @@ export function ShareApplicationsModal({
                           ? 'No bank job circulars available.'
                           : isNgo
                             ? 'No NGO/INGO job circulars available.'
-                            : 'No applications available.'}
+                            : isCorp
+                              ? 'No corporate/MNC job circulars available.'
+                              : 'No applications available.'}
                   </p>
+                ) : isCorp ? (
+                  corporateJobs.map((job) => (
+                    <label
+                      key={job.id}
+                      className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-xs hover:bg-slate-50 cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(job.id)}
+                        onChange={() => toggleAppId(job.id)}
+                        className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                      />
+                      <span className="font-semibold text-slate-900">{job.postName}</span>
+                      <span className="text-slate-500">— {job.companyName}</span>
+                    </label>
+                  ))
                 ) : isNgo ? (
                   ngoJobs.map((job) => (
                     <label
@@ -451,7 +485,9 @@ export function ShareApplicationsModal({
                   ? 'Your Active Bank Job Share Links'
                   : isNgo
                     ? 'Your Active NGO/INGO Share Links'
-                    : 'Your Active Share Links'}
+                    : isCorp
+                      ? 'Your Active Corporate/MNC Share Links'
+                      : 'Your Active Share Links'}
           </h3>
           {links.filter((l) => (l.category || 'TECH') === category).length === 0 ? (
             <p className="text-xs text-slate-500">
@@ -464,7 +500,9 @@ export function ShareApplicationsModal({
                     ? 'bank job '
                     : isNgo
                       ? 'NGO/INGO '
-                      : ''}
+                      : isCorp
+                        ? 'corporate/MNC '
+                        : ''}
               share links yet.
             </p>
           ) : (
@@ -489,7 +527,9 @@ export function ShareApplicationsModal({
                                   ? 'All Bank Circulars'
                                   : isNgo
                                     ? 'All NGO/INGO Circulars'
-                                    : 'All Applications'
+                                    : isCorp
+                                      ? 'All Corporate/MNC Circulars'
+                                      : 'All Applications'
                             : isGovt
                               ? 'Selected Govt Circulars'
                               : isUniv
@@ -498,7 +538,9 @@ export function ShareApplicationsModal({
                                   ? 'Selected Bank Circulars'
                                   : isNgo
                                     ? 'Selected NGO/INGO Circulars'
-                                    : 'Selected Applications')}
+                                    : isCorp
+                                      ? 'Selected Corporate/MNC Circulars'
+                                      : 'Selected Applications')}
                       </span>
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
                         {link.scope === 'ALL'
@@ -512,7 +554,9 @@ export function ShareApplicationsModal({
                                     ? link._count?.bankJobs
                                     : isNgo
                                       ? link._count?.ngoJobs
-                                      : link._count?.applications) ?? 0
+                                      : isCorp
+                                        ? link._count?.corporateJobs
+                                        : link._count?.applications) ?? 0
                             } selected`}
                       </span>
                       <span

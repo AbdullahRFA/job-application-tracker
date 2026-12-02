@@ -48,6 +48,13 @@ function CategoryBadge({ category }: { category?: ShareCategory }) {
       </span>
     );
   }
+  if (category === 'CORPORATE') {
+    return (
+      <span className="shrink-0 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-sky-800 ring-1 ring-sky-200">
+        Corp
+      </span>
+    );
+  }
   return (
     <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-indigo-700 ring-1 ring-indigo-200">
       Tech
@@ -231,7 +238,7 @@ export default function SharedWithMePage() {
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Shared &amp; Connected</h1>
             <p className="text-sm text-slate-600">
-              View Technical, Govt, University, Bank &amp; NGO/INGO jobs shared with you, manage your share links, and see connected users.
+              View Technical, Govt, University, Bank, NGO/INGO &amp; Corporate/MNC jobs shared with you, manage your share links, and see connected users.
             </p>
           </div>
 
@@ -246,6 +253,7 @@ export default function SharedWithMePage() {
                   { value: 'UNIVERSITY', label: 'University Jobs' },
                   { value: 'BANK', label: 'Bank Jobs' },
                   { value: 'NGO', label: 'NGO / INGO' },
+                  { value: 'CORPORATE', label: 'Corporate / MNC' },
                 ] as const
               ).map((opt) => (
                 <button
@@ -262,7 +270,9 @@ export default function SharedWithMePage() {
                             ? 'bg-amber-600 text-white'
                             : opt.value === 'NGO'
                               ? 'bg-teal-600 text-white'
-                              : 'bg-slate-900 text-white'
+                              : opt.value === 'CORPORATE'
+                                ? 'bg-sky-600 text-white'
+                                : 'bg-slate-900 text-white'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -405,7 +415,9 @@ export default function SharedWithMePage() {
                                         ? 'All Bank Circulars'
                                         : conn.shareLink.category === 'NGO'
                                           ? 'All NGO/INGO Circulars'
-                                          : 'All Applications'
+                                          : conn.shareLink.category === 'CORPORATE'
+                                            ? 'All Corporate/MNC Circulars'
+                                            : 'All Applications'
                                   : `${
                                       (conn.shareLink.category === 'GOVT'
                                         ? conn.shareLink._count?.govtJobs
@@ -415,7 +427,9 @@ export default function SharedWithMePage() {
                                             ? conn.shareLink._count?.bankJobs
                                             : conn.shareLink.category === 'NGO'
                                               ? conn.shareLink._count?.ngoJobs
-                                              : conn.shareLink._count?.applications) ?? 0
+                                              : conn.shareLink.category === 'CORPORATE'
+                                                ? conn.shareLink._count?.corporateJobs
+                                                : conn.shareLink._count?.applications) ?? 0
                                     } Selected`)}
                             </span>
                           </div>
@@ -496,7 +510,9 @@ export default function SharedWithMePage() {
                                       ? 'All Bank Circulars'
                                       : link.category === 'NGO'
                                         ? 'All NGO/INGO Circulars'
-                                        : 'All Applications'
+                                        : link.category === 'CORPORATE'
+                                          ? 'All Corporate/MNC Circulars'
+                                          : 'All Applications'
                                 : link.category === 'GOVT'
                                   ? 'Selected Govt Circulars'
                                   : link.category === 'UNIVERSITY'
@@ -505,7 +521,9 @@ export default function SharedWithMePage() {
                                       ? 'Selected Bank Circulars'
                                       : link.category === 'NGO'
                                         ? 'Selected NGO/INGO Circulars'
-                                        : 'Selected Applications')}
+                                        : link.category === 'CORPORATE'
+                                          ? 'Selected Corporate/MNC Circulars'
+                                          : 'Selected Applications')}
                           </span>
                           <span
                             className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
