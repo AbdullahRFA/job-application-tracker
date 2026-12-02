@@ -49,6 +49,11 @@ enum SharePermission {
   EDIT
 }
 
+enum ShareCategory {
+  TECH
+  GOVT
+}
+
 enum GovtApplicationMode {
   ONLINE_TELETALK
   ONLINE_GOV_PORTAL
@@ -199,19 +204,21 @@ model AuditLog {
 
 // Application & Profile Sharing
 model ShareLink {
-  id           String            @id @default(uuid())
-  token        String            @unique
-  ownerId      String            @map("owner_id")
+  id           String               @id @default(uuid())
+  token        String               @unique
+  ownerId      String               @map("owner_id")
   title        String?
-  scope        ShareScope        @default(ALL)
-  permission   SharePermission   @default(VIEW)
-  isActive     Boolean           @default(true) @map("is_active")
-  visitCount   Int               @default(0) @map("visit_count")
-  createdAt    DateTime          @default(now()) @map("created_at")
-  updatedAt    DateTime          @updatedAt @map("updated_at")
+  category     ShareCategory        @default(TECH)
+  scope        ShareScope           @default(ALL)
+  permission   SharePermission      @default(VIEW)
+  isActive     Boolean              @default(true) @map("is_active")
+  visitCount   Int                  @default(0) @map("visit_count")
+  createdAt    DateTime             @default(now()) @map("created_at")
+  updatedAt    DateTime             @updatedAt @map("updated_at")
 
-  owner        User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  applications Application[]     @relation("SharedApplications")
+  owner        User                 @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  applications Application[]        @relation("SharedApplications")
+  govtJobs     GovtJobApplication[] @relation("SharedGovtJobs")
   connections  ShareConnection[]
 
   @@index([ownerId])
@@ -267,7 +274,8 @@ model GovtJobApplication {
   createdAt          DateTime            @default(now()) @map("created_at")
   updatedAt          DateTime            @updatedAt @map("updated_at")
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shareLinks ShareLink[] @relation("SharedGovtJobs")
 
   @@index([userId, status])
   @@index([userId, closingDate])

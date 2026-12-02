@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SharePermission, ShareScope } from '@prisma/client';
+import { ShareCategory, SharePermission, ShareScope } from '@prisma/client';
 import { createShareSchema, updateShareSchema } from '../src/validators/shareValidator';
 
 test('createShareSchema allows ALL scope without applicationIds and requires IDs for SELECTED scope', () => {
@@ -28,4 +28,29 @@ test('createShareSchema allows ALL scope without applicationIds and requires IDs
 test('updateShareSchema validates permission toggle and active flag', () => {
   assert.equal(updateShareSchema.safeParse({ permission: SharePermission.EDIT, isActive: false }).success, true);
   assert.equal(updateShareSchema.safeParse({ permission: 'ADMIN' }).success, false);
+});
+
+test('createShareSchema validates GOVT category and govtJobIds for SELECTED scope', () => {
+  const govtAllValid = createShareSchema.safeParse({
+    category: ShareCategory.GOVT,
+    scope: ShareScope.ALL,
+    permission: SharePermission.VIEW,
+  });
+  assert.equal(govtAllValid.success, true);
+
+  const govtSelectedMissing = createShareSchema.safeParse({
+    category: ShareCategory.GOVT,
+    scope: ShareScope.SELECTED,
+    permission: SharePermission.EDIT,
+    govtJobIds: [],
+  });
+  assert.equal(govtSelectedMissing.success, false);
+
+  const govtSelectedValid = createShareSchema.safeParse({
+    category: ShareCategory.GOVT,
+    scope: ShareScope.SELECTED,
+    permission: SharePermission.EDIT,
+    govtJobIds: ['550e8400-e29b-41d4-a716-446655440000'],
+  });
+  assert.equal(govtSelectedValid.success, true);
 });

@@ -1,11 +1,13 @@
 import crypto from 'crypto';
 import { NextFunction, Request, Response } from 'express';
-import { SharePermission, ShareScope } from '@prisma/client';
+import { ShareCategory, SharePermission, ShareScope } from '@prisma/client';
 import { prisma } from '../config/db';
 import { AppError } from '../utils/appError';
 import { enrichApplication } from './applicationController';
+import { enrichGovtJob } from './govtJobController';
 import { createShareSchema, updateShareSchema } from '../validators/shareValidator';
 import { createApplicationSchema, updateApplicationSchema } from '../validators/applicationValidator';
+import { createGovtJobSchema, updateGovtJobSchema } from '../validators/govtJobValidator';
 import { logActivity } from '../services/activityService';
 
 const PUBLIC_OWNER_SELECT = {
@@ -27,7 +29,20 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
     const data = createShareSchema.parse(req.body);
 
     let connectApps: { id: string }[] = [];
-    if (data.scope === ShareScope.SELECTED && data.applicationIds) {
+    let connectGovtJobs: { id: string }[] = [];
+
+    if (data.category === ShareCategory.GOVT) {
+      if (data.scope === ShareScope.SELECTED && data.govtJobIds) {
+        const owned = await prisma.govtJobApplication.findMany({
+          where: { id: { in: data.govtJobIds }, userId: ownerId },
+          select: { id: true },
+        });
+        if (owned.length !== data.govtJobIds.length) {
+          throw new AppError('One or more selected govt job circulars do not exist or belong to you', 403);
+        }
+        connectGovtJobs = owned.map((g) => ({ id: g.id }));
+      }
+    } else if (data.scope === ShareScope.SELECTED && data.applicationIds) {
       const owned = await prisma.application.findMany({
         where: { id: { in: data.applicationIds }, userId: ownerId },
         select: { id: true },
@@ -44,12 +59,14 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
         token,
         ownerId,
         title: data.title || null,
+        category: data.category,
         scope: data.scope,
         permission: data.permission,
         ...(connectApps.length > 0 ? { applications: { connect: connectApps } } : {}),
+        ...(connectGovtJobs.length > 0 ? { govtJobs: { connect: connectGovtJobs } } : {}),
       },
       include: {
-        _count: { select: { applications: true, connections: true } },
+        _count: { select: { applications: true, govtJobs: true, connections: true } },
       },
     });
 
@@ -57,7 +74,7 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
       userId: ownerId,
       actionType: 'SHARE_CREATE',
       entity: 'ShareLink',
-      metadata: { shareId: created.id, scope: created.scope, permission: created.permission },
+      metadata: { shareId: created.id, category: created.category, scope: created.scope, permission: created.permission },
     });
 
     res.status(201).json({
@@ -77,8 +94,9 @@ export async function listMyShareLinks(req: Request, res: Response, next: NextFu
       where: { ownerId },
       orderBy: { createdAt: 'desc' },
       include: {
-        _count: { select: { applications: true, connections: true } },
+        _count: { select: { applications: true, govtJobs: true, connections: true } },
         applications: { select: { id: true, companyName: true, jobRole: true } },
+        govtJobs: { select: { id: true, postName: true, ministryOrDept: true } },
       },
     });
 
@@ -110,9 +128,12 @@ export async function updateShareLink(req: Request, res: Response, next: NextFun
         ...(data.applicationIds !== undefined
           ? { applications: { set: data.applicationIds.map((appId) => ({ id: appId })) } }
           : {}),
+        ...(data.govtJobIds !== undefined
+          ? { govtJobs: { set: data.govtJobIds.map((jobId) => ({ id: jobId })) } }
+          : {}),
       },
       include: {
-        _count: { select: { applications: true, connections: true } },
+        _count: { select: { applications: true, govtJobs: true, connections: true } },
       },
     });
 
@@ -162,10 +183,11 @@ export async function listSharedWithMe(req: Request, res: Response, next: NextFu
             id: true,
             token: true,
             title: true,
+            category: true,
             scope: true,
             permission: true,
             createdAt: true,
-            _count: { select: { applications: true } },
+            _count: { select: { applications: true, govtJobs: true } },
           },
         },
       },
@@ -196,6 +218,7 @@ export async function listConnectedViewers(req: Request, res: Response, next: Ne
             id: true,
             token: true,
             title: true,
+            category: true,
             scope: true,
             permission: true,
             visitCount: true,
@@ -222,6 +245,7 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
       include: {
         owner: { select: PUBLIC_OWNER_SELECT },
         applications: { orderBy: { deadline: 'asc' } },
+        govtJobs: { orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }] },
       },
     });
 
@@ -263,22 +287,43 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
       });
     }
 
-    const rawApps =
-      shareLink.scope === ShareScope.ALL
-        ? await prisma.application.findMany({
-            where: { userId: shareLink.ownerId },
-            orderBy: { deadline: 'asc' },
-          })
-        : shareLink.applications;
-
     const now = new Date();
-    const applications = rawApps.map((app) => {
-      const enriched = enrichApplication(app, now);
-      if (shareLink.permission === SharePermission.VIEW) {
-        return { ...enriched, feedback: null };
-      }
-      return enriched;
-    });
+    let applications: ReturnType<typeof enrichApplication>[] = [];
+    let govtJobs: ReturnType<typeof enrichGovtJob>[] = [];
+
+    if (shareLink.category === ShareCategory.GOVT) {
+      const rawGovtJobs =
+        shareLink.scope === ShareScope.ALL
+          ? await prisma.govtJobApplication.findMany({
+              where: { userId: shareLink.ownerId },
+              orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }],
+            })
+          : shareLink.govtJobs;
+
+      govtJobs = rawGovtJobs.map((job) => {
+        const enriched = enrichGovtJob(job, now);
+        if (shareLink.permission === SharePermission.VIEW) {
+          return { ...enriched, notes: null };
+        }
+        return enriched;
+      });
+    } else {
+      const rawApps =
+        shareLink.scope === ShareScope.ALL
+          ? await prisma.application.findMany({
+              where: { userId: shareLink.ownerId },
+              orderBy: { deadline: 'asc' },
+            })
+          : shareLink.applications;
+
+      applications = rawApps.map((app) => {
+        const enriched = enrichApplication(app, now);
+        if (shareLink.permission === SharePermission.VIEW) {
+          return { ...enriched, feedback: null };
+        }
+        return enriched;
+      });
+    }
 
     res.status(200).json({
       success: true,
@@ -287,6 +332,7 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
           id: shareLink.id,
           token: shareLink.token,
           title: shareLink.title,
+          category: shareLink.category,
           scope: shareLink.scope,
           permission: shareLink.permission,
           visitCount: currentVisitCount,
@@ -294,6 +340,7 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
         },
         owner: shareLink.owner,
         applications,
+        govtJobs,
       },
     });
   } catch (err) {
@@ -389,6 +436,103 @@ export async function deleteSharedApplication(req: Request, res: Response, next:
     res.status(200).json({
       success: true,
       message: 'Application deleted',
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getEditableShareAndCheckGovtJob(token: string, jobId?: string) {
+  const shareLink = await prisma.shareLink.findUnique({
+    where: { token },
+    include: { govtJobs: { select: { id: true } } },
+  });
+
+  if (!shareLink || !shareLink.isActive) {
+    throw new AppError('This share link is invalid or has been revoked', 404);
+  }
+  if (shareLink.category !== ShareCategory.GOVT) {
+    throw new AppError('This share link is not for government job circulars', 400);
+  }
+  if (shareLink.permission !== SharePermission.EDIT) {
+    throw new AppError('Forbidden: this share link is View-Only', 403);
+  }
+
+  if (jobId) {
+    const job = await prisma.govtJobApplication.findUnique({ where: { id: jobId } });
+    if (!job || job.userId !== shareLink.ownerId) {
+      throw new AppError('Govt job circular not found in this shared list', 404);
+    }
+    if (
+      shareLink.scope === ShareScope.SELECTED &&
+      !shareLink.govtJobs.some((g) => g.id === jobId)
+    ) {
+      throw new AppError('Forbidden: this govt job circular is not part of this share link', 403);
+    }
+  }
+
+  return shareLink;
+}
+
+export async function createSharedGovtJob(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const token = String(req.params.token);
+    const shareLink = await getEditableShareAndCheckGovtJob(token);
+    const data = createGovtJobSchema.parse(req.body);
+
+    const created = await prisma.govtJobApplication.create({
+      data: {
+        userId: shareLink.ownerId,
+        ...data,
+        ...(shareLink.scope === ShareScope.SELECTED
+          ? { shareLinks: { connect: { id: shareLink.id } } }
+          : {}),
+      },
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Govt job circular created',
+      data: { govtJob: enrichGovtJob(created) },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateSharedGovtJob(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const token = String(req.params.token);
+    const jobId = String(req.params.jobId);
+    await getEditableShareAndCheckGovtJob(token, jobId);
+    const data = updateGovtJobSchema.parse(req.body);
+
+    const updated = await prisma.govtJobApplication.update({
+      where: { id: jobId },
+      data,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Govt job circular updated',
+      data: { govtJob: enrichGovtJob(updated) },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteSharedGovtJob(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const token = String(req.params.token);
+    const jobId = String(req.params.jobId);
+    await getEditableShareAndCheckGovtJob(token, jobId);
+
+    await prisma.govtJobApplication.delete({ where: { id: jobId } });
+
+    res.status(200).json({
+      success: true,
+      message: 'Govt job circular deleted',
     });
   } catch (err) {
     next(err);

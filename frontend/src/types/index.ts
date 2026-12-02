@@ -116,6 +116,7 @@ export interface SystemSettings {
 
 export type ShareScope = 'ALL' | 'SELECTED';
 export type SharePermission = 'VIEW' | 'EDIT';
+export type ShareCategory = 'TECH' | 'GOVT';
 
 export interface PublicOwnerProfile {
   id: string;
@@ -134,12 +135,13 @@ export interface ShareLinkItem {
   id: string;
   token: string;
   title: string | null;
+  category?: ShareCategory;
   scope: ShareScope;
   permission: SharePermission;
   isActive: boolean;
   visitCount?: number;
   createdAt: string;
-  _count?: { applications: number; connections: number };
+  _count?: { applications: number; govtJobs?: number; connections: number };
 }
 
 export interface ShareConnectionItem {
@@ -152,11 +154,12 @@ export interface ShareConnectionItem {
     id: string;
     token: string;
     title: string | null;
+    category?: ShareCategory;
     scope: ShareScope;
     permission: SharePermission;
     visitCount?: number;
     createdAt: string;
-    _count?: { applications: number };
+    _count?: { applications: number; govtJobs?: number };
   };
 }
 
@@ -170,6 +173,7 @@ export interface ConnectedViewerItem {
     id: string;
     token: string;
     title: string | null;
+    category?: ShareCategory;
     scope: ShareScope;
     permission: SharePermission;
     visitCount: number;

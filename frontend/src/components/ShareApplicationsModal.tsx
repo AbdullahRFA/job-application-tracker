@@ -14,21 +14,34 @@ import {
   X,
 } from 'lucide-react';
 import { api, getApiErrorMessage } from '@/lib/api';
-import { Application, ShareLinkItem, SharePermission, ShareScope } from '@/types';
+import {
+  Application,
+  GovtJobApplication,
+  ShareCategory,
+  ShareLinkItem,
+  SharePermission,
+  ShareScope,
+} from '@/types';
 
 interface ShareApplicationsModalProps {
   open: boolean;
-  applications: Application[];
+  category?: ShareCategory;
+  applications?: Application[];
+  govtJobs?: GovtJobApplication[];
   preselectedIds: string[];
   onClose: () => void;
 }
 
 export function ShareApplicationsModal({
   open,
-  applications,
+  category = 'TECH',
+  applications = [],
+  govtJobs = [],
   preselectedIds,
   onClose,
 }: ShareApplicationsModalProps) {
+  const isGovt = category === 'GOVT';
+  const totalCount = isGovt ? govtJobs.length : applications.length;
   const [title, setTitle] = useState('');
   const [scope, setScope] = useState<ShareScope>('ALL');
   const [permission, setPermission] = useState<SharePermission>('VIEW');
@@ -89,7 +102,7 @@ export function ShareApplicationsModal({
     e.preventDefault();
     setError(null);
     if (scope === 'SELECTED' && selectedIds.length === 0) {
-      setError('Please select at least one application to share.');
+      setError(`Please select at least one ${isGovt ? 'govt job circular' : 'application'} to share.`);
       return;
     }
 
@@ -97,9 +110,14 @@ export function ShareApplicationsModal({
     try {
       const res = await api.post('/shares', {
         title: title.trim() || undefined,
+        category,
         scope,
         permission,
-        ...(scope === 'SELECTED' ? { applicationIds: selectedIds } : {}),
+        ...(scope === 'SELECTED'
+          ? isGovt
+            ? { govtJobIds: selectedIds }
+            : { applicationIds: selectedIds }
+          : {}),
       });
       const created = res.data.data.shareLink as ShareLinkItem;
       setLinks((prev) => [created, ...prev]);
@@ -148,7 +166,7 @@ export function ShareApplicationsModal({
           <div className="flex items-center gap-2">
             <Share2 className="h-5 w-5 text-indigo-600" />
             <h2 id="share-modal-title" className="text-lg font-semibold text-slate-900">
-              Share Job Applications
+              {isGovt ? 'Share Govt Job Circulars' : 'Share Job Applications'}
             </h2>
           </div>
           <button
@@ -178,7 +196,7 @@ export function ShareApplicationsModal({
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g., My 2026 Frontend Job Search"
+              placeholder={isGovt ? 'e.g., My 2026 BCS & Ministry Circulars' : 'e.g., My 2026 Frontend Job Search'}
               className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             />
           </div>
@@ -196,7 +214,7 @@ export function ShareApplicationsModal({
                       : 'border-slate-300 bg-white text-slate-700'
                   }`}
                 >
-                  All Applications ({applications.length})
+                  {isGovt ? `All Circulars (${totalCount})` : `All Applications (${totalCount})`}
                 </button>
                 <button
                   type="button"
@@ -246,11 +264,29 @@ export function ShareApplicationsModal({
           {scope === 'SELECTED' && (
             <div className="space-y-2">
               <p className="text-xs font-semibold text-slate-700">
-                Choose applications to include:
+                {isGovt ? 'Choose govt job circulars to include:' : 'Choose applications to include:'}
               </p>
               <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2.5">
-                {applications.length === 0 ? (
-                  <p className="text-xs text-slate-500">No applications available.</p>
+                {totalCount === 0 ? (
+                  <p className="text-xs text-slate-500">
+                    {isGovt ? 'No govt job circulars available.' : 'No applications available.'}
+                  </p>
+                ) : isGovt ? (
+                  govtJobs.map((job) => (
+                    <label
+                      key={job.id}
+                      className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-xs hover:bg-slate-50 cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(job.id)}
+                        onChange={() => toggleAppId(job.id)}
+                        className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                      />
+                      <span className="font-semibold text-slate-900">{job.postName}</span>
+                      <span className="text-slate-500">— {job.ministryOrDept}</span>
+                    </label>
+                  ))
                 ) : (
                   applications.map((app) => (
                     <label
@@ -284,14 +320,18 @@ export function ShareApplicationsModal({
 
         {/* Active Share Links */}
         <div className="space-y-3">
-          <h3 className="text-sm font-semibold text-slate-900">Your Active Share Links</h3>
-          {links.length === 0 ? (
+          <h3 className="text-sm font-semibold text-slate-900">
+            {isGovt ? 'Your Active Govt Job Share Links' : 'Your Active Share Links'}
+          </h3>
+          {links.filter((l) => (l.category || 'TECH') === category).length === 0 ? (
             <p className="text-xs text-slate-500">
-              You haven&apos;t created any share links yet.
+              You haven&apos;t created any {isGovt ? 'govt job ' : ''}share links yet.
             </p>
           ) : (
             <div className="space-y-2.5">
-              {links.map((link) => (
+              {links
+                .filter((l) => (l.category || 'TECH') === category)
+                .map((link) => (
                 <div
                   key={link.id}
                   className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5"
@@ -299,12 +339,19 @@ export function ShareApplicationsModal({
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold text-slate-900">
-                        {link.title || (link.scope === 'ALL' ? 'All Applications' : 'Selected Applications')}
+                        {link.title ||
+                          (link.scope === 'ALL'
+                            ? isGovt
+                              ? 'All Govt Circulars'
+                              : 'All Applications'
+                            : isGovt
+                              ? 'Selected Govt Circulars'
+                              : 'Selected Applications')}
                       </span>
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
                         {link.scope === 'ALL'
                           ? 'All'
-                          : `${link._count?.applications ?? 0} selected`}
+                          : `${(isGovt ? link._count?.govtJobs : link._count?.applications) ?? 0} selected`}
                       </span>
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${

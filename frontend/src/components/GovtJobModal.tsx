@@ -8,6 +8,7 @@ import { GovtApplicationMode, GovtJobApplication, GovtJobStatus } from '@/types'
 interface GovtJobModalProps {
   open: boolean;
   initial?: GovtJobApplication | null;
+  shareToken?: string;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -24,7 +25,7 @@ function toLocalDateInput(iso?: string | null): string {
   return new Date(iso).toISOString().slice(0, 10);
 }
 
-export function GovtJobModal({ open, initial, onClose, onSaved }: GovtJobModalProps) {
+export function GovtJobModal({ open, initial, shareToken, onClose, onSaved }: GovtJobModalProps) {
   const [ministryOrDept, setMinistryOrDept] = useState('');
   const [postName, setPostName] = useState('');
   const [grade, setGrade] = useState('');
@@ -141,10 +142,11 @@ export function GovtJobModal({ open, initial, onClose, onSaved }: GovtJobModalPr
     };
 
     try {
+      const basePath = shareToken ? `/shares/public/${shareToken}/govt-jobs` : '/govt-jobs';
       if (initial) {
-        await api.patch(`/govt-jobs/${initial.id}`, payload);
+        await api.patch(`${basePath}/${initial.id}`, payload);
       } else {
-        await api.post('/govt-jobs', payload);
+        await api.post(basePath, payload);
       }
       onSaved();
       onClose();

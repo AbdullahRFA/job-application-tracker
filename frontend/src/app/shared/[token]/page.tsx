@@ -4,6 +4,7 @@ import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
+  AlertTriangle,
   ArrowRight,
   Banknote,
   Briefcase,
@@ -12,10 +13,13 @@ import {
   Eye,
   FileText,
   Globe,
+  Landmark,
   Mail,
   MapPin,
   Pencil,
   Plus,
+  ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Trash2,
   UserCheck,
@@ -25,11 +29,16 @@ import { api, getApiErrorMessage } from '@/lib/api';
 import { CountdownBadge } from '@/components/CountdownBadge';
 import { ApplicationModal } from '@/components/ApplicationModal';
 import { ApplicationDetailModal } from '@/components/ApplicationDetailModal';
+import { GovtJobModal } from '@/components/GovtJobModal';
+import { GovtJobDetailModal } from '@/components/GovtJobDetailModal';
 import {
   Application,
   ApplicationStatus,
   CompanyTier,
+  GovtJobApplication,
+  GovtJobStatus,
   PublicOwnerProfile,
+  ShareCategory,
   SharePermission,
   ShareScope,
 } from '@/types';
@@ -39,12 +48,14 @@ interface SharedPayload {
     id: string;
     token: string;
     title: string | null;
+    category?: ShareCategory;
     scope: ShareScope;
     permission: SharePermission;
     createdAt: string;
   };
   owner: PublicOwnerProfile;
   applications: Application[];
+  govtJobs?: GovtJobApplication[];
 }
 
 const TIER_LABELS: Record<CompanyTier, { label: string; badge: string; accent: string }> = {
@@ -75,6 +86,17 @@ const STATUS_OPTIONS: { value: ApplicationStatus; label: string; pill: string }[
   { value: 'WITHDRAWN', label: 'Withdrawn', pill: 'border-zinc-200 bg-zinc-100 text-zinc-600' },
 ];
 
+const GOVT_STATUS_OPTIONS: { value: GovtJobStatus; label: string; pill: string }[] = [
+  { value: 'NOT_APPLIED_YET', label: 'Not applied yet', pill: 'border-slate-300 bg-slate-100 text-slate-700' },
+  { value: 'APPLIED_FEE_PENDING', label: 'Applied (Fee Pending)', pill: 'border-amber-200 bg-amber-50 text-amber-800' },
+  { value: 'APPLIED_PAID', label: 'Applied & Paid', pill: 'border-blue-200 bg-blue-50 text-blue-700' },
+  { value: 'ADMIT_CARD_READY', label: 'Admit Card Ready', pill: 'border-indigo-200 bg-indigo-50 text-indigo-700' },
+  { value: 'WRITTEN_EXAM', label: 'Written Exam', pill: 'border-purple-200 bg-purple-50 text-purple-700' },
+  { value: 'VIVA_SCHEDULED', label: 'Viva Scheduled', pill: 'border-cyan-200 bg-cyan-50 text-cyan-800' },
+  { value: 'SELECTED', label: 'Selected', pill: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
+  { value: 'REJECTED', label: 'Rejected', pill: 'border-rose-200 bg-rose-50 text-rose-700' },
+];
+
 function SharedApplicationsContent() {
   const params = useParams<{ token: string }>();
   const token = params?.token || '';
@@ -88,6 +110,10 @@ function SharedApplicationsContent() {
   const [selectedApp, setSelectedApp] = useState<Application | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingApp, setEditingApp] = useState<Application | null>(null);
+
+  const [selectedGovtJob, setSelectedGovtJob] = useState<GovtJobApplication | null>(null);
+  const [govtModalOpen, setGovtModalOpen] = useState(false);
+  const [editingGovtJob, setEditingGovtJob] = useState<GovtJobApplication | null>(null);
 
   const loadShared = useCallback(async () => {
     if (!token) return;
@@ -107,6 +133,45 @@ function SharedApplicationsContent() {
   }, [loadShared]);
 
   const canEdit = data?.share.permission === 'EDIT';
+  const isGovt = data?.share.category === 'GOVT';
+  const govtJobs = data?.govtJobs ?? [];
+
+  const handleGovtStatusChange = async (jobId: string, status: GovtJobStatus) => {
+    if (!canEdit) return;
+    try {
+      await api.patch(`/shares/public/${token}/govt-jobs/${jobId}`, { status });
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              govtJobs: (prev.govtJobs ?? []).map((j) => (j.id === jobId ? { ...j, status } : j)),
+            }
+          : prev
+      );
+      setNotice('Status updated.');
+    } catch (err) {
+      setError(getApiErrorMessage(err));
+    }
+  };
+
+  const handleDeleteGovtJob = async (job: GovtJobApplication) => {
+    if (!canEdit) return;
+    if (!window.confirm(`Delete circular for ${job.postName} (${job.ministryOrDept})?`)) return;
+    try {
+      await api.delete(`/shares/public/${token}/govt-jobs/${job.id}`);
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              govtJobs: (prev.govtJobs ?? []).filter((j) => j.id !== job.id),
+            }
+          : prev
+      );
+      setNotice('Circular deleted.');
+    } catch (err) {
+      setError(getApiErrorMessage(err));
+    }
+  };
 
   const handleStatusChange = async (appId: string, status: ApplicationStatus) => {
     if (!canEdit) return;
@@ -293,10 +358,15 @@ function SharedApplicationsContent() {
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h2 className="text-lg font-bold text-slate-900">
-                    {data.share.title || `${data.owner.name}'s Shared Job Applications`}
+                    {data.share.title ||
+                      (isGovt
+                        ? `${data.owner.name}'s Shared Govt Job Circulars`
+                        : `${data.owner.name}'s Shared Job Applications`)}
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Showing {data.applications.length} application(s)
+                    {isGovt
+                      ? `Showing ${govtJobs.length} govt job circular(s)`
+                      : `Showing ${data.applications.length} application(s)`}
                   </p>
                 </div>
 
@@ -304,13 +374,18 @@ function SharedApplicationsContent() {
                   <button
                     type="button"
                     onClick={() => {
-                      setEditingApp(null);
-                      setModalOpen(true);
+                      if (isGovt) {
+                        setEditingGovtJob(null);
+                        setGovtModalOpen(true);
+                      } else {
+                        setEditingApp(null);
+                        setModalOpen(true);
+                      }
                     }}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
                   >
                     <Plus className="h-4 w-4" />
-                    Add Application
+                    {isGovt ? 'Add Circular' : 'Add Application'}
                   </button>
                 )}
               </div>
@@ -326,7 +401,167 @@ function SharedApplicationsContent() {
                 </div>
               )}
 
-              {data.applications.length === 0 ? (
+              {isGovt ? (
+                govtJobs.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-sm text-slate-500">
+                    No govt job circulars in this shared list yet.
+                  </div>
+                ) : (
+                  <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {govtJobs.map((job) => {
+                      const statusInfo =
+                        GOVT_STATUS_OPTIONS.find((s) => s.value === job.status) ?? GOVT_STATUS_OPTIONS[0];
+                      const isTerminal = job.status === 'SELECTED' || job.status === 'REJECTED';
+
+                      return (
+                        <article
+                          key={job.id}
+                          onClick={() => setSelectedGovtJob(job)}
+                          className="group relative min-w-0 flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg"
+                        >
+                          <div className="h-1.5 w-full bg-gradient-to-r from-emerald-500 to-teal-500" />
+
+                          <div className="flex flex-1 flex-col p-5 space-y-3.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-start gap-2.5 min-w-0">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
+                                  <Landmark className="h-5 w-5" />
+                                </div>
+                                <div className="min-w-0">
+                                  <h3 className="truncate text-base font-bold text-slate-900 group-hover:text-indigo-600">
+                                    {job.postName}
+                                  </h3>
+                                  <p className="truncate text-xs font-medium text-slate-600">
+                                    {job.ministryOrDept}
+                                  </p>
+                                </div>
+                              </div>
+                              {job.grade && (
+                                <span className="shrink-0 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
+                                  {job.grade}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              {job.authenticity.status === 'VERIFIED' ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                                  <ShieldCheck className="h-3.5 w-3.5" /> Verified Official
+                                </span>
+                              ) : job.authenticity.status === 'WARNING' ? (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">
+                                  <ShieldAlert className="h-3.5 w-3.5" /> Check Authenticity
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
+                                  <AlertTriangle className="h-3.5 w-3.5" /> Needs Verification
+                                </span>
+                              )}
+                              <CountdownBadge
+                                deadline={job.closingDate}
+                                status={isTerminal ? 'OFFER_RECEIVED' : 'APPLIED'}
+                              />
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2">
+                              {canEdit ? (
+                                <div onClick={(e) => e.stopPropagation()}>
+                                  <select
+                                    aria-label={`Status for ${job.postName}`}
+                                    value={job.status}
+                                    onChange={(e) =>
+                                      handleGovtStatusChange(job.id, e.target.value as GovtJobStatus)
+                                    }
+                                    className={`rounded-full border px-2.5 py-1 text-xs font-semibold focus:outline-none ${statusInfo.pill}`}
+                                  >
+                                    {GOVT_STATUS_OPTIONS.map((opt) => (
+                                      <option key={opt.value} value={opt.value}>
+                                        {opt.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              ) : (
+                                <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${statusInfo.pill}`}>
+                                  {statusInfo.label}
+                                </span>
+                              )}
+                              {job.vacancies != null && (
+                                <span className="text-xs font-medium text-slate-600">
+                                  {job.vacancies} vacanc{job.vacancies === 1 ? 'y' : 'ies'}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs space-y-1.5 text-slate-700">
+                              <div className="flex items-center gap-1.5">
+                                <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                                <span className="truncate">
+                                  <strong>Districts:</strong> {job.eligibleDistricts || 'All Districts'}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <Banknote className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                                <span className="truncate">
+                                  <strong>Fee:</strong> {job.feeAmount || 'N/A'}{' '}
+                                  {job.paymentMethod ? `(${job.paymentMethod})` : ''}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-slate-500">
+                                Closing: {new Date(job.closingDate).toLocaleString()}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-5 py-2.5"
+                          >
+                            {job.portalUrl ? (
+                              <a
+                                href={job.portalUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                              >
+                                Apply Portal <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
+                            ) : (
+                              <span className="text-xs text-slate-400">
+                                {job.applicationMode === 'OFFLINE_POST' ? 'Offline Post' : 'No portal URL'}
+                              </span>
+                            )}
+
+                            {canEdit && (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  aria-label={`Edit ${job.postName}`}
+                                  onClick={() => {
+                                    setEditingGovtJob(job);
+                                    setGovtModalOpen(true);
+                                  }}
+                                  className="rounded-lg p-1.5 text-slate-500 hover:bg-white hover:text-indigo-600"
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={`Delete ${job.postName}`}
+                                  onClick={() => handleDeleteGovtJob(job)}
+                                  className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )
+              ) : data.applications.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-sm text-slate-500">
                   No applications in this shared list yet.
                 </div>
@@ -518,12 +753,36 @@ function SharedApplicationsContent() {
         }}
       />
 
-      {canEdit && (
+      <GovtJobDetailModal
+        job={selectedGovtJob}
+        onClose={() => setSelectedGovtJob(null)}
+        onEdit={(job) => {
+          if (!canEdit) return;
+          setEditingGovtJob(job);
+          setGovtModalOpen(true);
+        }}
+        onDelete={(job) => {
+          if (!canEdit) return;
+          handleDeleteGovtJob(job);
+        }}
+      />
+
+      {canEdit && !isGovt && (
         <ApplicationModal
           open={modalOpen}
           initial={editingApp}
           shareToken={token}
           onClose={() => setModalOpen(false)}
+          onSaved={loadShared}
+        />
+      )}
+
+      {canEdit && isGovt && (
+        <GovtJobModal
+          open={govtModalOpen}
+          initial={editingGovtJob}
+          shareToken={token}
+          onClose={() => setGovtModalOpen(false)}
           onSaved={loadShared}
         />
       )}

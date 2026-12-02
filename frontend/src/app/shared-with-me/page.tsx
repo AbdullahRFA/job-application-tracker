@@ -17,10 +17,24 @@ import {
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { api, getApiErrorMessage } from '@/lib/api';
-import { ConnectedViewerItem, ShareConnectionItem, ShareLinkItem, SharePermission } from '@/types';
+import { ConnectedViewerItem, ShareCategory, ShareConnectionItem, ShareLinkItem, SharePermission } from '@/types';
+
+function CategoryBadge({ category }: { category?: ShareCategory }) {
+  const isGovt = category === 'GOVT';
+  return (
+    <span
+      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+        isGovt ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200'
+      }`}
+    >
+      {isGovt ? 'Govt' : 'Tech'}
+    </span>
+  );
+}
 
 export default function SharedWithMePage() {
   const [tab, setTab] = useState<'with-me' | 'connected'>('with-me');
+  const [categoryFilter, setCategoryFilter] = useState<'ALL' | ShareCategory>('ALL');
   const [connections, setConnections] = useState<ShareConnectionItem[]>([]);
   const [connectedViewers, setConnectedViewers] = useState<ConnectedViewerItem[]>([]);
   const [myLinks, setMyLinks] = useState<ShareLinkItem[]>([]);
@@ -107,15 +121,39 @@ export default function SharedWithMePage() {
     }
   };
 
-  const activeLinksCount = myLinks.filter((l) => l.isActive).length;
-  const totalLinkVisits = myLinks.reduce((sum, l) => sum + (l.visitCount ?? 0), 0);
+  const filteredConnections = React.useMemo(
+    () =>
+      categoryFilter === 'ALL'
+        ? connections
+        : connections.filter((c) => (c.shareLink.category || 'TECH') === categoryFilter),
+    [connections, categoryFilter]
+  );
+
+  const filteredConnectedViewers = React.useMemo(
+    () =>
+      categoryFilter === 'ALL'
+        ? connectedViewers
+        : connectedViewers.filter((cv) => (cv.shareLink.category || 'TECH') === categoryFilter),
+    [connectedViewers, categoryFilter]
+  );
+
+  const filteredMyLinks = React.useMemo(
+    () =>
+      categoryFilter === 'ALL'
+        ? myLinks
+        : myLinks.filter((l) => (l.category || 'TECH') === categoryFilter),
+    [myLinks, categoryFilter]
+  );
+
+  const activeLinksCount = filteredMyLinks.filter((l) => l.isActive).length;
+  const totalLinkVisits = filteredMyLinks.reduce((sum, l) => sum + (l.visitCount ?? 0), 0);
 
   const groupedWithMe = React.useMemo(() => {
     const map = new Map<
       string,
       { owner: ShareConnectionItem['owner']; items: ShareConnectionItem[]; latestAccess: string }
     >();
-    for (const conn of connections) {
+    for (const conn of filteredConnections) {
       const existing = map.get(conn.owner.id);
       if (existing) {
         existing.items.push(conn);
@@ -131,7 +169,7 @@ export default function SharedWithMePage() {
       }
     }
     return Array.from(map.values());
-  }, [connections]);
+  }, [filteredConnections]);
 
   const groupedConnectedViewers = React.useMemo(() => {
     const map = new Map<
@@ -143,7 +181,7 @@ export default function SharedWithMePage() {
         latestAccess: string;
       }
     >();
-    for (const item of connectedViewers) {
+    for (const item of filteredConnectedViewers) {
       const existing = map.get(item.viewer.id);
       if (existing) {
         existing.items.push(item);
@@ -161,7 +199,7 @@ export default function SharedWithMePage() {
       }
     }
     return Array.from(map.values());
-  }, [connectedViewers]);
+  }, [filteredConnectedViewers]);
 
   return (
     <AppShell>
@@ -170,11 +208,38 @@ export default function SharedWithMePage() {
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Shared &amp; Connected</h1>
             <p className="text-sm text-slate-600">
-              View applications shared with you, manage your share links, and see connected users.
+              View Technical &amp; Govt jobs shared with you, manage your share links, and see connected users.
             </p>
           </div>
 
-          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Category Filter Buttons */}
+            <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs" role="group" aria-label="Filter by job category">
+              {(
+                [
+                  { value: 'ALL', label: 'All' },
+                  { value: 'TECH', label: 'Technical Jobs' },
+                  { value: 'GOVT', label: 'Govt Jobs' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setCategoryFilter(opt.value)}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    categoryFilter === opt.value
+                      ? opt.value === 'GOVT'
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-900 text-white'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
             <button
               type="button"
               onClick={() => setTab('with-me')}
@@ -198,6 +263,7 @@ export default function SharedWithMePage() {
               Connected Users ({groupedConnectedViewers.length})
             </button>
           </div>
+          </div>
         </div>
 
         {error && (
@@ -218,10 +284,14 @@ export default function SharedWithMePage() {
             ))}
           </div>
         ) : tab === 'with-me' ? (
-          connections.length === 0 ? (
+          filteredConnections.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
               <Users className="mx-auto h-10 w-10 text-slate-400" />
-              <h2 className="mt-3 text-base font-semibold text-slate-900">No shared profiles yet</h2>
+              <h2 className="mt-3 text-base font-semibold text-slate-900">
+                {categoryFilter === 'ALL'
+                  ? 'No shared profiles yet'
+                  : `No ${categoryFilter === 'GOVT' ? 'Govt Job' : 'Technical Job'} shares yet`}
+              </h2>
               <p className="mt-1 text-sm text-slate-500">
                 When someone shares their JobTrack link with you and you open it while signed in,
                 they will appear here automatically.
@@ -274,6 +344,7 @@ export default function SharedWithMePage() {
                           className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs transition-colors hover:border-indigo-300 hover:bg-indigo-50/50"
                         >
                           <div className="flex items-center gap-2 min-w-0">
+                            <CategoryBadge category={conn.shareLink.category} />
                             <span
                               className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                                 conn.shareLink.permission === 'EDIT'
@@ -294,8 +365,14 @@ export default function SharedWithMePage() {
                             <span className="truncate font-medium text-slate-800">
                               {conn.shareLink.title ||
                                 (conn.shareLink.scope === 'ALL'
-                                  ? 'All Applications'
-                                  : `${conn.shareLink._count?.applications ?? 0} Selected`)}
+                                  ? conn.shareLink.category === 'GOVT'
+                                    ? 'All Govt Circulars'
+                                    : 'All Applications'
+                                  : `${
+                                      (conn.shareLink.category === 'GOVT'
+                                        ? conn.shareLink._count?.govtJobs
+                                        : conn.shareLink._count?.applications) ?? 0
+                                    } Selected`)}
                             </span>
                           </div>
                           <ArrowRight className="h-3.5 w-3.5 shrink-0 text-indigo-600" />
@@ -344,13 +421,15 @@ export default function SharedWithMePage() {
                 </Link>
               </div>
 
-              {myLinks.length === 0 ? (
+              {filteredMyLinks.length === 0 ? (
                 <p className="text-sm text-slate-500">
-                  You haven&apos;t created any share links yet. Go to Applications and click Share.
+                  {categoryFilter === 'ALL'
+                    ? "You haven't created any share links yet. Go to Applications or Govt Jobs and click Share."
+                    : `No ${categoryFilter === 'GOVT' ? 'Govt Job' : 'Technical Job'} share links found.`}
                 </p>
               ) : (
                 <div className="space-y-3">
-                  {myLinks.map((link) => (
+                  {filteredMyLinks.map((link) => (
                     <div
                       key={link.id}
                       className={`flex flex-col gap-3 rounded-xl border p-3.5 sm:flex-row sm:items-center sm:justify-between ${
@@ -361,9 +440,16 @@ export default function SharedWithMePage() {
                     >
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
+                          <CategoryBadge category={link.category} />
                           <span className="text-sm font-semibold text-slate-900">
                             {link.title ||
-                              (link.scope === 'ALL' ? 'All Applications' : 'Selected Applications')}
+                              (link.scope === 'ALL'
+                                ? link.category === 'GOVT'
+                                  ? 'All Govt Circulars'
+                                  : 'All Applications'
+                                : link.category === 'GOVT'
+                                  ? 'Selected Govt Circulars'
+                                  : 'Selected Applications')}
                           </span>
                           <span
                             className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
@@ -506,6 +592,7 @@ export default function SharedWithMePage() {
                             className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs transition-colors hover:border-indigo-300 hover:bg-indigo-50/50"
                           >
                             <div className="flex items-center gap-1.5 min-w-0">
+                              <CategoryBadge category={item.shareLink.category} />
                               <span
                                 className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                                   item.shareLink.permission === 'EDIT'
@@ -517,7 +604,11 @@ export default function SharedWithMePage() {
                               </span>
                               <span className="truncate font-medium text-slate-800">
                                 {item.shareLink.title ||
-                                  (item.shareLink.scope === 'ALL' ? 'All Applications' : 'Selected')}
+                                  (item.shareLink.scope === 'ALL'
+                                    ? item.shareLink.category === 'GOVT'
+                                      ? 'All Govt Circulars'
+                                      : 'All Applications'
+                                    : 'Selected')}
                               </span>
                             </div>
                             <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600">

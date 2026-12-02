@@ -11,6 +11,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Share2,
   ShieldAlert,
   ShieldCheck,
   Trash2,
@@ -19,6 +20,7 @@ import { AppShell } from '@/components/AppShell';
 import { CountdownBadge } from '@/components/CountdownBadge';
 import { GovtJobModal } from '@/components/GovtJobModal';
 import { GovtJobDetailModal } from '@/components/GovtJobDetailModal';
+import { ShareApplicationsModal } from '@/components/ShareApplicationsModal';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { GovtJobApplication, GovtJobStatus } from '@/types';
 
@@ -45,6 +47,14 @@ export default function GovtJobsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingJob, setEditingJob] = useState<GovtJobApplication | null>(null);
   const [selectedJob, setSelectedJob] = useState<GovtJobApplication | null>(null);
+  const [selectedShareIds, setSelectedShareIds] = useState<string[]>([]);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+
+  const toggleShareSelect = (id: string) => {
+    setSelectedShareIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
 
   const fetchJobs = useCallback(async () => {
     try {
@@ -115,6 +125,14 @@ export default function GovtJobsPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShareModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100"
+            >
+              <Share2 className="h-4 w-4" />
+              {selectedShareIds.length > 0 ? `Share (${selectedShareIds.length})` : 'Share'}
+            </button>
             <button
               type="button"
               onClick={handleExportCsv}
@@ -203,6 +221,14 @@ export default function GovtJobsPage() {
                   <div className="flex flex-1 flex-col p-5 space-y-3.5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-start gap-2.5 min-w-0">
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${job.postName} to share`}
+                          checked={selectedShareIds.includes(job.id)}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={() => toggleShareSelect(job.id)}
+                          className="mt-1 h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                        />
                         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
                           <Landmark className="h-5 w-5" />
                         </div>
@@ -339,6 +365,14 @@ export default function GovtJobsPage() {
         initial={editingJob}
         onClose={() => setModalOpen(false)}
         onSaved={fetchJobs}
+      />
+
+      <ShareApplicationsModal
+        open={shareModalOpen}
+        category="GOVT"
+        govtJobs={jobs}
+        preselectedIds={selectedShareIds}
+        onClose={() => setShareModalOpen(false)}
       />
     </AppShell>
   );
