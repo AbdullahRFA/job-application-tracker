@@ -8,6 +8,7 @@ import { Application, ApplicationStatus, CompanyTier } from '@/types';
 interface ApplicationModalProps {
   open: boolean;
   initial?: Application | null;
+  shareToken?: string;
   onClose: () => void;
   onSaved: () => void;
 }
@@ -23,7 +24,7 @@ function toLocalDateInput(iso?: string | null): string {
   return new Date(iso).toISOString().slice(0, 10);
 }
 
-export function ApplicationModal({ open, initial, onClose, onSaved }: ApplicationModalProps) {
+export function ApplicationModal({ open, initial, shareToken, onClose, onSaved }: ApplicationModalProps) {
   const [companyName, setCompanyName] = useState('');
   const [tier, setTier] = useState<CompanyTier>('TIER_2');
   const [jobRole, setJobRole] = useState('');
@@ -95,7 +96,13 @@ export function ApplicationModal({ open, initial, onClose, onSaved }: Applicatio
     };
 
     try {
-      if (initial) {
+      if (shareToken) {
+        if (initial) {
+          await api.patch(`/shares/public/${shareToken}/applications/${initial.id}`, payload);
+        } else {
+          await api.post(`/shares/public/${shareToken}/applications`, payload);
+        }
+      } else if (initial) {
         await api.patch(`/applications/${initial.id}`, payload);
       } else {
         await api.post('/applications', payload);

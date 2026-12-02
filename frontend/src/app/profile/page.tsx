@@ -1,9 +1,11 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import {
   AlertCircle,
+  ArrowRight,
   BellRing,
   Briefcase,
   Camera,
@@ -17,12 +19,14 @@ import {
   Phone,
   Plus,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { useAuth } from '@/context/AuthContext';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { resizeAvatarFile } from '@/lib/image';
+import { ShareConnectionItem } from '@/types';
 
 const LocationPickerMap = dynamic(() => import('@/components/LocationPickerMap'), {
   ssr: false,
@@ -85,7 +89,15 @@ export default function ProfilePage() {
   const [testingReminder, setTestingReminder] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [sharedWithMe, setSharedWithMe] = useState<ShareConnectionItem[]>([]);
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    api
+      .get('/shares/with-me')
+      .then((res) => setSharedWithMe(res.data.data.items))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -702,6 +714,56 @@ export default function ProfilePage() {
           </form>
         </div>
         )}
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+              <Users className="h-4 w-4 text-indigo-600" />
+              Shared With Me
+            </h2>
+            <Link href="/shared-with-me" className="text-xs font-semibold text-indigo-600 hover:underline">
+              View all
+            </Link>
+          </div>
+
+          {sharedWithMe.length === 0 ? (
+            <p className="text-sm text-slate-500">
+              No one has shared their application page with you yet.
+            </p>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {sharedWithMe.map((conn) => (
+                <Link
+                  key={conn.id}
+                  href={`/shared/${conn.shareLink.token}`}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 transition-colors hover:border-indigo-300 hover:bg-indigo-50/40"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    {conn.owner.avatarUrl ? (
+                      <img
+                        src={conn.owner.avatarUrl}
+                        alt={conn.owner.name}
+                        className="h-10 w-10 rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700">
+                        {conn.owner.name.charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-900">{conn.owner.name}</p>
+                      <p className="truncate text-xs text-slate-500">
+                        {conn.shareLink.permission === 'EDIT' ? 'Editor Access' : 'Viewer Access'} •{' '}
+                        {conn.shareLink.title || (conn.shareLink.scope === 'ALL' ? 'All Applications' : 'Selected')}
+                      </p>
+                    </div>
+                  </div>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-indigo-600" />
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
           <h2 className="text-base font-semibold text-slate-900">Personal Data &amp; Account Deletion</h2>
