@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Briefcase,
-  Landmark,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -72,11 +71,15 @@ export function AppShell({ children, allowedRoles }: AppShellProps) {
   const navItems = [
     { href: '/dashboard', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
     { href: '/applications', label: 'Applications', shortLabel: 'Jobs', icon: Briefcase },
-    { href: '/govt-jobs', label: 'Govt Jobs', shortLabel: 'Govt', icon: Landmark },
     { href: '/shared-with-me', label: 'Shared With Me', shortLabel: 'Shared', icon: Users },
     { href: '/profile', label: 'Profile & Privacy', shortLabel: 'Profile', icon: UserCircle },
     ...(isAdmin ? [{ href: '/admin', label: 'Admin Console', shortLabel: 'Admin', icon: ShieldCheck }] : []),
   ];
+
+  const isNavActive = (href: string) =>
+    pathname === href ||
+    pathname.startsWith(`${href}/`) ||
+    (href === '/applications' && (pathname === '/govt-jobs' || pathname.startsWith('/govt-jobs/')));
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
@@ -93,7 +96,7 @@ export function AppShell({ children, allowedRoles }: AppShellProps) {
             <nav aria-label="Main navigation" className="hidden md:flex items-center gap-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
-                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                const active = isNavActive(item.href);
                 return (
                   <Link
                     key={item.href}
@@ -156,7 +159,7 @@ export function AppShell({ children, allowedRoles }: AppShellProps) {
             <div className="space-y-1">
               {navItems.map((item) => {
                 const Icon = item.icon;
-                const active = pathname === item.href;
+                const active = isNavActive(item.href);
                 return (
                   <Link
                     key={item.href}
@@ -198,7 +201,7 @@ export function AppShell({ children, allowedRoles }: AppShellProps) {
         <div className="grid grid-flow-col auto-cols-fr">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+            const active = isNavActive(item.href);
             return (
               <Link
                 key={item.href}

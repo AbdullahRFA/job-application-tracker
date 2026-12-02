@@ -28,6 +28,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { ApplicationCategoryCards } from '@/components/ApplicationCategoryCards';
 import { CountdownBadge } from '@/components/CountdownBadge';
 import { GovtJobModal } from '@/components/GovtJobModal';
 import { GovtJobDetailModal } from '@/components/GovtJobDetailModal';
@@ -359,6 +360,8 @@ export default function GovtJobsPage() {
   return (
     <AppShell>
       <div className="space-y-6">
+        <ApplicationCategoryCards />
+
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Govt Job Tracker (BD)</h1>

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -8,6 +8,8 @@ import {
   Briefcase,
   CalendarClock,
   CheckCircle2,
+  ChevronDown,
+  Landmark,
   Plus,
   XCircle,
 } from 'lucide-react';
@@ -23,6 +25,7 @@ import {
 import { AppShell } from '@/components/AppShell';
 import { CountdownBadge } from '@/components/CountdownBadge';
 import { ApplicationModal } from '@/components/ApplicationModal';
+import { GovtJobModal } from '@/components/GovtJobModal';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { getCached, invalidateCache, setCached } from '@/lib/cache';
 import { DashboardSummary } from '@/types';
@@ -42,6 +45,21 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const [govtModalOpen, setGovtModalOpen] = useState(false);
+  const [viewMenuOpen, setViewMenuOpen] = useState(false);
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const actionMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (actionMenuRef.current && !actionMenuRef.current.contains(e.target as Node)) {
+        setViewMenuOpen(false);
+        setAddMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const loadSummary = useCallback(async () => {
     try {
@@ -110,21 +128,83 @@ export default function DashboardPage() {
               Your job search metrics, upcoming deadlines, and application trends.
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            <Link
-              href="/applications"
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              View All Applications
-            </Link>
-            <button
-              type="button"
-              onClick={() => setModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-            >
-              <Plus className="h-4 w-4" />
-              Add Application
-            </button>
+          <div ref={actionMenuRef} className="flex flex-wrap items-center gap-3">
+            <div className="relative">
+              <button
+                type="button"
+                aria-expanded={viewMenuOpen}
+                onClick={() => {
+                  setViewMenuOpen((prev) => !prev);
+                  setAddMenuOpen(false);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                View All Applications
+                <ChevronDown className="h-4 w-4 text-slate-500" />
+              </button>
+              {viewMenuOpen && (
+                <div className="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
+                  <Link
+                    href="/applications"
+                    onClick={() => setViewMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                  >
+                    <Briefcase className="h-4 w-4 text-indigo-600" />
+                    Technical Jobs
+                  </Link>
+                  <Link
+                    href="/govt-jobs"
+                    onClick={() => setViewMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
+                  >
+                    <Landmark className="h-4 w-4 text-emerald-600" />
+                    Govt Jobs (BD)
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            <div className="relative">
+              <button
+                type="button"
+                aria-expanded={addMenuOpen}
+                onClick={() => {
+                  setAddMenuOpen((prev) => !prev);
+                  setViewMenuOpen(false);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              >
+                <Plus className="h-4 w-4" />
+                Add Application
+                <ChevronDown className="h-4 w-4 text-indigo-100" />
+              </button>
+              {addMenuOpen && (
+                <div className="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddMenuOpen(false);
+                      setModalOpen(true);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                  >
+                    <Briefcase className="h-4 w-4 text-indigo-600" />
+                    Technical Job
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddMenuOpen(false);
+                      setGovtModalOpen(true);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
+                  >
+                    <Landmark className="h-4 w-4 text-emerald-600" />
+                    Govt Job Circular
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -282,6 +362,15 @@ export default function DashboardPage() {
         onClose={() => setModalOpen(false)}
         onSaved={() => {
           invalidateCache('applications_list');
+          loadSummary();
+        }}
+      />
+
+      <GovtJobModal
+        open={govtModalOpen}
+        onClose={() => setGovtModalOpen(false)}
+        onSaved={() => {
+          invalidateCache('govt_jobs_list');
           loadSummary();
         }}
       />

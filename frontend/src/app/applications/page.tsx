@@ -29,6 +29,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { ApplicationCategoryCards } from '@/components/ApplicationCategoryCards';
 import { CountdownBadge } from '@/components/CountdownBadge';
 import { ApplicationModal } from '@/components/ApplicationModal';
 import { ApplicationDetailModal } from '@/components/ApplicationDetailModal';
@@ -336,6 +337,8 @@ export default function ApplicationsPage() {
   return (
     <AppShell>
       <div className="space-y-6">
+        <ApplicationCategoryCards />
+
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Job Applications</h1>
