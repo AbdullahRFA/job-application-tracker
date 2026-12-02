@@ -18,9 +18,9 @@ const optionalTextSchema = (maxLen: number) =>
     .transform((val) => (val === '' ? null : val));
 
 const optionalDateSchema = z
-  .union([z.coerce.date(), z.literal(''), z.null()])
+  .union([z.null(), z.literal(''), z.coerce.date()])
   .optional()
-  .transform((val) => (val === '' ? null : val));
+  .transform((val) => (val === '' || val === undefined ? null : val));
 
 const optionalFlexibleSalarySchema = z
   .union([z.string().trim().max(120), z.number().finite(), z.null()])

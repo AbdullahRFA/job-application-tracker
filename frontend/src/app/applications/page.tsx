@@ -501,7 +501,7 @@ export default function ApplicationsPage() {
                 <article
                   key={app.id}
                   onClick={() => setSelectedApp(app)}
-                  className="group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg"
+                  className="group relative min-w-0 flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg"
                 >
                   {/* Top gradient accent */}
                   <div className={`h-1.5 w-full bg-gradient-to-r ${tierInfo.accent}`} />
@@ -578,7 +578,7 @@ export default function ApplicationsPage() {
                         <div className="flex items-center gap-1 text-slate-600 min-w-0">
                           <Calendar className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
                           <span className="truncate">
-                            {app.approxJoiningDate
+                            {app.approxJoiningDate && new Date(app.approxJoiningDate).getFullYear() > 1971
                               ? `Join: ${new Date(app.approxJoiningDate).toLocaleDateString()}`
                               : 'Join: N/A'}
                           </span>
