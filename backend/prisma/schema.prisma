@@ -39,6 +39,16 @@ enum ApplicationStatus {
   WITHDRAWN
 }
 
+enum ShareScope {
+  ALL
+  SELECTED
+}
+
+enum SharePermission {
+  VIEW
+  EDIT
+}
+
 // Section 5.1: Role & Permission (Many-to-Many for fine-grained RBAC - FR-ADM-07)
 model Role {
   id          String       @id @default(uuid())
@@ -93,9 +103,12 @@ model User {
   deletedAt           DateTime?    @map("deleted_at")                        // Section 5.2: 30-day retention soft delete
 
   // Relations
-  applications Application[]
-  activityLogs ActivityLog[]
-  auditActions AuditLog[]    @relation("AdminAuditActions")
+  applications    Application[]
+  activityLogs    ActivityLog[]
+  auditActions    AuditLog[]        @relation("AdminAuditActions")
+  shareLinks      ShareLink[]
+  sharedByMe      ShareConnection[] @relation("SharedByOwner")
+  sharedWithMe    ShareConnection[] @relation("SharedWithViewer")
 
   @@index([email])
   @@index([role, status])
@@ -122,7 +135,8 @@ model Application {
   updatedAt   DateTime          @updatedAt @map("updated_at") // FR-APP-06: "Last Modified" timestamp
 
   // Relations (Section 1.4: Each application belongs to exactly one user)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shareLinks ShareLink[] @relation("SharedApplications")
 
   @@index([userId, status])
   @@index([userId, deadline])
@@ -161,4 +175,42 @@ model AuditLog {
   @@index([adminId, timestamp])
   @@index([targetId])
   @@map("audit_logs")
+}
+
+
+// Application & Profile Sharing
+model ShareLink {
+  id           String            @id @default(uuid())
+  token        String            @unique
+  ownerId      String            @map("owner_id")
+  title        String?
+  scope        ShareScope        @default(ALL)
+  permission   SharePermission   @default(VIEW)
+  isActive     Boolean           @default(true) @map("is_active")
+  createdAt    DateTime          @default(now()) @map("created_at")
+  updatedAt    DateTime          @updatedAt @map("updated_at")
+
+  owner        User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  applications Application[]     @relation("SharedApplications")
+  connections  ShareConnection[]
+
+  @@index([ownerId])
+  @@map("share_links")
+}
+
+model ShareConnection {
+  id             String    @id @default(uuid())
+  shareLinkId    String    @map("share_link_id")
+  ownerId        String    @map("owner_id")
+  viewerId       String    @map("viewer_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  lastAccessedAt DateTime  @default(now()) @map("last_accessed_at")
+
+  shareLink ShareLink @relation(fields: [shareLinkId], references: [id], onDelete: Cascade)
+  owner     User      @relation("SharedByOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  viewer    User      @relation("SharedWithViewer", fields: [viewerId], references: [id], onDelete: Cascade)
+
+  @@unique([shareLinkId, viewerId])
+  @@index([viewerId, lastAccessedAt])
+  @@map("share_connections")
 }

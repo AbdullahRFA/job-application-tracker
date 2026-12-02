@@ -113,3 +113,46 @@ export interface SystemSettings {
   sessionIdleTimeoutMinutes: number;
   requireEmailVerification: boolean;
 }
+
+export type ShareScope = 'ALL' | 'SELECTED';
+export type SharePermission = 'VIEW' | 'EDIT';
+
+export interface PublicOwnerProfile {
+  id: string;
+  name: string;
+  avatarUrl?: string | null;
+  headline?: string | null;
+  bio?: string | null;
+  skills?: string[];
+  linkedinUrl?: string | null;
+  githubUrl?: string | null;
+  portfolioUrl?: string | null;
+  locationName?: string | null;
+}
+
+export interface ShareLinkItem {
+  id: string;
+  token: string;
+  title: string | null;
+  scope: ShareScope;
+  permission: SharePermission;
+  isActive: boolean;
+  createdAt: string;
+  _count?: { applications: number; connections: number };
+}
+
+export interface ShareConnectionItem {
+  id: string;
+  createdAt: string;
+  lastAccessedAt: string;
+  owner: PublicOwnerProfile;
+  shareLink: {
+    id: string;
+    token: string;
+    title: string | null;
+    scope: ShareScope;
+    permission: SharePermission;
+    createdAt: string;
+    _count?: { applications: number };
+  };
+}

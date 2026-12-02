@@ -10,6 +10,7 @@ import {
   Menu,
   ShieldCheck,
   UserCircle,
+  Users,
   X,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
@@ -70,6 +71,7 @@ export function AppShell({ children, allowedRoles }: AppShellProps) {
   const navItems = [
     { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/applications', label: 'Applications', icon: Briefcase },
+    { href: '/shared-with-me', label: 'Shared With Me', icon: Users },
     { href: '/profile', label: 'Profile & Privacy', icon: UserCircle },
     ...(isAdmin ? [{ href: '/admin', label: 'Admin Console', icon: ShieldCheck }] : []),
   ];

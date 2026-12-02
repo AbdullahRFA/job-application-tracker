@@ -23,6 +23,7 @@ import {
   Pencil,
   Plus,
   Search,
+  Share2,
   Sparkles,
   Trash2,
   Upload,
@@ -31,6 +32,7 @@ import { AppShell } from '@/components/AppShell';
 import { CountdownBadge } from '@/components/CountdownBadge';
 import { ApplicationModal } from '@/components/ApplicationModal';
 import { ApplicationDetailModal } from '@/components/ApplicationDetailModal';
+import { ShareApplicationsModal } from '@/components/ShareApplicationsModal';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { getCached, invalidateCache, setCached } from '@/lib/cache';
 import { Application, ApplicationStatus, CompanyTier } from '@/types';
@@ -79,7 +81,15 @@ export default function ApplicationsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingApp, setEditingApp] = useState<Application | null>(null);
   const [selectedApp, setSelectedApp] = useState<Application | null>(null);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [selectedShareIds, setSelectedShareIds] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const toggleShareSelect = (id: string) => {
+    setSelectedShareIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
 
   const fetchApplications = useCallback(async () => {
     const hasFilters = Boolean(search.trim() || statusFilter || tierFilter || overdueOnly);
@@ -385,6 +395,14 @@ export default function ApplicationsPage() {
             </button>
             <button
               type="button"
+              onClick={() => setShareModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100"
+            >
+              <Share2 className="h-4 w-4" />
+              {selectedShareIds.length > 0 ? `Share (${selectedShareIds.length})` : 'Share'}
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 setEditingApp(null);
                 setModalOpen(true);
@@ -503,9 +521,19 @@ export default function ApplicationsPage() {
                         </div>
                       </div>
 
-                      <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${tierInfo.badge}`}>
-                        {tierInfo.label}
-                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${app.companyName} to share`}
+                          checked={selectedShareIds.includes(app.id)}
+                          onChange={() => toggleShareSelect(app.id)}
+                          title="Select for sharing"
+                          className="h-4 w-4 rounded border-slate-300 text-indigo-600 cursor-pointer"
+                        />
+                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${tierInfo.badge}`}>
+                          {tierInfo.label}
+                        </span>
+                      </div>
                     </div>
 
                     {/* Status & Live Countdown */}
@@ -694,6 +722,13 @@ export default function ApplicationsPage() {
           invalidateCache('dashboard_summary');
           fetchApplications();
         }}
+      />
+
+      <ShareApplicationsModal
+        open={shareModalOpen}
+        applications={applications}
+        preselectedIds={selectedShareIds}
+        onClose={() => setShareModalOpen(false)}
       />
     </AppShell>
   );

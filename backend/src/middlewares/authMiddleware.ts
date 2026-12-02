@@ -81,6 +81,43 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   }
 }
 
+export async function optionalAuthenticate(req: Request, _res: Response, next: NextFunction): Promise<void> {
+  try {
+    const token = extractAccessToken(req);
+    if (!token) {
+      next();
+      return;
+    }
+
+    const decoded = verifyAccessToken(token);
+    const user = await prisma.user.findUnique({
+      where: { id: decoded.sub },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        status: true,
+        isEmailVerified: true,
+        deletedAt: true,
+      },
+    });
+
+    if (user && user.deletedAt === null && user.status === UserStatus.ACTIVE) {
+      req.user = {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        isEmailVerified: user.isEmailVerified,
+      };
+    }
+  } catch {
+    // Ignore invalid/expired token on optional auth routes
+  }
+  next();
+}
+
 export function requireVerifiedEmail(req: Request, _res: Response, next: NextFunction): void {
   const settings = getSystemSettings();
   if (!req.user) {

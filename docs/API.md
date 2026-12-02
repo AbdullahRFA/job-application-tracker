@@ -54,3 +54,12 @@ Requires `ADMIN` or `SUPER_ADMIN` role (`403` for `USER`). Private `feedback` fi
 ## Email Reminders (`/reminders`)
 - `GET /reminders/dispatch` / `POST /reminders/dispatch` — Dispatch 48-hour deadline reminder emails to opted-in users (`FR-NOT-02`). Protected by `CRON_SECRET` or `ADMIN`/`SUPER_ADMIN` JWT; deduplicated per user every 24 hours.
 - `POST /reminders/test-mine` — Authenticated user triggers a test deadline reminder email for their own upcoming deadlines.
+
+## Application & Profile Sharing (`/shares`)
+- `POST /shares` — Create a share link (`scope: ALL | SELECTED`, `permission: VIEW | EDIT`, `applicationIds`).
+- `GET /shares` — List current user's share links.
+- `PATCH /shares/:id` — Update share link permission, title, active status, or selected applications.
+- `DELETE /shares/:id` — Revoke/delete a share link.
+- `GET /shares/with-me` — List users who have shared their applications with the current user.
+- `GET /shares/public/:token` — Publicly view shared profile & applications (auto-connects logged-in viewers).
+- `POST|PATCH|DELETE /shares/public/:token/applications` — Create, edit, or delete shared applications when `permission === 'EDIT'`.
