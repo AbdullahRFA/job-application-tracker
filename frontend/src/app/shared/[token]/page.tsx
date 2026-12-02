@@ -755,6 +755,7 @@ function SharedApplicationsContent() {
 
       <GovtJobDetailModal
         job={selectedGovtJob}
+        canEdit={Boolean(canEdit)}
         onClose={() => setSelectedGovtJob(null)}
         onEdit={(job) => {
           if (!canEdit) return;
