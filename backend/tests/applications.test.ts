@@ -32,8 +32,12 @@ test('FR-APP-09: validates jobPostLink URL and hrContact email', () => {
     hrContact: 'hr@acme.example.com',
     jobDescription: 'Build scalable Node.js APIs',
     approxJoiningDate: '2027-01-15',
+    salaryRange: 40000,
   });
   assert.equal(valid.success, true);
+  if (valid.success) {
+    assert.equal(valid.data.salaryRange, '40000');
+  }
 
   const optionalOmitted = createApplicationSchema.safeParse({
     companyName: 'Beta Corp',
@@ -41,11 +45,13 @@ test('FR-APP-09: validates jobPostLink URL and hrContact email', () => {
     deadline: '2026-12-20T12:00:00Z',
     jobDescription: '',
     approxJoiningDate: '',
+    salaryRange: 'free',
   });
   assert.equal(optionalOmitted.success, true);
   if (optionalOmitted.success) {
     assert.equal(optionalOmitted.data.jobDescription, null);
     assert.equal(optionalOmitted.data.approxJoiningDate, null);
+    assert.equal(optionalOmitted.data.salaryRange, 'free');
   }
 });
 
@@ -63,6 +69,7 @@ test('FR-APP-05: enrichApplication flags overdue active applications only', () =
     hrContact: null,
     jobDescription: null,
     approxJoiningDate: null,
+    salaryRange: null,
     feedback: null,
     action: null,
     createdAt: new Date('2026-11-01T00:00:00Z'),

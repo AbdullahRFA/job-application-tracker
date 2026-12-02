@@ -22,6 +22,15 @@ const optionalDateSchema = z
   .optional()
   .transform((val) => (val === '' ? null : val));
 
+const optionalFlexibleSalarySchema = z
+  .union([z.string().trim().max(120), z.number().finite(), z.null()])
+  .optional()
+  .transform((val) => {
+    if (val === undefined || val === null) return null;
+    const str = String(val).trim();
+    return str === '' ? null : str;
+  });
+
 export const createApplicationSchema = z.object({
   companyName: z.string().trim().min(1, 'Company name is required').max(120),
   tier: z.nativeEnum(CompanyTier).default(CompanyTier.TIER_2),
@@ -32,6 +41,7 @@ export const createApplicationSchema = z.object({
   hrContact: optionalEmailSchema,
   jobDescription: optionalTextSchema(10000),
   approxJoiningDate: optionalDateSchema,
+  salaryRange: optionalFlexibleSalarySchema,
   feedback: optionalTextSchema(5000),
   action: optionalTextSchema(1000),
 });

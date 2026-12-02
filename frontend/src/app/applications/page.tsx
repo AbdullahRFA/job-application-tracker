@@ -532,6 +532,11 @@ export default function ApplicationsPage() {
                       <p className="text-[11px] text-slate-500">
                         Deadline: {new Date(app.deadline).toLocaleString()}
                       </p>
+                      {app.salaryRange && (
+                        <p className="text-[11px] font-medium text-emerald-700">
+                          Salary: {app.salaryRange}
+                        </p>
+                      )}
                     </div>
                   </div>
 

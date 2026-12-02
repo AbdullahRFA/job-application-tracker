@@ -48,6 +48,7 @@ export interface Application {
   hrContact: string | null;
   jobDescription: string | null;
   approxJoiningDate: string | null;
+  salaryRange: string | null;
   feedback: string | null;
   action: string | null;
   createdAt: string;

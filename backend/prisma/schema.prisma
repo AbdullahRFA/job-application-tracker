@@ -115,6 +115,7 @@ model Application {
   hrContact         String?           @map("hr_contact")
   jobDescription    String?           @db.Text @map("job_description")
   approxJoiningDate DateTime?         @map("approx_joining_date")
+  salaryRange       String?           @map("salary_range")
   feedback          String?           @db.Text // Section 3.5 Note: Private notes/feedback protected from Admin view
   action      String?           @db.Text
   createdAt   DateTime          @default(now()) @map("created_at")

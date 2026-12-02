@@ -196,6 +196,16 @@ export function ApplicationDetailModal({
                 {application.action || 'No next action set'}
               </p>
             </div>
+
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 sm:col-span-2">
+              <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                <Briefcase className="h-3.5 w-3.5 text-emerald-600" />
+                Actual / Expected Salary Range
+              </p>
+              <p className="mt-1 text-sm font-semibold text-slate-900">
+                {application.salaryRange || 'Not specified'}
+              </p>
+            </div>
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-4">

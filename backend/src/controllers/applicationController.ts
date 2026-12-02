@@ -242,6 +242,7 @@ export async function exportApplicationsCsv(req: Request, res: Response, next: N
       'hrContact',
       'jobDescription',
       'approxJoiningDate',
+      'salaryRange',
       'feedback',
       'action',
       'createdAt',
@@ -258,6 +259,7 @@ export async function exportApplicationsCsv(req: Request, res: Response, next: N
       a.hrContact ?? '',
       a.jobDescription ?? '',
       a.approxJoiningDate ?? '',
+      a.salaryRange ?? '',
       a.feedback ?? '',
       a.action ?? '',
       a.createdAt,
@@ -309,6 +311,7 @@ export async function importApplicationsCsv(req: Request, res: Response, next: N
         hrContact: raw.hrContact ?? raw['HR Contact'] ?? null,
         jobDescription: raw.jobDescription ?? raw['Job Description'] ?? null,
         approxJoiningDate: raw.approxJoiningDate ?? raw['Approximate Joining Date'] ?? null,
+        salaryRange: raw.salaryRange ?? raw['Actual / Expected Salary Range'] ?? raw['Salary Range'] ?? null,
         feedback: raw.feedback ?? raw.Feedback ?? null,
         action: raw.action ?? raw.Action ?? null,
       };

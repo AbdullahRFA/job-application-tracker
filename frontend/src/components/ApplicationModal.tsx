@@ -33,6 +33,7 @@ export function ApplicationModal({ open, initial, onClose, onSaved }: Applicatio
   const [hrContact, setHrContact] = useState('');
   const [jobDescription, setJobDescription] = useState('');
   const [approxJoiningDate, setApproxJoiningDate] = useState('');
+  const [salaryRange, setSalaryRange] = useState('');
   const [feedback, setFeedback] = useState('');
   const [action, setAction] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -51,6 +52,7 @@ export function ApplicationModal({ open, initial, onClose, onSaved }: Applicatio
         setHrContact(initial.hrContact ?? '');
         setJobDescription(initial.jobDescription ?? '');
         setApproxJoiningDate(toLocalDateInput(initial.approxJoiningDate));
+        setSalaryRange(initial.salaryRange ?? '');
         setFeedback(initial.feedback ?? '');
         setAction(initial.action ?? '');
       } else {
@@ -63,6 +65,7 @@ export function ApplicationModal({ open, initial, onClose, onSaved }: Applicatio
         setHrContact('');
         setJobDescription('');
         setApproxJoiningDate('');
+        setSalaryRange('');
         setFeedback('');
         setAction('');
       }
@@ -86,6 +89,7 @@ export function ApplicationModal({ open, initial, onClose, onSaved }: Applicatio
       hrContact: hrContact.trim() || null,
       jobDescription: jobDescription.trim() || null,
       approxJoiningDate: approxJoiningDate ? new Date(`${approxJoiningDate}T00:00:00.000Z`).toISOString() : null,
+      salaryRange: salaryRange.trim() || null,
       feedback: feedback.trim() || null,
       action: action.trim() || null,
     };
@@ -276,6 +280,20 @@ export function ApplicationModal({ open, initial, onClose, onSaved }: Applicatio
                 className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
+          </div>
+
+          <div>
+            <label htmlFor="salaryRange" className="block text-sm font-medium text-slate-700">
+              Actual / Expected Salary Range <span className="text-xs text-slate-500">(Optional)</span>
+            </label>
+            <input
+              id="salaryRange"
+              type="text"
+              value={salaryRange}
+              onChange={(e) => setSalaryRange(e.target.value)}
+              className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              placeholder="e.g., 40000, 50k-70k BDT, Negotiable, or free"
+            />
           </div>
 
           <div>
