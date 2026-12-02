@@ -10,6 +10,7 @@ import {
   CalendarClock,
   CheckCircle2,
   ChevronDown,
+  Globe,
   GraduationCap,
   Landmark,
   Plus,
@@ -30,6 +31,7 @@ import { ApplicationModal } from '@/components/ApplicationModal';
 import { GovtJobModal } from '@/components/GovtJobModal';
 import { UniversityJobModal } from '@/components/UniversityJobModal';
 import { BankJobModal } from '@/components/BankJobModal';
+import { NgoJobModal } from '@/components/NgoJobModal';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { getCached, invalidateCache, setCached } from '@/lib/cache';
 import { DashboardSummary } from '@/types';
@@ -52,6 +54,7 @@ export default function DashboardPage() {
   const [govtModalOpen, setGovtModalOpen] = useState(false);
   const [univModalOpen, setUnivModalOpen] = useState(false);
   const [bankModalOpen, setBankModalOpen] = useState(false);
+  const [ngoModalOpen, setNgoModalOpen] = useState(false);
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
@@ -182,6 +185,14 @@ export default function DashboardPage() {
                     <Building className="h-4 w-4 text-amber-600" />
                     Bank Jobs (BD)
                   </Link>
+                  <Link
+                    href="/ngo-jobs"
+                    onClick={() => setViewMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-700"
+                  >
+                    <Globe className="h-4 w-4 text-teal-600" />
+                    NGO / INGO / UN (BD)
+                  </Link>
                 </div>
               )}
             </div>
@@ -245,6 +256,17 @@ export default function DashboardPage() {
                   >
                     <Building className="h-4 w-4 text-amber-600" />
                     Bank Job Circular
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddMenuOpen(false);
+                      setNgoModalOpen(true);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-700"
+                  >
+                    <Globe className="h-4 w-4 text-teal-600" />
+                    NGO / INGO / UN Circular
                   </button>
                 </div>
               )}
@@ -433,6 +455,15 @@ export default function DashboardPage() {
         onClose={() => setBankModalOpen(false)}
         onSaved={() => {
           invalidateCache('bank_jobs_list');
+          loadSummary();
+        }}
+      />
+
+      <NgoJobModal
+        open={ngoModalOpen}
+        onClose={() => setNgoModalOpen(false)}
+        onSaved={() => {
+          invalidateCache('ngo_jobs_list');
           loadSummary();
         }}
       />

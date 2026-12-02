@@ -104,3 +104,28 @@ test('createShareSchema validates BANK category and bankJobIds for SELECTED scop
   });
   assert.equal(bankSelectedValid.success, true);
 });
+
+test('createShareSchema validates NGO category and ngoJobIds for SELECTED scope', () => {
+  const ngoAllValid = createShareSchema.safeParse({
+    category: ShareCategory.NGO,
+    scope: ShareScope.ALL,
+    permission: SharePermission.VIEW,
+  });
+  assert.equal(ngoAllValid.success, true);
+
+  const ngoSelectedMissing = createShareSchema.safeParse({
+    category: ShareCategory.NGO,
+    scope: ShareScope.SELECTED,
+    permission: SharePermission.EDIT,
+    ngoJobIds: [],
+  });
+  assert.equal(ngoSelectedMissing.success, false);
+
+  const ngoSelectedValid = createShareSchema.safeParse({
+    category: ShareCategory.NGO,
+    scope: ShareScope.SELECTED,
+    permission: SharePermission.EDIT,
+    ngoJobIds: ['550e8400-e29b-41d4-a716-446655440000'],
+  });
+  assert.equal(ngoSelectedValid.success, true);
+});

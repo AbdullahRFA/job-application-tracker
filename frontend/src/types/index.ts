@@ -116,7 +116,7 @@ export interface SystemSettings {
 
 export type ShareScope = 'ALL' | 'SELECTED';
 export type SharePermission = 'VIEW' | 'EDIT';
-export type ShareCategory = 'TECH' | 'GOVT' | 'UNIVERSITY' | 'BANK';
+export type ShareCategory = 'TECH' | 'GOVT' | 'UNIVERSITY' | 'BANK' | 'NGO';
 
 export interface PublicOwnerProfile {
   id: string;
@@ -146,6 +146,7 @@ export interface ShareLinkItem {
     govtJobs?: number;
     universityJobs?: number;
     bankJobs?: number;
+    ngoJobs?: number;
     connections: number;
   };
 }
@@ -170,6 +171,7 @@ export interface ShareConnectionItem {
       govtJobs?: number;
       universityJobs?: number;
       bankJobs?: number;
+      ngoJobs?: number;
     };
   };
 }
@@ -376,4 +378,66 @@ export interface BankJobApplication {
   isOverdue: boolean;
   msRemaining: number;
   compliance: BankComplianceFlags;
+}
+
+export type NgoOrgType = 'LOCAL_NGO' | 'INGO' | 'UN_AGENCY' | 'DONOR_AGENCY';
+export type NgoContractType =
+  | 'FIXED_TERM_PROJECT'
+  | 'CORE_REGULAR'
+  | 'EMERGENCY_RESPONSE'
+  | 'CONSULTANCY';
+export type NgoJobStatus =
+  | 'NOT_APPLIED_YET'
+  | 'APPLIED_SUBMITTED'
+  | 'SHORTLISTED'
+  | 'WRITTEN_TEST_OR_ASSESSMENT'
+  | 'CBI_INTERVIEW_SCHEDULED'
+  | 'REFERENCE_SAFEGUARDING_CHECK'
+  | 'SELECTED'
+  | 'REJECTED';
+
+export interface NgoComplianceFlags {
+  isRollingBasis: boolean;
+  isEmergencyResponse: boolean;
+  motorcycleLicenseRequired: boolean;
+  safeguardingPseahRequired: boolean;
+  reminders: string[];
+}
+
+export interface NgoJobApplication {
+  id: string;
+  userId: string;
+  organizationName: string;
+  orgType: NgoOrgType;
+  postName: string;
+  contractType: NgoContractType;
+  contractDuration: string | null;
+  renewableOnFunding: boolean;
+  projectName: string | null;
+  donorName: string | null;
+  dutyStation: string | null;
+  travelPercentage: string | null;
+  motorcycleLicenseRequired: boolean;
+  thematicArea: string | null;
+  experienceYears: string | null;
+  languageAndDialect: string | null;
+  digitalTools: string | null;
+  salaryOrBand: string | null;
+  benefitsSummary: string | null;
+  nationalityRule: string | null;
+  isRollingBasis: boolean;
+  applicationFormat: string | null;
+  safeguardingPseahRequired: boolean;
+  diversityNote: string | null;
+  ageLimit: string | null;
+  portalOrEmail: string | null;
+  circularUrl: string | null;
+  closingDate: string;
+  status: NgoJobStatus;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  isOverdue: boolean;
+  msRemaining: number;
+  compliance: NgoComplianceFlags;
 }

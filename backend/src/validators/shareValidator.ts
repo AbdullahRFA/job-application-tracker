@@ -11,6 +11,7 @@ export const createShareSchema = z
     govtJobIds: z.array(z.string().uuid()).optional(),
     universityJobIds: z.array(z.string().uuid()).optional(),
     bankJobIds: z.array(z.string().uuid()).optional(),
+    ngoJobIds: z.array(z.string().uuid()).optional(),
   })
   .superRefine((data, ctx) => {
     if (data.scope !== ShareScope.SELECTED) return;
@@ -39,6 +40,14 @@ export const createShareSchema = z
           path: ['bankJobIds'],
         });
       }
+    } else if (data.category === ShareCategory.NGO) {
+      if (!data.ngoJobIds || data.ngoJobIds.length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Select at least one NGO/INGO job circular when sharing selected circulars',
+          path: ['ngoJobIds'],
+        });
+      }
     } else if (!data.applicationIds || data.applicationIds.length === 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -56,4 +65,5 @@ export const updateShareSchema = z.object({
   govtJobIds: z.array(z.string().uuid()).optional(),
   universityJobIds: z.array(z.string().uuid()).optional(),
   bankJobIds: z.array(z.string().uuid()).optional(),
+  ngoJobIds: z.array(z.string().uuid()).optional(),
 });

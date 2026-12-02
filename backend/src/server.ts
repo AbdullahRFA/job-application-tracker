@@ -13,6 +13,7 @@ import shareRoutes from './routes/shareRoutes';
 import govtJobRoutes from './routes/govtJobRoutes';
 import universityJobRoutes from './routes/universityJobRoutes';
 import bankJobRoutes from './routes/bankJobRoutes';
+import ngoJobRoutes from './routes/ngoJobRoutes';
 import { errorHandler, notFoundHandler } from './middlewares/errorMiddleware';
 
 export const app = express();
@@ -55,6 +56,7 @@ app.use('/api/v1/shares', shareRoutes);
 app.use('/api/v1/govt-jobs', govtJobRoutes);
 app.use('/api/v1/university-jobs', universityJobRoutes);
 app.use('/api/v1/bank-jobs', bankJobRoutes);
+app.use('/api/v1/ngo-jobs', ngoJobRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

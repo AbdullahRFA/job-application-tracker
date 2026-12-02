@@ -3,17 +3,18 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowRight, Briefcase, Building, GraduationCap, Landmark } from 'lucide-react';
+import { ArrowRight, Briefcase, Building, Globe, GraduationCap, Landmark } from 'lucide-react';
 
 export function ApplicationCategoryCards() {
   const pathname = usePathname();
   const isGovt = pathname === '/govt-jobs' || pathname.startsWith('/govt-jobs/');
   const isUniv = pathname === '/university-jobs' || pathname.startsWith('/university-jobs/');
   const isBank = pathname === '/bank-jobs' || pathname.startsWith('/bank-jobs/');
-  const isTech = !isGovt && !isUniv && !isBank;
+  const isNgo = pathname === '/ngo-jobs' || pathname.startsWith('/ngo-jobs/');
+  const isTech = !isGovt && !isUniv && !isBank && !isNgo;
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="navigation" aria-label="Job tracker categories">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" role="navigation" aria-label="Job tracker categories">
       <Link
         href="/applications"
         className={`group flex items-center justify-between gap-3 rounded-2xl border p-4 transition-all ${
@@ -166,6 +167,45 @@ export function ApplicationCategoryCards() {
         <ArrowRight
           className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
             isBank ? 'text-amber-600' : 'text-slate-400 group-hover:text-amber-600'
+          }`}
+        />
+      </Link>
+
+      <Link
+        href="/ngo-jobs"
+        className={`group flex items-center justify-between gap-3 rounded-2xl border p-4 transition-all ${
+          isNgo
+            ? 'border-teal-500 bg-teal-50/70 ring-1 ring-teal-500/30 shadow-xs'
+            : 'border-slate-200 bg-white hover:border-teal-300 hover:bg-slate-50/70 shadow-xs'
+        }`}
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+              isNgo
+                ? 'bg-teal-600 text-white'
+                : 'bg-teal-50 text-teal-700 group-hover:bg-teal-100'
+            }`}
+          >
+            <Globe className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-bold text-slate-900">NGO / INGO</h2>
+              {isNgo && (
+                <span className="rounded-full bg-teal-600 px-2 py-0.5 text-[10px] font-semibold text-white">
+                  Active
+                </span>
+              )}
+            </div>
+            <p className="truncate text-xs text-slate-600">
+              NGO, INGO, UN &amp; Development sector
+            </p>
+          </div>
+        </div>
+        <ArrowRight
+          className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
+            isNgo ? 'text-teal-600' : 'text-slate-400 group-hover:text-teal-600'
           }`}
         />
       </Link>

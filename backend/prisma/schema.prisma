@@ -54,6 +54,32 @@ enum ShareCategory {
   GOVT
   UNIVERSITY
   BANK
+  NGO
+}
+
+enum NgoOrgType {
+  LOCAL_NGO
+  INGO
+  UN_AGENCY
+  DONOR_AGENCY
+}
+
+enum NgoContractType {
+  FIXED_TERM_PROJECT
+  CORE_REGULAR
+  EMERGENCY_RESPONSE
+  CONSULTANCY
+}
+
+enum NgoJobStatus {
+  NOT_APPLIED_YET
+  APPLIED_SUBMITTED
+  SHORTLISTED
+  WRITTEN_TEST_OR_ASSESSMENT
+  CBI_INTERVIEW_SCHEDULED
+  REFERENCE_SAFEGUARDING_CHECK
+  SELECTED
+  REJECTED
 }
 
 enum BankCategory {
@@ -189,6 +215,7 @@ model User {
   govtJobs        GovtJobApplication[]
   universityJobs  UniversityJobApplication[]
   bankJobs        BankJobApplication[]
+  ngoJobs         NgoJobApplication[]
   activityLogs    ActivityLog[]
   auditActions    AuditLog[]        @relation("AdminAuditActions")
   shareLinks      ShareLink[]
@@ -282,6 +309,7 @@ model ShareLink {
   govtJobs       GovtJobApplication[]       @relation("SharedGovtJobs")
   universityJobs UniversityJobApplication[] @relation("SharedUniversityJobs")
   bankJobs       BankJobApplication[]       @relation("SharedBankJobs")
+  ngoJobs        NgoJobApplication[]        @relation("SharedNgoJobs")
   connections    ShareConnection[]
 
   @@index([ownerId])
@@ -427,4 +455,47 @@ model BankJobApplication {
   @@index([userId, status])
   @@index([userId, closingDate])
   @@map("bank_job_applications")
+}
+
+// Bangladesh NGO, INGO & UN / Development Sector Job Circular Tracker
+model NgoJobApplication {
+  id                        String          @id @default(uuid())
+  userId                    String          @map("user_id")
+  organizationName          String          @map("organization_name")
+  orgType                   NgoOrgType      @default(INGO) @map("org_type")
+  postName                  String          @map("post_name")
+  contractType              NgoContractType @default(FIXED_TERM_PROJECT) @map("contract_type")
+  contractDuration          String?         @map("contract_duration")
+  renewableOnFunding        Boolean         @default(true) @map("renewable_on_funding")
+  projectName               String?         @map("project_name")
+  donorName                 String?         @map("donor_name")
+  dutyStation               String?         @map("duty_station")
+  travelPercentage          String?         @map("travel_percentage")
+  motorcycleLicenseRequired Boolean         @default(false) @map("motorcycle_license_required")
+  thematicArea              String?         @map("thematic_area")
+  experienceYears           String?         @map("experience_years")
+  languageAndDialect        String?         @db.Text @map("language_and_dialect")
+  digitalTools              String?         @map("digital_tools")
+  salaryOrBand              String?         @map("salary_or_band")
+  benefitsSummary           String?         @db.Text @map("benefits_summary")
+  nationalityRule           String?         @map("nationality_rule")
+  isRollingBasis            Boolean         @default(false) @map("is_rolling_basis")
+  applicationFormat         String?         @map("application_format")
+  safeguardingPseahRequired Boolean         @default(true) @map("safeguarding_pseah_required")
+  diversityNote             String?         @map("diversity_note")
+  ageLimit                  String?         @map("age_limit")
+  portalOrEmail             String?         @map("portal_or_email")
+  circularUrl               String?         @map("circular_url")
+  closingDate               DateTime        @map("closing_date")
+  status                    NgoJobStatus    @default(NOT_APPLIED_YET)
+  notes                     String?         @db.Text
+  createdAt                 DateTime        @default(now()) @map("created_at")
+  updatedAt                 DateTime        @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shareLinks ShareLink[] @relation("SharedNgoJobs")
+
+  @@index([userId, status])
+  @@index([userId, closingDate])
+  @@map("ngo_job_applications")
 }
