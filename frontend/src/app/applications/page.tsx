@@ -64,9 +64,8 @@ const STATUS_OPTIONS: { value: ApplicationStatus; label: string; pill: string }[
 ];
 
 export default function ApplicationsPage() {
-  const cachedApps = getCached<Application[]>('applications_list');
-  const [applications, setApplications] = useState<Application[]>(cachedApps ?? []);
-  const [loading, setLoading] = useState(!cachedApps);
+  const [applications, setApplications] = useState<Application[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
@@ -108,6 +107,13 @@ export default function ApplicationsPage() {
   }, [search, statusFilter, tierFilter, overdueOnly]);
 
   useEffect(() => {
+    if (!search.trim() && !statusFilter && !tierFilter && !overdueOnly) {
+      const cached = getCached<Application[]>('applications_list');
+      if (cached) {
+        setApplications(cached);
+        setLoading(false);
+      }
+    }
     if (!search.trim()) {
       fetchApplications();
       return;
@@ -116,7 +122,7 @@ export default function ApplicationsPage() {
       fetchApplications();
     }, 200);
     return () => clearTimeout(timer);
-  }, [fetchApplications, search]);
+  }, [fetchApplications, search, statusFilter, tierFilter, overdueOnly]);
 
   const handleStatusChange = async (id: string, status: ApplicationStatus) => {
     try {

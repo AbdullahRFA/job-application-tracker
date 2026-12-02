@@ -38,9 +38,8 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export default function DashboardPage() {
-  const cachedSummary = getCached<DashboardSummary>('dashboard_summary');
-  const [summary, setSummary] = useState<DashboardSummary | null>(cachedSummary);
-  const [loading, setLoading] = useState(!cachedSummary);
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -58,6 +57,11 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
+    const cachedSummary = getCached<DashboardSummary>('dashboard_summary');
+    if (cachedSummary) {
+      setSummary(cachedSummary);
+      setLoading(false);
+    }
     loadSummary();
   }, [loadSummary]);
 

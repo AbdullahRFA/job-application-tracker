@@ -28,9 +28,8 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const cachedUser = getCached<User>('auth_user');
-  const [user, setUser] = useState<User | null>(cachedUser);
-  const [loading, setLoading] = useState(!cachedUser);
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
   const [sessionIdleTimeoutMinutes, setSessionIdleTimeoutMinutes] = useState(480);
   const [idleNotice, setIdleNotice] = useState<string | null>(null);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -63,6 +62,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    const cachedUser = getCached<User>('auth_user');
+    if (cachedUser) {
+      setUser(cachedUser);
+      setLoading(false);
+    }
     refreshUser();
   }, [refreshUser]);
 
