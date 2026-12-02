@@ -9,6 +9,7 @@ import { enrichUniversityJob } from './universityJobController';
 import { enrichBankJob } from './bankJobController';
 import { enrichNgoJob } from './ngoJobController';
 import { enrichCorporateJob } from './corporateJobController';
+import { enrichDefenseJob } from './defenseJobController';
 import { createShareSchema, updateShareSchema } from '../validators/shareValidator';
 import { createApplicationSchema, updateApplicationSchema } from '../validators/applicationValidator';
 import { createGovtJobSchema, updateGovtJobSchema } from '../validators/govtJobValidator';
@@ -28,6 +29,10 @@ import {
   createCorporateJobSchema,
   updateCorporateJobSchema,
 } from '../validators/corporateJobValidator';
+import {
+  createDefenseJobSchema,
+  updateDefenseJobSchema,
+} from '../validators/defenseJobValidator';
 import { logActivity } from '../services/activityService';
 
 const PUBLIC_OWNER_SELECT = {
@@ -54,6 +59,7 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
     let connectBankJobs: { id: string }[] = [];
     let connectNgoJobs: { id: string }[] = [];
     let connectCorporateJobs: { id: string }[] = [];
+    let connectDefenseJobs: { id: string }[] = [];
 
     if (data.category === ShareCategory.GOVT) {
       if (data.scope === ShareScope.SELECTED && data.govtJobIds) {
@@ -110,6 +116,17 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
         }
         connectCorporateJobs = owned.map((c) => ({ id: c.id }));
       }
+    } else if (data.category === ShareCategory.DEFENSE) {
+      if (data.scope === ShareScope.SELECTED && data.defenseJobIds) {
+        const owned = await prisma.defenseJobApplication.findMany({
+          where: { id: { in: data.defenseJobIds }, userId: ownerId },
+          select: { id: true },
+        });
+        if (owned.length !== data.defenseJobIds.length) {
+          throw new AppError('One or more selected defense/law enforcement circulars do not exist or belong to you', 403);
+        }
+        connectDefenseJobs = owned.map((d) => ({ id: d.id }));
+      }
     } else if (data.scope === ShareScope.SELECTED && data.applicationIds) {
       const owned = await prisma.application.findMany({
         where: { id: { in: data.applicationIds }, userId: ownerId },
@@ -140,6 +157,9 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
         ...(connectCorporateJobs.length > 0
           ? { corporateJobs: { connect: connectCorporateJobs } }
           : {}),
+        ...(connectDefenseJobs.length > 0
+          ? { defenseJobs: { connect: connectDefenseJobs } }
+          : {}),
       },
       include: {
         _count: {
@@ -150,6 +170,7 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
             bankJobs: true,
             ngoJobs: true,
             corporateJobs: true,
+            defenseJobs: true,
             connections: true,
           },
         },
@@ -188,6 +209,7 @@ export async function listMyShareLinks(req: Request, res: Response, next: NextFu
             bankJobs: true,
             ngoJobs: true,
             corporateJobs: true,
+            defenseJobs: true,
             connections: true,
           },
         },
@@ -197,6 +219,7 @@ export async function listMyShareLinks(req: Request, res: Response, next: NextFu
         bankJobs: { select: { id: true, postName: true, bankName: true } },
         ngoJobs: { select: { id: true, postName: true, organizationName: true } },
         corporateJobs: { select: { id: true, postName: true, companyName: true } },
+        defenseJobs: { select: { id: true, postOrCourseName: true, forceName: true } },
       },
     });
 
@@ -243,6 +266,9 @@ export async function updateShareLink(req: Request, res: Response, next: NextFun
         ...(data.corporateJobIds !== undefined
           ? { corporateJobs: { set: data.corporateJobIds.map((jobId) => ({ id: jobId })) } }
           : {}),
+        ...(data.defenseJobIds !== undefined
+          ? { defenseJobs: { set: data.defenseJobIds.map((jobId) => ({ id: jobId })) } }
+          : {}),
       },
       include: {
         _count: {
@@ -253,6 +279,7 @@ export async function updateShareLink(req: Request, res: Response, next: NextFun
             bankJobs: true,
             ngoJobs: true,
             corporateJobs: true,
+            defenseJobs: true,
             connections: true,
           },
         },
@@ -309,7 +336,7 @@ export async function listSharedWithMe(req: Request, res: Response, next: NextFu
             scope: true,
             permission: true,
             createdAt: true,
-            _count: { select: { applications: true, govtJobs: true, universityJobs: true, bankJobs: true, ngoJobs: true, corporateJobs: true } },
+            _count: { select: { applications: true, govtJobs: true, universityJobs: true, bankJobs: true, ngoJobs: true, corporateJobs: true, defenseJobs: true } },
           },
         },
       },
@@ -372,6 +399,7 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
         bankJobs: { orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }] },
         ngoJobs: { orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }] },
         corporateJobs: { orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }] },
+        defenseJobs: { orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }] },
       },
     });
 
@@ -420,6 +448,7 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
     let bankJobs: ReturnType<typeof enrichBankJob>[] = [];
     let ngoJobs: ReturnType<typeof enrichNgoJob>[] = [];
     let corporateJobs: ReturnType<typeof enrichCorporateJob>[] = [];
+    let defenseJobs: ReturnType<typeof enrichDefenseJob>[] = [];
 
     if (shareLink.category === ShareCategory.GOVT) {
       const rawGovtJobs =
@@ -501,6 +530,22 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
         }
         return enriched;
       });
+    } else if (shareLink.category === ShareCategory.DEFENSE) {
+      const rawDefenseJobs =
+        shareLink.scope === ShareScope.ALL
+          ? await prisma.defenseJobApplication.findMany({
+              where: { userId: shareLink.ownerId },
+              orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }],
+            })
+          : shareLink.defenseJobs;
+
+      defenseJobs = rawDefenseJobs.map((job) => {
+        const enriched = enrichDefenseJob(job, now);
+        if (shareLink.permission === SharePermission.VIEW) {
+          return { ...enriched, notes: null };
+        }
+        return enriched;
+      });
     } else {
       const rawApps =
         shareLink.scope === ShareScope.ALL
@@ -539,6 +584,7 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
         bankJobs,
         ngoJobs,
         corporateJobs,
+        defenseJobs,
       },
     });
   } catch (err) {
@@ -1119,6 +1165,103 @@ export async function deleteSharedCorporateJob(req: Request, res: Response, next
     res.status(200).json({
       success: true,
       message: 'Corporate/MNC job circular deleted',
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getEditableShareAndCheckDefenseJob(token: string, jobId?: string) {
+  const shareLink = await prisma.shareLink.findUnique({
+    where: { token },
+    include: { defenseJobs: { select: { id: true } } },
+  });
+
+  if (!shareLink || !shareLink.isActive) {
+    throw new AppError('This share link is invalid or has been revoked', 404);
+  }
+  if (shareLink.category !== ShareCategory.DEFENSE) {
+    throw new AppError('This share link is not for defense/law enforcement circulars', 400);
+  }
+  if (shareLink.permission !== SharePermission.EDIT) {
+    throw new AppError('Forbidden: this share link is View-Only', 403);
+  }
+
+  if (jobId) {
+    const job = await prisma.defenseJobApplication.findUnique({ where: { id: jobId } });
+    if (!job || job.userId !== shareLink.ownerId) {
+      throw new AppError('Defense/Law Enforcement circular not found in this shared list', 404);
+    }
+    if (
+      shareLink.scope === ShareScope.SELECTED &&
+      !shareLink.defenseJobs.some((d) => d.id === jobId)
+    ) {
+      throw new AppError('Forbidden: this defense/law enforcement circular is not part of this share link', 403);
+    }
+  }
+
+  return shareLink;
+}
+
+export async function createSharedDefenseJob(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const token = String(req.params.token);
+    const shareLink = await getEditableShareAndCheckDefenseJob(token);
+    const data = createDefenseJobSchema.parse(req.body);
+
+    const created = await prisma.defenseJobApplication.create({
+      data: {
+        userId: shareLink.ownerId,
+        ...data,
+        ...(shareLink.scope === ShareScope.SELECTED
+          ? { shareLinks: { connect: { id: shareLink.id } } }
+          : {}),
+      },
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Defense / Law Enforcement circular created',
+      data: { defenseJob: enrichDefenseJob(created) },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateSharedDefenseJob(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const token = String(req.params.token);
+    const jobId = String(req.params.jobId);
+    await getEditableShareAndCheckDefenseJob(token, jobId);
+    const data = updateDefenseJobSchema.parse(req.body);
+
+    const updated = await prisma.defenseJobApplication.update({
+      where: { id: jobId },
+      data,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Defense / Law Enforcement circular updated',
+      data: { defenseJob: enrichDefenseJob(updated) },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteSharedDefenseJob(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const token = String(req.params.token);
+    const jobId = String(req.params.jobId);
+    await getEditableShareAndCheckDefenseJob(token, jobId);
+
+    await prisma.defenseJobApplication.delete({ where: { id: jobId } });
+
+    res.status(200).json({
+      success: true,
+      message: 'Defense / Law Enforcement circular deleted',
     });
   } catch (err) {
     next(err);

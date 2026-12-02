@@ -13,6 +13,7 @@ export const createShareSchema = z
     bankJobIds: z.array(z.string().uuid()).optional(),
     ngoJobIds: z.array(z.string().uuid()).optional(),
     corporateJobIds: z.array(z.string().uuid()).optional(),
+    defenseJobIds: z.array(z.string().uuid()).optional(),
   })
   .superRefine((data, ctx) => {
     if (data.scope !== ShareScope.SELECTED) return;
@@ -57,6 +58,14 @@ export const createShareSchema = z
           path: ['corporateJobIds'],
         });
       }
+    } else if (data.category === ShareCategory.DEFENSE) {
+      if (!data.defenseJobIds || data.defenseJobIds.length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Select at least one defense/law enforcement circular when sharing selected circulars',
+          path: ['defenseJobIds'],
+        });
+      }
     } else if (!data.applicationIds || data.applicationIds.length === 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -76,4 +85,5 @@ export const updateShareSchema = z.object({
   bankJobIds: z.array(z.string().uuid()).optional(),
   ngoJobIds: z.array(z.string().uuid()).optional(),
   corporateJobIds: z.array(z.string().uuid()).optional(),
+  defenseJobIds: z.array(z.string().uuid()).optional(),
 });

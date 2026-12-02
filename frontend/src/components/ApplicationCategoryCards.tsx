@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowRight, Briefcase, Building, Building2, Globe, GraduationCap, Landmark } from 'lucide-react';
+import { ArrowRight, Briefcase, Building, Building2, Globe, GraduationCap, Landmark, Shield } from 'lucide-react';
 
 export function ApplicationCategoryCards() {
   const pathname = usePathname();
@@ -12,10 +12,11 @@ export function ApplicationCategoryCards() {
   const isBank = pathname === '/bank-jobs' || pathname.startsWith('/bank-jobs/');
   const isNgo = pathname === '/ngo-jobs' || pathname.startsWith('/ngo-jobs/');
   const isCorp = pathname === '/corporate-jobs' || pathname.startsWith('/corporate-jobs/');
-  const isTech = !isGovt && !isUniv && !isBank && !isNgo && !isCorp;
+  const isDef = pathname === '/defense-jobs' || pathname.startsWith('/defense-jobs/');
+  const isTech = !isGovt && !isUniv && !isBank && !isNgo && !isCorp && !isDef;
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="navigation" aria-label="Job tracker categories">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" role="navigation" aria-label="Job tracker categories">
       <Link
         href="/applications"
         className={`group flex items-center justify-between gap-3 rounded-2xl border p-4 transition-all ${
@@ -246,6 +247,45 @@ export function ApplicationCategoryCards() {
         <ArrowRight
           className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
             isCorp ? 'text-sky-600' : 'text-slate-400 group-hover:text-sky-600'
+          }`}
+        />
+      </Link>
+
+      <Link
+        href="/defense-jobs"
+        className={`group flex items-center justify-between gap-3 rounded-2xl border p-4 transition-all ${
+          isDef
+            ? 'border-rose-500 bg-rose-50/70 ring-1 ring-rose-500/30 shadow-xs'
+            : 'border-slate-200 bg-white hover:border-rose-300 hover:bg-slate-50/70 shadow-xs'
+        }`}
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+              isDef
+                ? 'bg-rose-600 text-white'
+                : 'bg-rose-50 text-rose-700 group-hover:bg-rose-100'
+            }`}
+          >
+            <Shield className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-bold text-slate-900">Defense &amp; Forces</h2>
+              {isDef && (
+                <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-semibold text-white">
+                  Active
+                </span>
+              )}
+            </div>
+            <p className="truncate text-xs text-slate-600">
+              Army, Navy, Air Force, BGB &amp; Police
+            </p>
+          </div>
+        </div>
+        <ArrowRight
+          className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
+            isDef ? 'text-rose-600' : 'text-slate-400 group-hover:text-rose-600'
           }`}
         />
       </Link>
