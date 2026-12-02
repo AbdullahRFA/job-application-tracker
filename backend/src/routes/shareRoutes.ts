@@ -3,9 +3,11 @@ import {
   createShareLink,
   createSharedApplication,
   createSharedGovtJob,
+  createSharedUniversityJob,
   deleteShareLink,
   deleteSharedApplication,
   deleteSharedGovtJob,
+  deleteSharedUniversityJob,
   getPublicShare,
   listConnectedViewers,
   listMyShareLinks,
@@ -13,6 +15,7 @@ import {
   updateShareLink,
   updateSharedApplication,
   updateSharedGovtJob,
+  updateSharedUniversityJob,
 } from '../controllers/shareController';
 import { authenticate, optionalAuthenticate, requireVerifiedEmail } from '../middlewares/authMiddleware';
 
@@ -26,6 +29,9 @@ router.delete('/public/:token/applications/:appId', optionalAuthenticate, delete
 router.post('/public/:token/govt-jobs', optionalAuthenticate, createSharedGovtJob);
 router.patch('/public/:token/govt-jobs/:jobId', optionalAuthenticate, updateSharedGovtJob);
 router.delete('/public/:token/govt-jobs/:jobId', optionalAuthenticate, deleteSharedGovtJob);
+router.post('/public/:token/university-jobs', optionalAuthenticate, createSharedUniversityJob);
+router.patch('/public/:token/university-jobs/:jobId', optionalAuthenticate, updateSharedUniversityJob);
+router.delete('/public/:token/university-jobs/:jobId', optionalAuthenticate, deleteSharedUniversityJob);
 
 // Authenticated owner & viewer routes
 router.use(authenticate, requireVerifiedEmail);

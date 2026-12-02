@@ -116,7 +116,7 @@ export interface SystemSettings {
 
 export type ShareScope = 'ALL' | 'SELECTED';
 export type SharePermission = 'VIEW' | 'EDIT';
-export type ShareCategory = 'TECH' | 'GOVT';
+export type ShareCategory = 'TECH' | 'GOVT' | 'UNIVERSITY';
 
 export interface PublicOwnerProfile {
   id: string;
@@ -141,7 +141,7 @@ export interface ShareLinkItem {
   isActive: boolean;
   visitCount?: number;
   createdAt: string;
-  _count?: { applications: number; govtJobs?: number; connections: number };
+  _count?: { applications: number; govtJobs?: number; universityJobs?: number; connections: number };
 }
 
 export interface ShareConnectionItem {
@@ -159,7 +159,7 @@ export interface ShareConnectionItem {
     permission: SharePermission;
     visitCount?: number;
     createdAt: string;
-    _count?: { applications: number; govtJobs?: number };
+    _count?: { applications: number; govtJobs?: number; universityJobs?: number };
   };
 }
 
@@ -230,4 +230,71 @@ export interface GovtJobApplication {
   isOverdue: boolean;
   msRemaining: number;
   authenticity: GovtAuthenticityReport;
+}
+
+export type UniversitySector = 'PUBLIC' | 'PRIVATE';
+export type UniversityPostType =
+  | 'PERMANENT'
+  | 'CONTRACTUAL'
+  | 'AD_HOC'
+  | 'TEMPORARY'
+  | 'LEAVE_VACANCY';
+export type UniversitySubmissionMode =
+  | 'ONLINE_ONLY'
+  | 'HARDCOPY_ONLY'
+  | 'ONLINE_AND_HARDCOPY'
+  | 'EMAIL';
+export type UniversityJobStatus =
+  | 'NOT_APPLIED_YET'
+  | 'APPLIED_HARDCOPY_PENDING'
+  | 'APPLIED_SUBMITTED'
+  | 'SHORTLISTED'
+  | 'DEMO_CLASS_OR_VIVA'
+  | 'SELECTED'
+  | 'REJECTED';
+
+export interface UniversityComplianceFlags {
+  requiresHardcopy: boolean;
+  thirdDivisionBan: boolean;
+  prescribedFormRequired: boolean;
+  nocRequired: boolean;
+  reminders: string[];
+}
+
+export interface UniversityJobApplication {
+  id: string;
+  userId: string;
+  universityName: string;
+  sector: UniversitySector;
+  postName: string;
+  department: string | null;
+  faculty: string | null;
+  campusLocation: string | null;
+  postType: UniversityPostType;
+  payScaleOrSalary: string | null;
+  degreeSubjectAlignment: string | null;
+  minCgpaRules: string | null;
+  thirdDivisionBan: boolean;
+  publicationsReq: string | null;
+  experienceReq: string | null;
+  submissionMode: UniversitySubmissionMode;
+  hardcopySets: number | null;
+  prescribedFormRequired: boolean;
+  prescribedFormUrl: string | null;
+  enclosuresChecklist: string | null;
+  nocRequired: boolean;
+  portalOrEmail: string | null;
+  circularUrl: string | null;
+  memoOrRefNumber: string | null;
+  closingDate: string;
+  hardcopyDeadline: string | null;
+  feeAmount: string | null;
+  paymentMethod: string | null;
+  status: UniversityJobStatus;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  isOverdue: boolean;
+  msRemaining: number;
+  compliance: UniversityComplianceFlags;
 }

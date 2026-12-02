@@ -79,7 +79,11 @@ export function AppShell({ children, allowedRoles }: AppShellProps) {
   const isNavActive = (href: string) =>
     pathname === href ||
     pathname.startsWith(`${href}/`) ||
-    (href === '/applications' && (pathname === '/govt-jobs' || pathname.startsWith('/govt-jobs/')));
+    (href === '/applications' &&
+      (pathname === '/govt-jobs' ||
+        pathname.startsWith('/govt-jobs/') ||
+        pathname === '/university-jobs' ||
+        pathname.startsWith('/university-jobs/')));
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">

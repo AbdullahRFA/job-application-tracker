@@ -54,3 +54,28 @@ test('createShareSchema validates GOVT category and govtJobIds for SELECTED scop
   });
   assert.equal(govtSelectedValid.success, true);
 });
+
+test('createShareSchema validates UNIVERSITY category and universityJobIds for SELECTED scope', () => {
+  const univAllValid = createShareSchema.safeParse({
+    category: ShareCategory.UNIVERSITY,
+    scope: ShareScope.ALL,
+    permission: SharePermission.VIEW,
+  });
+  assert.equal(univAllValid.success, true);
+
+  const univSelectedMissing = createShareSchema.safeParse({
+    category: ShareCategory.UNIVERSITY,
+    scope: ShareScope.SELECTED,
+    permission: SharePermission.EDIT,
+    universityJobIds: [],
+  });
+  assert.equal(univSelectedMissing.success, false);
+
+  const univSelectedValid = createShareSchema.safeParse({
+    category: ShareCategory.UNIVERSITY,
+    scope: ShareScope.SELECTED,
+    permission: SharePermission.EDIT,
+    universityJobIds: ['550e8400-e29b-41d4-a716-446655440000'],
+  });
+  assert.equal(univSelectedValid.success, true);
+});

@@ -52,6 +52,37 @@ enum SharePermission {
 enum ShareCategory {
   TECH
   GOVT
+  UNIVERSITY
+}
+
+enum UniversitySector {
+  PUBLIC
+  PRIVATE
+}
+
+enum UniversityPostType {
+  PERMANENT
+  CONTRACTUAL
+  AD_HOC
+  TEMPORARY
+  LEAVE_VACANCY
+}
+
+enum UniversitySubmissionMode {
+  ONLINE_ONLY
+  HARDCOPY_ONLY
+  ONLINE_AND_HARDCOPY
+  EMAIL
+}
+
+enum UniversityJobStatus {
+  NOT_APPLIED_YET
+  APPLIED_HARDCOPY_PENDING
+  APPLIED_SUBMITTED
+  SHORTLISTED
+  DEMO_CLASS_OR_VIVA
+  SELECTED
+  REJECTED
 }
 
 enum GovtApplicationMode {
@@ -128,6 +159,7 @@ model User {
   // Relations
   applications    Application[]
   govtJobs        GovtJobApplication[]
+  universityJobs  UniversityJobApplication[]
   activityLogs    ActivityLog[]
   auditActions    AuditLog[]        @relation("AdminAuditActions")
   shareLinks      ShareLink[]
@@ -216,10 +248,11 @@ model ShareLink {
   createdAt    DateTime             @default(now()) @map("created_at")
   updatedAt    DateTime             @updatedAt @map("updated_at")
 
-  owner        User                 @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  applications Application[]        @relation("SharedApplications")
-  govtJobs     GovtJobApplication[] @relation("SharedGovtJobs")
-  connections  ShareConnection[]
+  owner          User                       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  applications   Application[]              @relation("SharedApplications")
+  govtJobs       GovtJobApplication[]       @relation("SharedGovtJobs")
+  universityJobs UniversityJobApplication[] @relation("SharedUniversityJobs")
+  connections    ShareConnection[]
 
   @@index([ownerId])
   @@map("share_links")
@@ -280,4 +313,47 @@ model GovtJobApplication {
   @@index([userId, status])
   @@index([userId, closingDate])
   @@map("govt_job_applications")
+}
+
+// Bangladesh Public & Private University Job Circular Tracker
+model UniversityJobApplication {
+  id                     String                   @id @default(uuid())
+  userId                 String                   @map("user_id")
+  universityName         String                   @map("university_name")
+  sector                 UniversitySector         @default(PUBLIC)
+  postName               String                   @map("post_name")
+  department             String?
+  faculty                String?
+  campusLocation         String?                  @map("campus_location")
+  postType               UniversityPostType       @default(PERMANENT) @map("post_type")
+  payScaleOrSalary       String?                  @map("pay_scale_or_salary")
+  degreeSubjectAlignment String?                  @db.Text @map("degree_subject_alignment")
+  minCgpaRules           String?                  @db.Text @map("min_cgpa_rules")
+  thirdDivisionBan       Boolean                  @default(true) @map("third_division_ban")
+  publicationsReq        String?                  @db.Text @map("publications_req")
+  experienceReq          String?                  @db.Text @map("experience_req")
+  submissionMode         UniversitySubmissionMode @default(ONLINE_AND_HARDCOPY) @map("submission_mode")
+  hardcopySets           Int?                     @map("hardcopy_sets")
+  prescribedFormRequired Boolean                  @default(false) @map("prescribed_form_required")
+  prescribedFormUrl      String?                  @map("prescribed_form_url")
+  enclosuresChecklist    String?                  @db.Text @map("enclosures_checklist")
+  nocRequired            Boolean                  @default(false) @map("noc_required")
+  portalOrEmail          String?                  @map("portal_or_email")
+  circularUrl            String?                  @map("circular_url")
+  memoOrRefNumber        String?                  @map("memo_or_ref_number")
+  closingDate            DateTime                 @map("closing_date")
+  hardcopyDeadline       DateTime?                @map("hardcopy_deadline")
+  feeAmount              String?                  @map("fee_amount")
+  paymentMethod          String?                  @map("payment_method")
+  status                 UniversityJobStatus      @default(NOT_APPLIED_YET)
+  notes                  String?                  @db.Text
+  createdAt              DateTime                 @default(now()) @map("created_at")
+  updatedAt              DateTime                 @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shareLinks ShareLink[] @relation("SharedUniversityJobs")
+
+  @@index([userId, status])
+  @@index([userId, closingDate])
+  @@map("university_job_applications")
 }

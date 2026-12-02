@@ -3,26 +3,28 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowRight, Briefcase, Landmark } from 'lucide-react';
+import { ArrowRight, Briefcase, GraduationCap, Landmark } from 'lucide-react';
 
 export function ApplicationCategoryCards() {
   const pathname = usePathname();
   const isGovt = pathname === '/govt-jobs' || pathname.startsWith('/govt-jobs/');
+  const isUniv = pathname === '/university-jobs' || pathname.startsWith('/university-jobs/');
+  const isTech = !isGovt && !isUniv;
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2" role="navigation" aria-label="Job tracker categories">
+    <div className="grid gap-3 sm:grid-cols-3" role="navigation" aria-label="Job tracker categories">
       <Link
         href="/applications"
-        className={`group flex items-center justify-between gap-4 rounded-2xl border p-4 transition-all ${
-          !isGovt
+        className={`group flex items-center justify-between gap-3 rounded-2xl border p-4 transition-all ${
+          isTech
             ? 'border-indigo-500 bg-indigo-50/70 ring-1 ring-indigo-500/30 shadow-xs'
             : 'border-slate-200 bg-white hover:border-indigo-300 hover:bg-slate-50/70 shadow-xs'
         }`}
       >
-        <div className="flex items-center gap-3.5 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
           <div
             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
-              !isGovt
+              isTech
                 ? 'bg-indigo-600 text-white'
                 : 'bg-indigo-50 text-indigo-600 group-hover:bg-indigo-100'
             }`}
@@ -32,33 +34,33 @@ export function ApplicationCategoryCards() {
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-bold text-slate-900">Technical Jobs</h2>
-              {!isGovt && (
+              {isTech && (
                 <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-semibold text-white">
                   Active
                 </span>
               )}
             </div>
             <p className="truncate text-xs text-slate-600">
-              Software, engineering &amp; corporate applications
+              Software, engineering &amp; corporate roles
             </p>
           </div>
         </div>
         <ArrowRight
           className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
-            !isGovt ? 'text-indigo-600' : 'text-slate-400 group-hover:text-indigo-600'
+            isTech ? 'text-indigo-600' : 'text-slate-400 group-hover:text-indigo-600'
           }`}
         />
       </Link>
 
       <Link
         href="/govt-jobs"
-        className={`group flex items-center justify-between gap-4 rounded-2xl border p-4 transition-all ${
+        className={`group flex items-center justify-between gap-3 rounded-2xl border p-4 transition-all ${
           isGovt
             ? 'border-emerald-500 bg-emerald-50/70 ring-1 ring-emerald-500/30 shadow-xs'
             : 'border-slate-200 bg-white hover:border-emerald-300 hover:bg-slate-50/70 shadow-xs'
         }`}
       >
-        <div className="flex items-center gap-3.5 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
           <div
             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
               isGovt
@@ -78,13 +80,52 @@ export function ApplicationCategoryCards() {
               )}
             </div>
             <p className="truncate text-xs text-slate-600">
-              BD government circulars, grades &amp; .gov.bd verification
+              BD government circulars &amp; .gov.bd checks
             </p>
           </div>
         </div>
         <ArrowRight
           className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
             isGovt ? 'text-emerald-600' : 'text-slate-400 group-hover:text-emerald-600'
+          }`}
+        />
+      </Link>
+
+      <Link
+        href="/university-jobs"
+        className={`group flex items-center justify-between gap-3 rounded-2xl border p-4 transition-all ${
+          isUniv
+            ? 'border-violet-500 bg-violet-50/70 ring-1 ring-violet-500/30 shadow-xs'
+            : 'border-slate-200 bg-white hover:border-violet-300 hover:bg-slate-50/70 shadow-xs'
+        }`}
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+              isUniv
+                ? 'bg-violet-600 text-white'
+                : 'bg-violet-50 text-violet-700 group-hover:bg-violet-100'
+            }`}
+          >
+            <GraduationCap className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-bold text-slate-900">University Jobs</h2>
+              {isUniv && (
+                <span className="rounded-full bg-violet-600 px-2 py-0.5 text-[10px] font-semibold text-white">
+                  Active
+                </span>
+              )}
+            </div>
+            <p className="truncate text-xs text-slate-600">
+              Public &amp; private university faculty/admin
+            </p>
+          </div>
+        </div>
+        <ArrowRight
+          className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
+            isUniv ? 'text-violet-600' : 'text-slate-400 group-hover:text-violet-600'
           }`}
         />
       </Link>

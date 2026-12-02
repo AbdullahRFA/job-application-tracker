@@ -9,6 +9,7 @@ export const createShareSchema = z
     permission: z.nativeEnum(SharePermission).default(SharePermission.VIEW),
     applicationIds: z.array(z.string().uuid()).optional(),
     govtJobIds: z.array(z.string().uuid()).optional(),
+    universityJobIds: z.array(z.string().uuid()).optional(),
   })
   .superRefine((data, ctx) => {
     if (data.scope !== ShareScope.SELECTED) return;
@@ -19,6 +20,14 @@ export const createShareSchema = z
           code: z.ZodIssueCode.custom,
           message: 'Select at least one govt job circular when sharing selected circulars',
           path: ['govtJobIds'],
+        });
+      }
+    } else if (data.category === ShareCategory.UNIVERSITY) {
+      if (!data.universityJobIds || data.universityJobIds.length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Select at least one university job circular when sharing selected circulars',
+          path: ['universityJobIds'],
         });
       }
     } else if (!data.applicationIds || data.applicationIds.length === 0) {
@@ -36,4 +45,5 @@ export const updateShareSchema = z.object({
   isActive: z.boolean().optional(),
   applicationIds: z.array(z.string().uuid()).optional(),
   govtJobIds: z.array(z.string().uuid()).optional(),
+  universityJobIds: z.array(z.string().uuid()).optional(),
 });

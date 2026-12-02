@@ -5,9 +5,14 @@ import { prisma } from '../config/db';
 import { AppError } from '../utils/appError';
 import { enrichApplication } from './applicationController';
 import { enrichGovtJob } from './govtJobController';
+import { enrichUniversityJob } from './universityJobController';
 import { createShareSchema, updateShareSchema } from '../validators/shareValidator';
 import { createApplicationSchema, updateApplicationSchema } from '../validators/applicationValidator';
 import { createGovtJobSchema, updateGovtJobSchema } from '../validators/govtJobValidator';
+import {
+  createUniversityJobSchema,
+  updateUniversityJobSchema,
+} from '../validators/universityJobValidator';
 import { logActivity } from '../services/activityService';
 
 const PUBLIC_OWNER_SELECT = {
@@ -30,6 +35,7 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
 
     let connectApps: { id: string }[] = [];
     let connectGovtJobs: { id: string }[] = [];
+    let connectUniversityJobs: { id: string }[] = [];
 
     if (data.category === ShareCategory.GOVT) {
       if (data.scope === ShareScope.SELECTED && data.govtJobIds) {
@@ -41,6 +47,17 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
           throw new AppError('One or more selected govt job circulars do not exist or belong to you', 403);
         }
         connectGovtJobs = owned.map((g) => ({ id: g.id }));
+      }
+    } else if (data.category === ShareCategory.UNIVERSITY) {
+      if (data.scope === ShareScope.SELECTED && data.universityJobIds) {
+        const owned = await prisma.universityJobApplication.findMany({
+          where: { id: { in: data.universityJobIds }, userId: ownerId },
+          select: { id: true },
+        });
+        if (owned.length !== data.universityJobIds.length) {
+          throw new AppError('One or more selected university job circulars do not exist or belong to you', 403);
+        }
+        connectUniversityJobs = owned.map((u) => ({ id: u.id }));
       }
     } else if (data.scope === ShareScope.SELECTED && data.applicationIds) {
       const owned = await prisma.application.findMany({
@@ -64,9 +81,12 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
         permission: data.permission,
         ...(connectApps.length > 0 ? { applications: { connect: connectApps } } : {}),
         ...(connectGovtJobs.length > 0 ? { govtJobs: { connect: connectGovtJobs } } : {}),
+        ...(connectUniversityJobs.length > 0
+          ? { universityJobs: { connect: connectUniversityJobs } }
+          : {}),
       },
       include: {
-        _count: { select: { applications: true, govtJobs: true, connections: true } },
+        _count: { select: { applications: true, govtJobs: true, universityJobs: true, connections: true } },
       },
     });
 
@@ -94,9 +114,10 @@ export async function listMyShareLinks(req: Request, res: Response, next: NextFu
       where: { ownerId },
       orderBy: { createdAt: 'desc' },
       include: {
-        _count: { select: { applications: true, govtJobs: true, connections: true } },
+        _count: { select: { applications: true, govtJobs: true, universityJobs: true, connections: true } },
         applications: { select: { id: true, companyName: true, jobRole: true } },
         govtJobs: { select: { id: true, postName: true, ministryOrDept: true } },
+        universityJobs: { select: { id: true, postName: true, universityName: true } },
       },
     });
 
@@ -131,9 +152,12 @@ export async function updateShareLink(req: Request, res: Response, next: NextFun
         ...(data.govtJobIds !== undefined
           ? { govtJobs: { set: data.govtJobIds.map((jobId) => ({ id: jobId })) } }
           : {}),
+        ...(data.universityJobIds !== undefined
+          ? { universityJobs: { set: data.universityJobIds.map((jobId) => ({ id: jobId })) } }
+          : {}),
       },
       include: {
-        _count: { select: { applications: true, govtJobs: true, connections: true } },
+        _count: { select: { applications: true, govtJobs: true, universityJobs: true, connections: true } },
       },
     });
 
@@ -187,7 +211,7 @@ export async function listSharedWithMe(req: Request, res: Response, next: NextFu
             scope: true,
             permission: true,
             createdAt: true,
-            _count: { select: { applications: true, govtJobs: true } },
+            _count: { select: { applications: true, govtJobs: true, universityJobs: true } },
           },
         },
       },
@@ -246,6 +270,7 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
         owner: { select: PUBLIC_OWNER_SELECT },
         applications: { orderBy: { deadline: 'asc' } },
         govtJobs: { orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }] },
+        universityJobs: { orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }] },
       },
     });
 
@@ -290,6 +315,7 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
     const now = new Date();
     let applications: ReturnType<typeof enrichApplication>[] = [];
     let govtJobs: ReturnType<typeof enrichGovtJob>[] = [];
+    let universityJobs: ReturnType<typeof enrichUniversityJob>[] = [];
 
     if (shareLink.category === ShareCategory.GOVT) {
       const rawGovtJobs =
@@ -302,6 +328,22 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
 
       govtJobs = rawGovtJobs.map((job) => {
         const enriched = enrichGovtJob(job, now);
+        if (shareLink.permission === SharePermission.VIEW) {
+          return { ...enriched, notes: null };
+        }
+        return enriched;
+      });
+    } else if (shareLink.category === ShareCategory.UNIVERSITY) {
+      const rawUniversityJobs =
+        shareLink.scope === ShareScope.ALL
+          ? await prisma.universityJobApplication.findMany({
+              where: { userId: shareLink.ownerId },
+              orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }],
+            })
+          : shareLink.universityJobs;
+
+      universityJobs = rawUniversityJobs.map((job) => {
+        const enriched = enrichUniversityJob(job, now);
         if (shareLink.permission === SharePermission.VIEW) {
           return { ...enriched, notes: null };
         }
@@ -341,6 +383,7 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
         owner: shareLink.owner,
         applications,
         govtJobs,
+        universityJobs,
       },
     });
   } catch (err) {
@@ -533,6 +576,103 @@ export async function deleteSharedGovtJob(req: Request, res: Response, next: Nex
     res.status(200).json({
       success: true,
       message: 'Govt job circular deleted',
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getEditableShareAndCheckUniversityJob(token: string, jobId?: string) {
+  const shareLink = await prisma.shareLink.findUnique({
+    where: { token },
+    include: { universityJobs: { select: { id: true } } },
+  });
+
+  if (!shareLink || !shareLink.isActive) {
+    throw new AppError('This share link is invalid or has been revoked', 404);
+  }
+  if (shareLink.category !== ShareCategory.UNIVERSITY) {
+    throw new AppError('This share link is not for university job circulars', 400);
+  }
+  if (shareLink.permission !== SharePermission.EDIT) {
+    throw new AppError('Forbidden: this share link is View-Only', 403);
+  }
+
+  if (jobId) {
+    const job = await prisma.universityJobApplication.findUnique({ where: { id: jobId } });
+    if (!job || job.userId !== shareLink.ownerId) {
+      throw new AppError('University job circular not found in this shared list', 404);
+    }
+    if (
+      shareLink.scope === ShareScope.SELECTED &&
+      !shareLink.universityJobs.some((u) => u.id === jobId)
+    ) {
+      throw new AppError('Forbidden: this university job circular is not part of this share link', 403);
+    }
+  }
+
+  return shareLink;
+}
+
+export async function createSharedUniversityJob(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const token = String(req.params.token);
+    const shareLink = await getEditableShareAndCheckUniversityJob(token);
+    const data = createUniversityJobSchema.parse(req.body);
+
+    const created = await prisma.universityJobApplication.create({
+      data: {
+        userId: shareLink.ownerId,
+        ...data,
+        ...(shareLink.scope === ShareScope.SELECTED
+          ? { shareLinks: { connect: { id: shareLink.id } } }
+          : {}),
+      },
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'University job circular created',
+      data: { universityJob: enrichUniversityJob(created) },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateSharedUniversityJob(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const token = String(req.params.token);
+    const jobId = String(req.params.jobId);
+    await getEditableShareAndCheckUniversityJob(token, jobId);
+    const data = updateUniversityJobSchema.parse(req.body);
+
+    const updated = await prisma.universityJobApplication.update({
+      where: { id: jobId },
+      data,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'University job circular updated',
+      data: { universityJob: enrichUniversityJob(updated) },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteSharedUniversityJob(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const token = String(req.params.token);
+    const jobId = String(req.params.jobId);
+    await getEditableShareAndCheckUniversityJob(token, jobId);
+
+    await prisma.universityJobApplication.delete({ where: { id: jobId } });
+
+    res.status(200).json({
+      success: true,
+      message: 'University job circular deleted',
     });
   } catch (err) {
     next(err);

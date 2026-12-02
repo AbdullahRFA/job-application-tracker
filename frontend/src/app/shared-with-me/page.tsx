@@ -20,14 +20,23 @@ import { api, getApiErrorMessage } from '@/lib/api';
 import { ConnectedViewerItem, ShareCategory, ShareConnectionItem, ShareLinkItem, SharePermission } from '@/types';
 
 function CategoryBadge({ category }: { category?: ShareCategory }) {
-  const isGovt = category === 'GOVT';
+  if (category === 'GOVT') {
+    return (
+      <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-700 ring-1 ring-emerald-200">
+        Govt
+      </span>
+    );
+  }
+  if (category === 'UNIVERSITY') {
+    return (
+      <span className="shrink-0 rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-violet-700 ring-1 ring-violet-200">
+        Univ
+      </span>
+    );
+  }
   return (
-    <span
-      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
-        isGovt ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200'
-      }`}
-    >
-      {isGovt ? 'Govt' : 'Tech'}
+    <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-indigo-700 ring-1 ring-indigo-200">
+      Tech
     </span>
   );
 }
@@ -208,18 +217,19 @@ export default function SharedWithMePage() {
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Shared &amp; Connected</h1>
             <p className="text-sm text-slate-600">
-              View Technical &amp; Govt jobs shared with you, manage your share links, and see connected users.
+              View Technical, Govt &amp; University jobs shared with you, manage your share links, and see connected users.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Category Filter Buttons */}
-            <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs" role="group" aria-label="Filter by job category">
+            <div className="inline-flex flex-wrap rounded-xl border border-slate-200 bg-white p-1 shadow-xs" role="group" aria-label="Filter by job category">
               {(
                 [
                   { value: 'ALL', label: 'All' },
                   { value: 'TECH', label: 'Technical Jobs' },
                   { value: 'GOVT', label: 'Govt Jobs' },
+                  { value: 'UNIVERSITY', label: 'University Jobs' },
                 ] as const
               ).map((opt) => (
                 <button
@@ -230,7 +240,9 @@ export default function SharedWithMePage() {
                     categoryFilter === opt.value
                       ? opt.value === 'GOVT'
                         ? 'bg-emerald-600 text-white'
-                        : 'bg-slate-900 text-white'
+                        : opt.value === 'UNIVERSITY'
+                          ? 'bg-violet-600 text-white'
+                          : 'bg-slate-900 text-white'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -367,11 +379,15 @@ export default function SharedWithMePage() {
                                 (conn.shareLink.scope === 'ALL'
                                   ? conn.shareLink.category === 'GOVT'
                                     ? 'All Govt Circulars'
-                                    : 'All Applications'
+                                    : conn.shareLink.category === 'UNIVERSITY'
+                                      ? 'All University Circulars'
+                                      : 'All Applications'
                                   : `${
                                       (conn.shareLink.category === 'GOVT'
                                         ? conn.shareLink._count?.govtJobs
-                                        : conn.shareLink._count?.applications) ?? 0
+                                        : conn.shareLink.category === 'UNIVERSITY'
+                                          ? conn.shareLink._count?.universityJobs
+                                          : conn.shareLink._count?.applications) ?? 0
                                     } Selected`)}
                             </span>
                           </div>
@@ -446,10 +462,14 @@ export default function SharedWithMePage() {
                               (link.scope === 'ALL'
                                 ? link.category === 'GOVT'
                                   ? 'All Govt Circulars'
-                                  : 'All Applications'
+                                  : link.category === 'UNIVERSITY'
+                                    ? 'All University Circulars'
+                                    : 'All Applications'
                                 : link.category === 'GOVT'
                                   ? 'Selected Govt Circulars'
-                                  : 'Selected Applications')}
+                                  : link.category === 'UNIVERSITY'
+                                    ? 'Selected University Circulars'
+                                    : 'Selected Applications')}
                           </span>
                           <span
                             className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${

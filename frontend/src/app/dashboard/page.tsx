@@ -9,6 +9,7 @@ import {
   CalendarClock,
   CheckCircle2,
   ChevronDown,
+  GraduationCap,
   Landmark,
   Plus,
   XCircle,
@@ -26,6 +27,7 @@ import { AppShell } from '@/components/AppShell';
 import { CountdownBadge } from '@/components/CountdownBadge';
 import { ApplicationModal } from '@/components/ApplicationModal';
 import { GovtJobModal } from '@/components/GovtJobModal';
+import { UniversityJobModal } from '@/components/UniversityJobModal';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { getCached, invalidateCache, setCached } from '@/lib/cache';
 import { DashboardSummary } from '@/types';
@@ -46,6 +48,7 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [govtModalOpen, setGovtModalOpen] = useState(false);
+  const [univModalOpen, setUnivModalOpen] = useState(false);
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
@@ -160,6 +163,14 @@ export default function DashboardPage() {
                     <Landmark className="h-4 w-4 text-emerald-600" />
                     Govt Jobs (BD)
                   </Link>
+                  <Link
+                    href="/university-jobs"
+                    onClick={() => setViewMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700"
+                  >
+                    <GraduationCap className="h-4 w-4 text-violet-600" />
+                    University Jobs (BD)
+                  </Link>
                 </div>
               )}
             </div>
@@ -201,6 +212,17 @@ export default function DashboardPage() {
                   >
                     <Landmark className="h-4 w-4 text-emerald-600" />
                     Govt Job Circular
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddMenuOpen(false);
+                      setUnivModalOpen(true);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700"
+                  >
+                    <GraduationCap className="h-4 w-4 text-violet-600" />
+                    University Job Circular
                   </button>
                 </div>
               )}
@@ -371,6 +393,15 @@ export default function DashboardPage() {
         onClose={() => setGovtModalOpen(false)}
         onSaved={() => {
           invalidateCache('govt_jobs_list');
+          loadSummary();
+        }}
+      />
+
+      <UniversityJobModal
+        open={univModalOpen}
+        onClose={() => setUnivModalOpen(false)}
+        onSaved={() => {
+          invalidateCache('university_jobs_list');
           loadSummary();
         }}
       />

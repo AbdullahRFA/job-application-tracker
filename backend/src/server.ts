@@ -11,6 +11,7 @@ import adminRoutes from './routes/adminRoutes';
 import reminderRoutes from './routes/reminderRoutes';
 import shareRoutes from './routes/shareRoutes';
 import govtJobRoutes from './routes/govtJobRoutes';
+import universityJobRoutes from './routes/universityJobRoutes';
 import { errorHandler, notFoundHandler } from './middlewares/errorMiddleware';
 
 export const app = express();
@@ -51,6 +52,7 @@ app.use('/api/v1/admin', adminRoutes);
 app.use('/api/v1/reminders', reminderRoutes);
 app.use('/api/v1/shares', shareRoutes);
 app.use('/api/v1/govt-jobs', govtJobRoutes);
+app.use('/api/v1/university-jobs', universityJobRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
