@@ -11,11 +11,15 @@ import {
 import {
   ArrowRight,
   ArrowUpDown,
+  Banknote,
   Briefcase,
+  Calendar,
   Download,
   ExternalLink,
+  FileText,
   LayoutGrid,
   List,
+  Mail,
   Pencil,
   Plus,
   Search,
@@ -520,8 +524,8 @@ export default function ApplicationsPage() {
                       <CountdownBadge deadline={app.deadline} status={app.status} />
                     </div>
 
-                    {/* Next Action & Deadline timestamp */}
-                    <div className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs space-y-1">
+                    {/* Necessary Application Info Grid */}
+                    <div className="rounded-xl bg-slate-50 px-3.5 py-3 text-xs space-y-2">
                       <div className="flex items-start gap-1.5 text-slate-700">
                         <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-500 mt-0.5" />
                         <span className="line-clamp-2">
@@ -529,14 +533,49 @@ export default function ApplicationsPage() {
                           {app.action || 'No next action set'}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-500">
+
+                      <div className="grid grid-cols-2 gap-2 border-t border-slate-200/70 pt-2 text-[11px]">
+                        <div className="flex items-center gap-1 text-slate-600 min-w-0">
+                          <Banknote className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                          <span className="truncate font-medium text-slate-800">
+                            {app.salaryRange || 'Salary: N/A'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1 text-slate-600 min-w-0">
+                          <Calendar className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
+                          <span className="truncate">
+                            {app.approxJoiningDate
+                              ? `Join: ${new Date(app.approxJoiningDate).toLocaleDateString()}`
+                              : 'Join: N/A'}
+                          </span>
+                        </div>
+                      </div>
+
+                      {app.hrContact && (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="flex items-center gap-1.5 text-[11px] text-slate-600"
+                        >
+                          <Mail className="h-3.5 w-3.5 shrink-0 text-sky-500" />
+                          <a
+                            href={`mailto:${app.hrContact}`}
+                            className="truncate font-medium text-indigo-600 hover:underline"
+                          >
+                            {app.hrContact}
+                          </a>
+                        </div>
+                      )}
+
+                      {app.jobDescription && (
+                        <div className="flex items-start gap-1.5 border-t border-slate-200/70 pt-2 text-[11px] text-slate-500">
+                          <FileText className="h-3.5 w-3.5 shrink-0 text-slate-400 mt-0.5" />
+                          <p className="line-clamp-2">{app.jobDescription}</p>
+                        </div>
+                      )}
+
+                      <p className="text-[11px] text-slate-400">
                         Deadline: {new Date(app.deadline).toLocaleString()}
                       </p>
-                      {app.salaryRange && (
-                        <p className="text-[11px] font-medium text-emerald-700">
-                          Salary: {app.salaryRange}
-                        </p>
-                      )}
                     </div>
                   </div>
 
