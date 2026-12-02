@@ -116,7 +116,7 @@ export interface SystemSettings {
 
 export type ShareScope = 'ALL' | 'SELECTED';
 export type SharePermission = 'VIEW' | 'EDIT';
-export type ShareCategory = 'TECH' | 'GOVT' | 'UNIVERSITY';
+export type ShareCategory = 'TECH' | 'GOVT' | 'UNIVERSITY' | 'BANK';
 
 export interface PublicOwnerProfile {
   id: string;
@@ -141,7 +141,13 @@ export interface ShareLinkItem {
   isActive: boolean;
   visitCount?: number;
   createdAt: string;
-  _count?: { applications: number; govtJobs?: number; universityJobs?: number; connections: number };
+  _count?: {
+    applications: number;
+    govtJobs?: number;
+    universityJobs?: number;
+    bankJobs?: number;
+    connections: number;
+  };
 }
 
 export interface ShareConnectionItem {
@@ -159,7 +165,12 @@ export interface ShareConnectionItem {
     permission: SharePermission;
     visitCount?: number;
     createdAt: string;
-    _count?: { applications: number; govtJobs?: number; universityJobs?: number };
+    _count?: {
+      applications: number;
+      govtJobs?: number;
+      universityJobs?: number;
+      bankJobs?: number;
+    };
   };
 }
 
@@ -297,4 +308,72 @@ export interface UniversityJobApplication {
   isOverdue: boolean;
   msRemaining: number;
   compliance: UniversityComplianceFlags;
+}
+
+export type BankCategory =
+  | 'GOVT_BSC'
+  | 'PRIVATE_COMMERCIAL'
+  | 'ISLAMIC'
+  | 'FOREIGN'
+  | 'SPECIALIZED_GOVT';
+
+export type BankCareerTrack =
+  | 'MTO_PO'
+  | 'OFFICER_GENERAL'
+  | 'CASH_TRACK'
+  | 'IT_SPECIALIZED'
+  | 'SALES_AGENT_SME';
+
+export type BankJobStatus =
+  | 'NOT_APPLIED_YET'
+  | 'APPLIED_FEE_PENDING'
+  | 'APPLIED_COMPLETE'
+  | 'ADMIT_CARD_OPEN'
+  | 'WRITTEN_MCQ_SCHEDULED'
+  | 'VIVA_SCHEDULED'
+  | 'SELECTED'
+  | 'REJECTED';
+
+export interface BankComplianceFlags {
+  isBbCentralized: boolean;
+  thirdDivisionBan: boolean;
+  hasServiceBond: boolean;
+  cleanCibRequired: boolean;
+  reminders: string[];
+}
+
+export interface BankJobApplication {
+  id: string;
+  userId: string;
+  bankName: string;
+  bankCategory: BankCategory;
+  postName: string;
+  careerTrack: BankCareerTrack;
+  isPermanent: boolean;
+  salaryOrGrade: string | null;
+  postingScope: string | null;
+  minDegreeAndSubject: string | null;
+  minCgpaRules: string | null;
+  thirdDivisionBan: boolean;
+  resultCutoffDate: string | null;
+  ageLimit: string | null;
+  ageCutoffDate: string | null;
+  serviceBondDetails: string | null;
+  portalUrl: string | null;
+  bbJobId: string | null;
+  bbCvIdRequired: boolean;
+  feeAmount: string | null;
+  paymentMethod: string | null;
+  admitCardWindow: string | null;
+  cleanCibRequired: boolean;
+  extraRequirements: string | null;
+  circularUrl: string | null;
+  closingDate: string;
+  status: BankJobStatus;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  isOverdue: boolean;
+  msRemaining: number;
+  compliance: BankComplianceFlags;
 }

@@ -34,6 +34,13 @@ function CategoryBadge({ category }: { category?: ShareCategory }) {
       </span>
     );
   }
+  if (category === 'BANK') {
+    return (
+      <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-800 ring-1 ring-amber-200">
+        Bank
+      </span>
+    );
+  }
   return (
     <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-indigo-700 ring-1 ring-indigo-200">
       Tech
@@ -217,7 +224,7 @@ export default function SharedWithMePage() {
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Shared &amp; Connected</h1>
             <p className="text-sm text-slate-600">
-              View Technical, Govt &amp; University jobs shared with you, manage your share links, and see connected users.
+              View Technical, Govt, University &amp; Bank jobs shared with you, manage your share links, and see connected users.
             </p>
           </div>
 
@@ -230,6 +237,7 @@ export default function SharedWithMePage() {
                   { value: 'TECH', label: 'Technical Jobs' },
                   { value: 'GOVT', label: 'Govt Jobs' },
                   { value: 'UNIVERSITY', label: 'University Jobs' },
+                  { value: 'BANK', label: 'Bank Jobs' },
                 ] as const
               ).map((opt) => (
                 <button
@@ -242,7 +250,9 @@ export default function SharedWithMePage() {
                         ? 'bg-emerald-600 text-white'
                         : opt.value === 'UNIVERSITY'
                           ? 'bg-violet-600 text-white'
-                          : 'bg-slate-900 text-white'
+                          : opt.value === 'BANK'
+                            ? 'bg-amber-600 text-white'
+                            : 'bg-slate-900 text-white'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -381,13 +391,17 @@ export default function SharedWithMePage() {
                                     ? 'All Govt Circulars'
                                     : conn.shareLink.category === 'UNIVERSITY'
                                       ? 'All University Circulars'
-                                      : 'All Applications'
+                                      : conn.shareLink.category === 'BANK'
+                                        ? 'All Bank Circulars'
+                                        : 'All Applications'
                                   : `${
                                       (conn.shareLink.category === 'GOVT'
                                         ? conn.shareLink._count?.govtJobs
                                         : conn.shareLink.category === 'UNIVERSITY'
                                           ? conn.shareLink._count?.universityJobs
-                                          : conn.shareLink._count?.applications) ?? 0
+                                          : conn.shareLink.category === 'BANK'
+                                            ? conn.shareLink._count?.bankJobs
+                                            : conn.shareLink._count?.applications) ?? 0
                                     } Selected`)}
                             </span>
                           </div>
@@ -464,12 +478,16 @@ export default function SharedWithMePage() {
                                   ? 'All Govt Circulars'
                                   : link.category === 'UNIVERSITY'
                                     ? 'All University Circulars'
-                                    : 'All Applications'
+                                    : link.category === 'BANK'
+                                      ? 'All Bank Circulars'
+                                      : 'All Applications'
                                 : link.category === 'GOVT'
                                   ? 'Selected Govt Circulars'
                                   : link.category === 'UNIVERSITY'
                                     ? 'Selected University Circulars'
-                                    : 'Selected Applications')}
+                                    : link.category === 'BANK'
+                                      ? 'Selected Bank Circulars'
+                                      : 'Selected Applications')}
                           </span>
                           <span
                             className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${

@@ -53,6 +53,34 @@ enum ShareCategory {
   TECH
   GOVT
   UNIVERSITY
+  BANK
+}
+
+enum BankCategory {
+  GOVT_BSC
+  PRIVATE_COMMERCIAL
+  ISLAMIC
+  FOREIGN
+  SPECIALIZED_GOVT
+}
+
+enum BankCareerTrack {
+  MTO_PO
+  OFFICER_GENERAL
+  CASH_TRACK
+  IT_SPECIALIZED
+  SALES_AGENT_SME
+}
+
+enum BankJobStatus {
+  NOT_APPLIED_YET
+  APPLIED_FEE_PENDING
+  APPLIED_COMPLETE
+  ADMIT_CARD_OPEN
+  WRITTEN_MCQ_SCHEDULED
+  VIVA_SCHEDULED
+  SELECTED
+  REJECTED
 }
 
 enum UniversitySector {
@@ -160,6 +188,7 @@ model User {
   applications    Application[]
   govtJobs        GovtJobApplication[]
   universityJobs  UniversityJobApplication[]
+  bankJobs        BankJobApplication[]
   activityLogs    ActivityLog[]
   auditActions    AuditLog[]        @relation("AdminAuditActions")
   shareLinks      ShareLink[]
@@ -252,6 +281,7 @@ model ShareLink {
   applications   Application[]              @relation("SharedApplications")
   govtJobs       GovtJobApplication[]       @relation("SharedGovtJobs")
   universityJobs UniversityJobApplication[] @relation("SharedUniversityJobs")
+  bankJobs       BankJobApplication[]       @relation("SharedBankJobs")
   connections    ShareConnection[]
 
   @@index([ownerId])
@@ -356,4 +386,45 @@ model UniversityJobApplication {
   @@index([userId, status])
   @@index([userId, closingDate])
   @@map("university_job_applications")
+}
+
+// Bangladesh Bank Job Circular Tracker (State-Owned BSC, Private Commercial, Islamic, Foreign & Specialized)
+model BankJobApplication {
+  id                  String          @id @default(uuid())
+  userId              String          @map("user_id")
+  bankName            String          @map("bank_name")
+  bankCategory        BankCategory    @default(GOVT_BSC) @map("bank_category")
+  postName            String          @map("post_name")
+  careerTrack         BankCareerTrack @default(OFFICER_GENERAL) @map("career_track")
+  isPermanent         Boolean         @default(true) @map("is_permanent")
+  salaryOrGrade       String?         @map("salary_or_grade")
+  postingScope        String?         @map("posting_scope")
+  minDegreeAndSubject String?         @db.Text @map("min_degree_and_subject")
+  minCgpaRules        String?         @db.Text @map("min_cgpa_rules")
+  thirdDivisionBan    Boolean         @default(true) @map("third_division_ban")
+  resultCutoffDate    DateTime?       @map("result_cutoff_date")
+  ageLimit            String?         @map("age_limit")
+  ageCutoffDate       DateTime?       @map("age_cutoff_date")
+  serviceBondDetails  String?         @db.Text @map("service_bond_details")
+  portalUrl           String?         @map("portal_url")
+  bbJobId             String?         @map("bb_job_id")
+  bbCvIdRequired      Boolean         @default(false) @map("bb_cv_id_required")
+  feeAmount           String?         @map("fee_amount")
+  paymentMethod       String?         @map("payment_method")
+  admitCardWindow     String?         @map("admit_card_window")
+  cleanCibRequired    Boolean         @default(true) @map("clean_cib_required")
+  extraRequirements   String?         @db.Text @map("extra_requirements")
+  circularUrl         String?         @map("circular_url")
+  closingDate         DateTime        @map("closing_date")
+  status              BankJobStatus   @default(NOT_APPLIED_YET)
+  notes               String?         @db.Text
+  createdAt           DateTime        @default(now()) @map("created_at")
+  updatedAt           DateTime        @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shareLinks ShareLink[] @relation("SharedBankJobs")
+
+  @@index([userId, status])
+  @@index([userId, closingDate])
+  @@map("bank_job_applications")
 }

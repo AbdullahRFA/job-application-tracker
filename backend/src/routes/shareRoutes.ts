@@ -2,10 +2,12 @@ import { Router } from 'express';
 import {
   createShareLink,
   createSharedApplication,
+  createSharedBankJob,
   createSharedGovtJob,
   createSharedUniversityJob,
   deleteShareLink,
   deleteSharedApplication,
+  deleteSharedBankJob,
   deleteSharedGovtJob,
   deleteSharedUniversityJob,
   getPublicShare,
@@ -14,6 +16,7 @@ import {
   listSharedWithMe,
   updateShareLink,
   updateSharedApplication,
+  updateSharedBankJob,
   updateSharedGovtJob,
   updateSharedUniversityJob,
 } from '../controllers/shareController';
@@ -32,6 +35,9 @@ router.delete('/public/:token/govt-jobs/:jobId', optionalAuthenticate, deleteSha
 router.post('/public/:token/university-jobs', optionalAuthenticate, createSharedUniversityJob);
 router.patch('/public/:token/university-jobs/:jobId', optionalAuthenticate, updateSharedUniversityJob);
 router.delete('/public/:token/university-jobs/:jobId', optionalAuthenticate, deleteSharedUniversityJob);
+router.post('/public/:token/bank-jobs', optionalAuthenticate, createSharedBankJob);
+router.patch('/public/:token/bank-jobs/:jobId', optionalAuthenticate, updateSharedBankJob);
+router.delete('/public/:token/bank-jobs/:jobId', optionalAuthenticate, deleteSharedBankJob);
 
 // Authenticated owner & viewer routes
 router.use(authenticate, requireVerifiedEmail);

@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   Bell,
   Briefcase,
+  Building,
   CalendarClock,
   CheckCircle2,
   ChevronDown,
@@ -28,6 +29,7 @@ import { CountdownBadge } from '@/components/CountdownBadge';
 import { ApplicationModal } from '@/components/ApplicationModal';
 import { GovtJobModal } from '@/components/GovtJobModal';
 import { UniversityJobModal } from '@/components/UniversityJobModal';
+import { BankJobModal } from '@/components/BankJobModal';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { getCached, invalidateCache, setCached } from '@/lib/cache';
 import { DashboardSummary } from '@/types';
@@ -49,6 +51,7 @@ export default function DashboardPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [govtModalOpen, setGovtModalOpen] = useState(false);
   const [univModalOpen, setUnivModalOpen] = useState(false);
+  const [bankModalOpen, setBankModalOpen] = useState(false);
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
@@ -171,6 +174,14 @@ export default function DashboardPage() {
                     <GraduationCap className="h-4 w-4 text-violet-600" />
                     University Jobs (BD)
                   </Link>
+                  <Link
+                    href="/bank-jobs"
+                    onClick={() => setViewMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-amber-50 hover:text-amber-700"
+                  >
+                    <Building className="h-4 w-4 text-amber-600" />
+                    Bank Jobs (BD)
+                  </Link>
                 </div>
               )}
             </div>
@@ -223,6 +234,17 @@ export default function DashboardPage() {
                   >
                     <GraduationCap className="h-4 w-4 text-violet-600" />
                     University Job Circular
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddMenuOpen(false);
+                      setBankModalOpen(true);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-amber-50 hover:text-amber-700"
+                  >
+                    <Building className="h-4 w-4 text-amber-600" />
+                    Bank Job Circular
                   </button>
                 </div>
               )}
@@ -402,6 +424,15 @@ export default function DashboardPage() {
         onClose={() => setUnivModalOpen(false)}
         onSaved={() => {
           invalidateCache('university_jobs_list');
+          loadSummary();
+        }}
+      />
+
+      <BankJobModal
+        open={bankModalOpen}
+        onClose={() => setBankModalOpen(false)}
+        onSaved={() => {
+          invalidateCache('bank_jobs_list');
           loadSummary();
         }}
       />

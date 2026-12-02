@@ -83,7 +83,9 @@ export function AppShell({ children, allowedRoles }: AppShellProps) {
       (pathname === '/govt-jobs' ||
         pathname.startsWith('/govt-jobs/') ||
         pathname === '/university-jobs' ||
-        pathname.startsWith('/university-jobs/')));
+        pathname.startsWith('/university-jobs/') ||
+        pathname === '/bank-jobs' ||
+        pathname.startsWith('/bank-jobs/')));
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">

@@ -35,9 +35,13 @@ import { GovtJobModal } from '@/components/GovtJobModal';
 import { GovtJobDetailModal } from '@/components/GovtJobDetailModal';
 import { UniversityJobModal } from '@/components/UniversityJobModal';
 import { UniversityJobDetailModal } from '@/components/UniversityJobDetailModal';
+import { BankJobModal } from '@/components/BankJobModal';
+import { BankJobDetailModal } from '@/components/BankJobDetailModal';
 import {
   Application,
   ApplicationStatus,
+  BankJobApplication,
+  BankJobStatus,
   CompanyTier,
   GovtJobApplication,
   GovtJobStatus,
@@ -63,6 +67,7 @@ interface SharedPayload {
   applications: Application[];
   govtJobs?: GovtJobApplication[];
   universityJobs?: UniversityJobApplication[];
+  bankJobs?: BankJobApplication[];
 }
 
 const TIER_LABELS: Record<CompanyTier, { label: string; badge: string; accent: string }> = {
@@ -114,6 +119,17 @@ const UNIV_STATUS_OPTIONS: { value: UniversityJobStatus; label: string; pill: st
   { value: 'REJECTED', label: 'Rejected', pill: 'border-rose-200 bg-rose-50 text-rose-700' },
 ];
 
+const BANK_STATUS_OPTIONS: { value: BankJobStatus; label: string; pill: string }[] = [
+  { value: 'NOT_APPLIED_YET', label: 'Not applied yet', pill: 'border-slate-300 bg-slate-100 text-slate-700' },
+  { value: 'APPLIED_FEE_PENDING', label: 'Applied (Fee Pending)', pill: 'border-amber-200 bg-amber-50 text-amber-800' },
+  { value: 'APPLIED_COMPLETE', label: 'Applied (Complete)', pill: 'border-blue-200 bg-blue-50 text-blue-700' },
+  { value: 'ADMIT_CARD_OPEN', label: 'Admit Card Window Open', pill: 'border-indigo-200 bg-indigo-50 text-indigo-700' },
+  { value: 'WRITTEN_MCQ_SCHEDULED', label: 'MCQ / Written Scheduled', pill: 'border-purple-200 bg-purple-50 text-purple-700' },
+  { value: 'VIVA_SCHEDULED', label: 'Viva Scheduled', pill: 'border-cyan-200 bg-cyan-50 text-cyan-800' },
+  { value: 'SELECTED', label: 'Selected', pill: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
+  { value: 'REJECTED', label: 'Rejected', pill: 'border-rose-200 bg-rose-50 text-rose-700' },
+];
+
 function SharedApplicationsContent() {
   const params = useParams<{ token: string }>();
   const token = params?.token || '';
@@ -136,6 +152,10 @@ function SharedApplicationsContent() {
   const [univModalOpen, setUnivModalOpen] = useState(false);
   const [editingUnivJob, setEditingUnivJob] = useState<UniversityJobApplication | null>(null);
 
+  const [selectedBankJob, setSelectedBankJob] = useState<BankJobApplication | null>(null);
+  const [bankModalOpen, setBankModalOpen] = useState(false);
+  const [editingBankJob, setEditingBankJob] = useState<BankJobApplication | null>(null);
+
   const loadShared = useCallback(async () => {
     if (!token) return;
     try {
@@ -156,8 +176,47 @@ function SharedApplicationsContent() {
   const canEdit = data?.share.permission === 'EDIT';
   const isGovt = data?.share.category === 'GOVT';
   const isUniv = data?.share.category === 'UNIVERSITY';
+  const isBank = data?.share.category === 'BANK';
   const govtJobs = data?.govtJobs ?? [];
   const universityJobs = data?.universityJobs ?? [];
+  const bankJobs = data?.bankJobs ?? [];
+
+  const handleBankStatusChange = async (jobId: string, status: BankJobStatus) => {
+    if (!canEdit) return;
+    try {
+      await api.patch(`/shares/public/${token}/bank-jobs/${jobId}`, { status });
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              bankJobs: (prev.bankJobs ?? []).map((j) => (j.id === jobId ? { ...j, status } : j)),
+            }
+          : prev
+      );
+      setNotice('Status updated.');
+    } catch (err) {
+      setError(getApiErrorMessage(err));
+    }
+  };
+
+  const handleDeleteBankJob = async (job: BankJobApplication) => {
+    if (!canEdit) return;
+    if (!window.confirm(`Delete circular for ${job.postName} (${job.bankName})?`)) return;
+    try {
+      await api.delete(`/shares/public/${token}/bank-jobs/${job.id}`);
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              bankJobs: (prev.bankJobs ?? []).filter((j) => j.id !== job.id),
+            }
+          : prev
+      );
+      setNotice('Circular deleted.');
+    } catch (err) {
+      setError(getApiErrorMessage(err));
+    }
+  };
 
   const handleUnivStatusChange = async (jobId: string, status: UniversityJobStatus) => {
     if (!canEdit) return;
@@ -425,14 +484,18 @@ function SharedApplicationsContent() {
                         ? `${data.owner.name}'s Shared Govt Job Circulars`
                         : isUniv
                           ? `${data.owner.name}'s Shared University Job Circulars`
-                          : `${data.owner.name}'s Shared Job Applications`)}
+                          : isBank
+                            ? `${data.owner.name}'s Shared Bank Job Circulars`
+                            : `${data.owner.name}'s Shared Job Applications`)}
                   </h2>
                   <p className="text-xs text-slate-500">
                     {isGovt
                       ? `Showing ${govtJobs.length} govt job circular(s)`
                       : isUniv
                         ? `Showing ${universityJobs.length} university job circular(s)`
-                        : `Showing ${data.applications.length} application(s)`}
+                        : isBank
+                          ? `Showing ${bankJobs.length} bank job circular(s)`
+                          : `Showing ${data.applications.length} application(s)`}
                   </p>
                 </div>
 
@@ -446,6 +509,9 @@ function SharedApplicationsContent() {
                       } else if (isUniv) {
                         setEditingUnivJob(null);
                         setUnivModalOpen(true);
+                      } else if (isBank) {
+                        setEditingBankJob(null);
+                        setBankModalOpen(true);
                       } else {
                         setEditingApp(null);
                         setModalOpen(true);
@@ -454,7 +520,7 @@ function SharedApplicationsContent() {
                     className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
                   >
                     <Plus className="h-4 w-4" />
-                    {isGovt || isUniv ? 'Add Circular' : 'Add Application'}
+                    {isGovt || isUniv || isBank ? 'Add Circular' : 'Add Application'}
                   </button>
                 )}
               </div>
@@ -470,7 +536,141 @@ function SharedApplicationsContent() {
                 </div>
               )}
 
-              {isUniv ? (
+              {isBank ? (
+                bankJobs.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-sm text-slate-500">
+                    No bank job circulars in this shared list yet.
+                  </div>
+                ) : (
+                  <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {bankJobs.map((job) => {
+                      const statusInfo =
+                        BANK_STATUS_OPTIONS.find((s) => s.value === job.status) ?? BANK_STATUS_OPTIONS[0];
+                      const isTerminal = job.status === 'SELECTED' || job.status === 'REJECTED';
+
+                      return (
+                        <article
+                          key={job.id}
+                          onClick={() => setSelectedBankJob(job)}
+                          className="group relative min-w-0 flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-lg"
+                        >
+                          <div className="h-1.5 w-full bg-gradient-to-r from-amber-500 to-orange-500" />
+
+                          <div className="flex flex-1 flex-col p-5 space-y-3.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-start gap-2.5 min-w-0">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700 ring-1 ring-amber-200">
+                                  <Landmark className="h-5 w-5" />
+                                </div>
+                                <div className="min-w-0">
+                                  <h3 className="truncate text-base font-bold text-slate-900 group-hover:text-amber-700">
+                                    {job.postName}
+                                  </h3>
+                                  <p className="truncate text-xs font-medium text-slate-600">
+                                    {job.bankName}
+                                  </p>
+                                </div>
+                              </div>
+                              <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                                {job.bankCategory.replaceAll('_', ' ')}
+                              </span>
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              {canEdit ? (
+                                <div onClick={(e) => e.stopPropagation()}>
+                                  <select
+                                    aria-label={`Status for ${job.postName}`}
+                                    value={job.status}
+                                    onChange={(e) =>
+                                      handleBankStatusChange(job.id, e.target.value as BankJobStatus)
+                                    }
+                                    className={`rounded-full border px-2.5 py-1 text-xs font-semibold focus:outline-none ${statusInfo.pill}`}
+                                  >
+                                    {BANK_STATUS_OPTIONS.map((opt) => (
+                                      <option key={opt.value} value={opt.value}>
+                                        {opt.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              ) : (
+                                <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${statusInfo.pill}`}>
+                                  {statusInfo.label}
+                                </span>
+                              )}
+                              <CountdownBadge
+                                deadline={job.closingDate}
+                                status={isTerminal ? 'OFFER_RECEIVED' : 'APPLIED'}
+                              />
+                            </div>
+
+                            <div className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs space-y-1.5 text-slate-700">
+                              <div className="flex items-center gap-1.5">
+                                <Banknote className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                                <span className="truncate">
+                                  {job.salaryOrGrade || 'Salary N/A'} • Fee: {job.feeAmount || 'Free'}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                                <span className="truncate">
+                                  {job.postingScope || 'Anywhere in Bangladesh'}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-slate-500">
+                                Closing: {new Date(job.closingDate).toLocaleString()}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-5 py-2.5"
+                          >
+                            {job.portalUrl ? (
+                              <a
+                                href={job.portalUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                              >
+                                Apply Portal <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
+                            ) : (
+                              <span className="text-xs text-slate-400">Click card for details</span>
+                            )}
+
+                            {canEdit && (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  aria-label={`Edit ${job.postName}`}
+                                  onClick={() => {
+                                    setEditingBankJob(job);
+                                    setBankModalOpen(true);
+                                  }}
+                                  className="rounded-lg p-1.5 text-slate-500 hover:bg-white hover:text-indigo-600"
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={`Delete ${job.postName}`}
+                                  onClick={() => handleDeleteBankJob(job)}
+                                  className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )
+              ) : isUniv ? (
                 universityJobs.length === 0 ? (
                   <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-sm text-slate-500">
                     No university job circulars in this shared list yet.
@@ -1021,6 +1221,31 @@ function SharedApplicationsContent() {
           initial={editingUnivJob}
           shareToken={token}
           onClose={() => setUnivModalOpen(false)}
+          onSaved={loadShared}
+        />
+      )}
+
+      <BankJobDetailModal
+        job={selectedBankJob}
+        canEdit={Boolean(canEdit)}
+        onClose={() => setSelectedBankJob(null)}
+        onEdit={(job) => {
+          if (!canEdit) return;
+          setEditingBankJob(job);
+          setBankModalOpen(true);
+        }}
+        onDelete={(job) => {
+          if (!canEdit) return;
+          handleDeleteBankJob(job);
+        }}
+      />
+
+      {canEdit && isBank && (
+        <BankJobModal
+          open={bankModalOpen}
+          initial={editingBankJob}
+          shareToken={token}
+          onClose={() => setBankModalOpen(false)}
           onSaved={loadShared}
         />
       )}
