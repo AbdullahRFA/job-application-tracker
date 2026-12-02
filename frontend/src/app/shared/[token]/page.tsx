@@ -203,32 +203,22 @@ function SharedApplicationsContent() {
             <>
               {/* Owner Profile Banner */}
               <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-                <div className="h-20 sm:h-24 bg-gradient-to-r from-indigo-600 via-violet-600 to-sky-500" />
+                <div className="h-24 sm:h-28 bg-gradient-to-r from-indigo-600 via-violet-600 to-sky-500" />
                 <div className="px-4 pb-5 sm:px-6">
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between -mt-10 sm:-mt-11">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4 min-w-0 flex-1">
-                      {data.owner.avatarUrl ? (
-                        <img
-                          src={data.owner.avatarUrl}
-                          alt={data.owner.name}
-                          className="h-20 w-20 shrink-0 rounded-full border-4 border-white object-cover shadow-md bg-white"
-                        />
-                      ) : (
-                        <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-4 border-white bg-indigo-100 text-2xl font-bold text-indigo-700 shadow-md">
-                          {data.owner.name.charAt(0).toUpperCase()}
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1 sm:pb-1">
-                        <h1 className="truncate text-xl font-bold text-slate-900">{data.owner.name}</h1>
-                        {data.owner.headline && (
-                          <p className="line-clamp-2 break-words text-sm text-slate-600">
-                            {data.owner.headline}
-                          </p>
-                        )}
+                  <div className="flex flex-wrap items-end justify-between gap-3 -mt-10 sm:-mt-12">
+                    {data.owner.avatarUrl ? (
+                      <img
+                        src={data.owner.avatarUrl}
+                        alt={data.owner.name}
+                        className="h-20 w-20 sm:h-24 sm:w-24 shrink-0 rounded-full border-4 border-white object-cover shadow-md bg-white"
+                      />
+                    ) : (
+                      <div className="flex h-20 w-20 sm:h-24 sm:w-24 shrink-0 items-center justify-center rounded-full border-4 border-white bg-indigo-100 text-2xl font-bold text-indigo-700 shadow-md">
+                        {data.owner.name.charAt(0).toUpperCase()}
                       </div>
-                    </div>
+                    )}
 
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 pt-2">
                       {user && user.id !== data.owner.id && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
                           <UserCheck className="h-3.5 w-3.5" />
@@ -246,6 +236,17 @@ function SharedApplicationsContent() {
                         {canEdit ? 'Editor Access (Can Edit & Delete)' : 'Viewer Only (Read-Only)'}
                       </span>
                     </div>
+                  </div>
+
+                  <div className="mt-3 min-w-0">
+                    <h1 className="text-xl sm:text-2xl font-bold text-slate-900 break-words">
+                      {data.owner.name}
+                    </h1>
+                    {data.owner.headline && (
+                      <p className="mt-1 text-sm text-slate-600 break-words">
+                        {data.owner.headline}
+                      </p>
+                    )}
                   </div>
 
                   <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-slate-600">
