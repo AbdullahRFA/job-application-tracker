@@ -187,6 +187,7 @@ model ShareLink {
   scope        ShareScope        @default(ALL)
   permission   SharePermission   @default(VIEW)
   isActive     Boolean           @default(true) @map("is_active")
+  visitCount   Int               @default(0) @map("visit_count")
   createdAt    DateTime          @default(now()) @map("created_at")
   updatedAt    DateTime          @updatedAt @map("updated_at")
 
@@ -203,6 +204,7 @@ model ShareConnection {
   shareLinkId    String    @map("share_link_id")
   ownerId        String    @map("owner_id")
   viewerId       String    @map("viewer_id")
+  visitCount     Int       @default(1) @map("visit_count")
   createdAt      DateTime  @default(now()) @map("created_at")
   lastAccessedAt DateTime  @default(now()) @map("last_accessed_at")
 

@@ -180,6 +180,40 @@ export async function listSharedWithMe(req: Request, res: Response, next: NextFu
   }
 }
 
+export async function listConnectedViewers(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const ownerId = req.user!.id;
+    const connections = await prisma.shareConnection.findMany({
+      where: {
+        ownerId,
+        shareLink: { isActive: true },
+      },
+      orderBy: { lastAccessedAt: 'desc' },
+      include: {
+        viewer: { select: PUBLIC_OWNER_SELECT },
+        shareLink: {
+          select: {
+            id: true,
+            token: true,
+            title: true,
+            scope: true,
+            permission: true,
+            visitCount: true,
+            createdAt: true,
+          },
+        },
+      },
+    });
+
+    res.status(200).json({
+      success: true,
+      data: { items: connections },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function getPublicShare(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const token = String(req.params.token);
@@ -195,8 +229,20 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
       throw new AppError('This share link is invalid or has been revoked', 404);
     }
 
-    // Auto-connect logged-in viewer to owner
-    if (req.user && req.user.id !== shareLink.ownerId) {
+    const isOwner = Boolean(req.user && req.user.id === shareLink.ownerId);
+    let currentVisitCount = shareLink.visitCount;
+
+    if (!isOwner) {
+      const updatedLink = await prisma.shareLink.update({
+        where: { id: shareLink.id },
+        data: { visitCount: { increment: 1 } },
+        select: { visitCount: true },
+      });
+      currentVisitCount = updatedLink.visitCount;
+    }
+
+    // Auto-connect logged-in viewer to owner and track their visit count
+    if (req.user && !isOwner) {
       await prisma.shareConnection.upsert({
         where: {
           shareLinkId_viewerId: {
@@ -204,11 +250,15 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
             viewerId: req.user.id,
           },
         },
-        update: { lastAccessedAt: new Date() },
+        update: {
+          lastAccessedAt: new Date(),
+          visitCount: { increment: 1 },
+        },
         create: {
           shareLinkId: shareLink.id,
           ownerId: shareLink.ownerId,
           viewerId: req.user.id,
+          visitCount: 1,
         },
       });
     }
@@ -239,6 +289,7 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
           title: shareLink.title,
           scope: shareLink.scope,
           permission: shareLink.permission,
+          visitCount: currentVisitCount,
           createdAt: shareLink.createdAt,
         },
         owner: shareLink.owner,

@@ -137,6 +137,7 @@ export interface ShareLinkItem {
   scope: ShareScope;
   permission: SharePermission;
   isActive: boolean;
+  visitCount?: number;
   createdAt: string;
   _count?: { applications: number; connections: number };
 }
@@ -145,6 +146,7 @@ export interface ShareConnectionItem {
   id: string;
   createdAt: string;
   lastAccessedAt: string;
+  visitCount?: number;
   owner: PublicOwnerProfile;
   shareLink: {
     id: string;
@@ -152,7 +154,25 @@ export interface ShareConnectionItem {
     title: string | null;
     scope: ShareScope;
     permission: SharePermission;
+    visitCount?: number;
     createdAt: string;
     _count?: { applications: number };
+  };
+}
+
+export interface ConnectedViewerItem {
+  id: string;
+  createdAt: string;
+  lastAccessedAt: string;
+  visitCount: number;
+  viewer: PublicOwnerProfile;
+  shareLink: {
+    id: string;
+    token: string;
+    title: string | null;
+    scope: ShareScope;
+    permission: SharePermission;
+    visitCount: number;
+    createdAt: string;
   };
 }

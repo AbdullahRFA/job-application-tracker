@@ -319,6 +319,10 @@ export function ShareApplicationsModal({
                         <Users className="h-3 w-3" />
                         {link._count?.connections ?? 0} connected
                       </span>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600">
+                        <Eye className="h-3 w-3 text-indigo-500" />
+                        {link.visitCount ?? 0} visits
+                      </span>
                     </div>
                     <p className="mt-1 truncate font-mono text-[11px] text-slate-500">
                       {getShareUrl(link.token)}
