@@ -2,10 +2,22 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Eye, MapPin, Pencil, Users } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  Copy,
+  Eye,
+  Link2,
+  MapPin,
+  PauseCircle,
+  Pencil,
+  PlayCircle,
+  Trash2,
+  Users,
+} from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { api, getApiErrorMessage } from '@/lib/api';
-import { ConnectedViewerItem, ShareConnectionItem, ShareLinkItem } from '@/types';
+import { ConnectedViewerItem, ShareConnectionItem, ShareLinkItem, SharePermission } from '@/types';
 
 export default function SharedWithMePage() {
   const [tab, setTab] = useState<'with-me' | 'connected'>('with-me');
@@ -14,6 +26,8 @@ export default function SharedWithMePage() {
   const [myLinks, setMyLinks] = useState<ShareLinkItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -30,6 +44,70 @@ export default function SharedWithMePage() {
       .finally(() => setLoading(false));
   }, []);
 
+  const getShareUrl = (token: string) => {
+    if (typeof window === 'undefined') return `/shared/${token}`;
+    return `${window.location.origin}/shared/${token}`;
+  };
+
+  const handleCopyLink = async (id: string, token: string) => {
+    try {
+      await navigator.clipboard.writeText(getShareUrl(token));
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch {
+      // Ignore clipboard errors
+    }
+  };
+
+  const handleTogglePermission = async (link: ShareLinkItem) => {
+    const nextPerm: SharePermission = link.permission === 'VIEW' ? 'EDIT' : 'VIEW';
+    setError(null);
+    try {
+      const res = await api.patch(`/shares/${link.id}`, { permission: nextPerm });
+      const updated = res.data.data.shareLink as ShareLinkItem;
+      setMyLinks((prev) => prev.map((l) => (l.id === link.id ? updated : l)));
+      setConnectedViewers((prev) =>
+        prev.map((cv) =>
+          cv.shareLink.id === link.id
+            ? { ...cv, shareLink: { ...cv.shareLink, permission: nextPerm } }
+            : cv
+        )
+      );
+      setNotice(`Access updated to ${nextPerm === 'EDIT' ? 'Can Edit' : 'Viewer Only'}.`);
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Failed to update access control'));
+    }
+  };
+
+  const handleToggleActive = async (link: ShareLinkItem) => {
+    const nextActive = !link.isActive;
+    setError(null);
+    try {
+      const res = await api.patch(`/shares/${link.id}`, { isActive: nextActive });
+      const updated = res.data.data.shareLink as ShareLinkItem;
+      setMyLinks((prev) => prev.map((l) => (l.id === link.id ? updated : l)));
+      setNotice(nextActive ? 'Share link reactivated.' : 'Share link cancelled / paused.');
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Failed to update share link status'));
+    }
+  };
+
+  const handleDeleteLink = async (link: ShareLinkItem) => {
+    if (!window.confirm('Delete this share link permanently? Connected users will lose access.')) {
+      return;
+    }
+    setError(null);
+    try {
+      await api.delete(`/shares/${link.id}`);
+      setMyLinks((prev) => prev.filter((l) => l.id !== link.id));
+      setConnectedViewers((prev) => prev.filter((cv) => cv.shareLink.id !== link.id));
+      setNotice('Share link deleted.');
+    } catch (err) {
+      setError(getApiErrorMessage(err, 'Failed to delete share link'));
+    }
+  };
+
+  const activeLinksCount = myLinks.filter((l) => l.isActive).length;
   const totalLinkVisits = myLinks.reduce((sum, l) => sum + (l.visitCount ?? 0), 0);
 
   return (
@@ -39,7 +117,7 @@ export default function SharedWithMePage() {
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Shared &amp; Connected</h1>
             <p className="text-sm text-slate-600">
-              View applications shared with you and see everyone who connected through your share links.
+              View applications shared with you, manage your share links, and see connected users.
             </p>
           </div>
 
@@ -72,6 +150,11 @@ export default function SharedWithMePage() {
         {error && (
           <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
             {error}
+          </div>
+        )}
+        {notice && (
+          <div role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+            {notice}
           </div>
         )}
 
@@ -166,12 +249,12 @@ export default function SharedWithMePage() {
             </div>
           )
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-6">
             {/* Share Link Visits Summary */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
                 <p className="text-xs font-medium text-slate-500">Active Share Links</p>
-                <p className="mt-1 text-2xl font-bold text-slate-900">{myLinks.length}</p>
+                <p className="mt-1 text-2xl font-bold text-slate-900">{activeLinksCount}</p>
               </div>
               <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
                 <p className="text-xs font-medium text-slate-500">Connected Users</p>
@@ -183,13 +266,134 @@ export default function SharedWithMePage() {
               </div>
             </div>
 
+            {/* Manage My Share Links (Cancel / Reactivate / Modify Access / Delete) */}
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+                  <Link2 className="h-4 w-4 text-indigo-600" />
+                  Manage Your Share Links
+                </h2>
+                <Link
+                  href="/applications"
+                  className="text-xs font-semibold text-indigo-600 hover:underline"
+                >
+                  + Create New Share Link
+                </Link>
+              </div>
+
+              {myLinks.length === 0 ? (
+                <p className="text-sm text-slate-500">
+                  You haven&apos;t created any share links yet. Go to Applications and click Share.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {myLinks.map((link) => (
+                    <div
+                      key={link.id}
+                      className={`flex flex-col gap-3 rounded-xl border p-3.5 sm:flex-row sm:items-center sm:justify-between ${
+                        link.isActive
+                          ? 'border-slate-200 bg-slate-50/60'
+                          : 'border-amber-200 bg-amber-50/40 opacity-85'
+                      }`}
+                    >
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-semibold text-slate-900">
+                            {link.title ||
+                              (link.scope === 'ALL' ? 'All Applications' : 'Selected Applications')}
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                              link.isActive
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {link.isActive ? 'Active' : 'Cancelled / Paused'}
+                          </span>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                              link.permission === 'EDIT'
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-indigo-50 text-indigo-700'
+                            }`}
+                          >
+                            {link.permission === 'EDIT' ? 'Can Edit' : 'Viewer Only'}
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+                            <Eye className="h-3 w-3 text-indigo-500" />
+                            {link.visitCount ?? 0} visits
+                          </span>
+                        </div>
+                        <p className="truncate font-mono text-[11px] text-slate-500">
+                          {getShareUrl(link.token)}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleTogglePermission(link)}
+                          className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                          {link.permission === 'EDIT' ? 'Set View-Only' : 'Allow Edit'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleActive(link)}
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${
+                            link.isActive
+                              ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                              : 'border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                          }`}
+                        >
+                          {link.isActive ? (
+                            <>
+                              <PauseCircle className="h-3.5 w-3.5" /> Cancel Link
+                            </>
+                          ) : (
+                            <>
+                              <PlayCircle className="h-3.5 w-3.5" /> Reactivate
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyLink(link.id, link.token)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
+                        >
+                          {copiedId === link.id ? (
+                            <>
+                              <Check className="h-3.5 w-3.5" /> Copied
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" /> Copy
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Delete share link"
+                          onClick={() => handleDeleteLink(link)}
+                          className="rounded-lg border border-red-200 bg-white p-1.5 text-red-600 hover:bg-red-50"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Connected Viewers Cards */}
             {connectedViewers.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
                 <Users className="mx-auto h-10 w-10 text-slate-400" />
                 <h2 className="mt-3 text-base font-semibold text-slate-900">No connected users yet</h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  Share your applications link from the Applications page. Any signed-in user who opens
-                  your link will appear here with their visit count.
+                  Any signed-in user who opens your share link will appear here with their visit count.
                 </p>
               </div>
             ) : (
