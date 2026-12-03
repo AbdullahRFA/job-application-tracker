@@ -273,9 +273,7 @@ export default function SharedWithMePage() {
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Shared &amp; Connected</h1>
             <p className="text-sm text-slate-600">
-              View Technical, Govt, University, Bank, NGO/INGO, Corporate/MNC, Defense, Healthcare/Pharma &amp; RMG/Textile jobs shared with you, manage your share links, and see connected users.
-              View Technical, Govt, University, Bank, NGO/INGO, Corporate/MNC, Defense &amp; Autonomous/Utility jobs shared with you, manage your share links, and see connected users.
-              View Technical, Govt, University, Bank, NGO/INGO, Corporate/MNC, Defense &amp; Media/Aviation/Hotel jobs shared with you, manage your share links, and see connected users.
+              View Technical, Govt, University, Bank, NGO/INGO, Corporate/MNC, Defense, Healthcare/Pharma, RMG/Textile, Autonomous/Utility &amp; Media/Aviation/Hotel jobs shared with you, manage your share links, and see connected users.
             </p>
           </div>
 
@@ -555,7 +553,23 @@ export default function SharedWithMePage() {
                 <p className="text-sm text-slate-500">
                   {categoryFilter === 'ALL'
                     ? "You haven't created any share links yet. Go to Applications or Govt Jobs and click Share."
-                    : `No ${categoryFilter === 'GOVT' ? 'Govt Job' : 'Technical Job'} share links found.`}
+                    : `No ${
+                        (
+                          {
+                            TECH: 'Technical Job',
+                            GOVT: 'Govt Job',
+                            UNIVERSITY: 'University Job',
+                            BANK: 'Bank Job',
+                            NGO: 'NGO / INGO',
+                            CORPORATE: 'Corporate / MNC',
+                            DEFENSE: 'Defense & Forces',
+                            HEALTHCARE: 'Healthcare & Pharma',
+                            RMG: 'RMG & Textile',
+                            AUTONOMOUS: 'Autonomous & Utility',
+                            MEDIA_AVIATION: 'Media, Aviation & Hotel',
+                          } as Record<ShareCategory, string>
+                        )[categoryFilter]
+                      } share links found.`}
                 </p>
               ) : (
                 <div className="space-y-3">
