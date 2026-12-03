@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RoleName, UserStatus } from '@prisma/client';
+import { RoleName, ShareCategory, UserStatus } from '@prisma/client';
 import {
+  adminRecordsQuerySchema,
+  adminToggleShareSchema,
   assignUserRoleSchema,
   updateSystemSettingsSchema,
   updateUserStatusSchema,
+  updateUserTrackersSchema,
 } from '../src/validators/adminValidator';
 import { requireRole } from '../src/middlewares/authMiddleware';
 import { AppError } from '../src/utils/appError';
@@ -37,4 +40,11 @@ test('FR-AUTH-05: User cannot access Admin routes (403 Forbidden)', () => {
 
   assert.ok(errCaptured instanceof AppError);
   assert.equal((errCaptured as AppError).statusCode, 403);
+});
+
+test('adminValidator validates tracker preferences, share toggle, and record queries', () => {
+  assert.equal(updateUserTrackersSchema.safeParse({ enabledTrackers: [ShareCategory.RESEARCH, ShareCategory.GOVT] }).success, true);
+  assert.equal(updateUserTrackersSchema.safeParse({ enabledTrackers: [] }).success, false);
+  assert.equal(adminToggleShareSchema.safeParse({ isActive: false }).success, true);
+  assert.equal(adminRecordsQuerySchema.safeParse({ category: ShareCategory.RESEARCH, page: 1 }).success, true);
 });

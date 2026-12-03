@@ -1,17 +1,21 @@
 import { NextFunction, Request, Response } from 'express';
-import { Prisma, RoleName, UserStatus } from '@prisma/client';
+import { Prisma, RoleName, ShareCategory, UserStatus } from '@prisma/client';
 import { prisma } from '../config/db';
 import { AppError } from '../utils/appError';
 import { logAudit } from '../services/activityService';
 import { getSystemSettings, updateSystemSettings } from '../services/settingsService';
 import { toCsv } from '../utils/csv';
 import {
+  adminRecordsQuerySchema,
+  adminSharesQuerySchema,
+  adminToggleShareSchema,
   assignUserRoleSchema,
   listUsersQuerySchema,
   paginationQuerySchema,
   updateRolePermissionsSchema,
   updateSystemSettingsSchema,
   updateUserStatusSchema,
+  updateUserTrackersSchema,
 } from '../validators/adminValidator';
 
 export async function getAdminOverview(_req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -24,20 +28,84 @@ export async function getAdminOverview(_req: Request, res: Response, next: NextF
       totalUsers,
       activeUsers,
       suspendedUsers,
+      verifiedUsers,
       newRegistrations,
-      totalApplications,
+      techCount,
+      govtCount,
+      universityCount,
+      bankCount,
+      ngoCount,
+      corporateCount,
+      defenseCount,
+      healthcareCount,
+      rmgCount,
+      autonomousCount,
+      mediaAviationCount,
+      researchCount,
+      totalShareLinks,
+      activeShareLinks,
+      totalShareConnections,
       recentActivities,
+      userPreferencesRows,
     ] = await Promise.all([
       prisma.user.count({ where: { deletedAt: null } }),
       prisma.user.count({ where: { deletedAt: null, status: UserStatus.ACTIVE } }),
       prisma.user.count({ where: { deletedAt: null, status: UserStatus.SUSPENDED } }),
+      prisma.user.count({ where: { deletedAt: null, isEmailVerified: true } }),
       prisma.user.count({ where: { deletedAt: null, createdAt: { gte: sevenDaysAgo } } }),
       prisma.application.count(),
+      prisma.govtJobApplication.count(),
+      prisma.universityJobApplication.count(),
+      prisma.bankJobApplication.count(),
+      prisma.ngoJobApplication.count(),
+      prisma.corporateJobApplication.count(),
+      prisma.defenseJobApplication.count(),
+      prisma.healthcareJobApplication.count(),
+      prisma.rmgJobApplication.count(),
+      prisma.autonomousJobApplication.count(),
+      prisma.mediaAviationJobApplication.count(),
+      prisma.researchApplication.count(),
+      prisma.shareLink.count(),
+      prisma.shareLink.count({ where: { isActive: true } }),
+      prisma.shareConnection.count(),
       prisma.activityLog.findMany({
         where: { timestamp: { gte: fourteenDaysAgo } },
         select: { actionType: true, timestamp: true },
       }),
+      prisma.user.findMany({
+        where: { deletedAt: null },
+        select: { enabledTrackers: true },
+      }),
     ]);
+
+    const trackerBreakdown = [
+      { category: ShareCategory.TECH, label: 'Technical Jobs', count: techCount },
+      { category: ShareCategory.GOVT, label: 'Govt Jobs (BD)', count: govtCount },
+      { category: ShareCategory.UNIVERSITY, label: 'University Jobs', count: universityCount },
+      { category: ShareCategory.BANK, label: 'Bank Jobs', count: bankCount },
+      { category: ShareCategory.NGO, label: 'NGO / INGO / UN', count: ngoCount },
+      { category: ShareCategory.CORPORATE, label: 'Corporate / MNC', count: corporateCount },
+      { category: ShareCategory.DEFENSE, label: 'Defense & Forces', count: defenseCount },
+      { category: ShareCategory.HEALTHCARE, label: 'Healthcare & Pharma', count: healthcareCount },
+      { category: ShareCategory.RMG, label: 'RMG & Textile', count: rmgCount },
+      { category: ShareCategory.AUTONOMOUS, label: 'Autonomous & Utility', count: autonomousCount },
+      { category: ShareCategory.MEDIA_AVIATION, label: 'Media, Aviation & Hotel', count: mediaAviationCount },
+      { category: ShareCategory.RESEARCH, label: 'Research, Thesis & PhD', count: researchCount },
+    ];
+
+    const totalAllRecords = trackerBreakdown.reduce((sum, item) => sum + item.count, 0);
+
+    const purposeCounts = new Map<ShareCategory, number>();
+    for (const u of userPreferencesRows) {
+      for (const cat of u.enabledTrackers) {
+        purposeCounts.set(cat, (purposeCounts.get(cat) ?? 0) + 1);
+      }
+    }
+    const userPurposeStats = trackerBreakdown.map((t) => ({
+      category: t.category,
+      label: t.label,
+      usersEnabled: purposeCounts.get(t.category) ?? 0,
+    }));
 
     const loginTrendMap = new Map<string, { date: string; logins: number; failedLogins: number }>();
     const featureUsageMap = new Map<string, number>();
@@ -68,9 +136,17 @@ export async function getAdminOverview(_req: Request, res: Response, next: NextF
           totalUsers,
           activeUsers,
           suspendedUsers,
+          verifiedUsers,
+          unverifiedUsers: totalUsers - verifiedUsers,
           newRegistrationsLast7Days: newRegistrations,
-          totalApplications,
+          totalApplications: techCount,
+          totalAllRecords,
+          totalShareLinks,
+          activeShareLinks,
+          totalShareConnections,
         },
+        trackerBreakdown,
+        userPurposeStats,
         loginTrends,
         featureUsage,
       },
@@ -112,15 +188,50 @@ export async function listUsers(req: Request, res: Response, next: NextFunction)
           lockedUntil: true,
           createdAt: true,
           lastLoginAt: true,
-          _count: { select: { applications: true } },
+          enabledTrackers: true,
+          _count: {
+            select: {
+              applications: true,
+              govtJobs: true,
+              universityJobs: true,
+              bankJobs: true,
+              ngoJobs: true,
+              corporateJobs: true,
+              defenseJobs: true,
+              healthcareJobs: true,
+              rmgJobs: true,
+              autonomousJobs: true,
+              mediaAviationJobs: true,
+              researchApps: true,
+              shareLinks: true,
+            },
+          },
         },
       }),
     ]);
 
+    const enrichedUsers = users.map((u) => {
+      const c = u._count;
+      const totalRecords =
+        c.applications +
+        c.govtJobs +
+        c.universityJobs +
+        c.bankJobs +
+        c.ngoJobs +
+        c.corporateJobs +
+        c.defenseJobs +
+        c.healthcareJobs +
+        c.rmgJobs +
+        c.autonomousJobs +
+        c.mediaAviationJobs +
+        c.researchApps;
+      return { ...u, totalRecords };
+    });
+
     res.status(200).json({
       success: true,
       data: {
-        items: users,
+        items: enrichedUsers,
         pagination: {
           total,
           page: query.page,
@@ -488,6 +599,649 @@ export async function patchSettings(req: Request, res: Response, next: NextFunct
       success: true,
       message: 'System settings updated',
       data: { settings: updated },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function unlockUserAccount(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const targetUserId = String(req.params.id);
+    const existing = await prisma.user.findUnique({ where: { id: targetUserId } });
+    if (!existing) throw new AppError('User not found', 404);
+
+    const updated = await prisma.user.update({
+      where: { id: targetUserId },
+      data: { failedLoginAttempts: 0, lockedUntil: null },
+      select: { id: true, email: true, failedLoginAttempts: true, lockedUntil: true },
+    });
+
+    await logAudit({
+      adminId: req.user!.id,
+      action: 'ADMIN_USER_UNLOCK',
+      targetId: targetUserId,
+      details: { email: existing.email },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: `Unlocked account for ${existing.email}`,
+      data: { user: updated },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function verifyUserEmailByAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const targetUserId = String(req.params.id);
+    const existing = await prisma.user.findUnique({ where: { id: targetUserId } });
+    if (!existing) throw new AppError('User not found', 404);
+
+    const updated = await prisma.user.update({
+      where: { id: targetUserId },
+      data: { isEmailVerified: true },
+      select: { id: true, email: true, isEmailVerified: true },
+    });
+
+    await logAudit({
+      adminId: req.user!.id,
+      action: 'ADMIN_USER_VERIFY_EMAIL',
+      targetId: targetUserId,
+      details: { email: existing.email },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: `Verified email for ${existing.email}`,
+      data: { user: updated },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateUserTrackersByAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const targetUserId = String(req.params.id);
+    const { enabledTrackers } = updateUserTrackersSchema.parse(req.body);
+    const existing = await prisma.user.findUnique({ where: { id: targetUserId } });
+    if (!existing) throw new AppError('User not found', 404);
+
+    const uniqueTrackers = Array.from(new Set(enabledTrackers));
+    const updated = await prisma.user.update({
+      where: { id: targetUserId },
+      data: { enabledTrackers: uniqueTrackers },
+      select: { id: true, email: true, enabledTrackers: true },
+    });
+
+    await logAudit({
+      adminId: req.user!.id,
+      action: 'ADMIN_USER_TRACKERS_UPDATE',
+      targetId: targetUserId,
+      details: { email: existing.email, enabledTrackers: uniqueTrackers },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: `Updated workspace trackers for ${existing.email}`,
+      data: { user: updated },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteUserByAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const targetUserId = String(req.params.id);
+    if (targetUserId === req.user!.id) {
+      throw new AppError('Super Admin cannot delete their own account from the console', 400);
+    }
+
+    const existing = await prisma.user.findUnique({ where: { id: targetUserId } });
+    if (!existing) throw new AppError('User not found', 404);
+
+    await prisma.user.delete({ where: { id: targetUserId } });
+
+    await logAudit({
+      adminId: req.user!.id,
+      action: 'ADMIN_USER_DELETE',
+      targetId: targetUserId,
+      details: { email: existing.email, role: existing.role },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: `Deleted user ${existing.email}`,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function listAllShareLinksAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const query = adminSharesQuerySchema.parse(req.query);
+    const where: Prisma.ShareLinkWhereInput = {};
+    if (query.category) where.category = query.category;
+    if (query.isActive === 'true') where.isActive = true;
+    if (query.isActive === 'false') where.isActive = false;
+    if (query.search) {
+      where.OR = [
+        { title: { contains: query.search, mode: 'insensitive' } },
+        { token: { contains: query.search, mode: 'insensitive' } },
+        { owner: { email: { contains: query.search, mode: 'insensitive' } } },
+        { owner: { name: { contains: query.search, mode: 'insensitive' } } },
+      ];
+    }
+
+    const [total, items] = await Promise.all([
+      prisma.shareLink.count({ where }),
+      prisma.shareLink.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (query.page - 1) * query.limit,
+        take: query.limit,
+        include: {
+          owner: { select: { id: true, name: true, email: true } },
+          _count: { select: { connections: true } },
+        },
+      }),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      data: {
+        items,
+        pagination: {
+          total,
+          page: query.page,
+          limit: query.limit,
+          totalPages: Math.ceil(total / query.limit) || 1,
+        },
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function toggleShareLinkAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const shareId = String(req.params.id);
+    const { isActive } = adminToggleShareSchema.parse(req.body);
+    const existing = await prisma.shareLink.findUnique({ where: { id: shareId } });
+    if (!existing) throw new AppError('Share link not found', 404);
+
+    const updated = await prisma.shareLink.update({
+      where: { id: shareId },
+      data: { isActive },
+    });
+
+    await logAudit({
+      adminId: req.user!.id,
+      action: isActive ? 'ADMIN_SHARE_RESTORE' : 'ADMIN_SHARE_REVOKE',
+      targetId: shareId,
+      details: { category: existing.category, ownerId: existing.ownerId },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: isActive ? 'Share link reactivated' : 'Share link revoked',
+      data: { shareLink: updated },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteShareLinkAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const shareId = String(req.params.id);
+    const existing = await prisma.shareLink.findUnique({ where: { id: shareId } });
+    if (!existing) throw new AppError('Share link not found', 404);
+
+    await prisma.shareLink.delete({ where: { id: shareId } });
+
+    await logAudit({
+      adminId: req.user!.id,
+      action: 'ADMIN_SHARE_DELETE',
+      targetId: shareId,
+      details: { category: existing.category, ownerId: existing.ownerId },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Share link deleted',
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export interface AdminRecordSummary {
+  id: string;
+  category: ShareCategory;
+  title: string;
+  organization: string;
+  status: string;
+  closingDate: Date;
+  createdAt: Date;
+  user: { id: string; name: string; email: string };
+}
+
+export async function listTrackerRecordsAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const query = adminRecordsQuerySchema.parse(req.query);
+    const skip = (query.page - 1) * query.limit;
+    const take = query.limit;
+    const search = query.search;
+    const userSelect = { select: { id: true, name: true, email: true } };
+
+    let total = 0;
+    let items: AdminRecordSummary[] = [];
+
+    switch (query.category) {
+      case ShareCategory.TECH: {
+        const where: Prisma.ApplicationWhereInput = search
+          ? {
+              OR: [
+                { companyName: { contains: search, mode: 'insensitive' } },
+                { jobRole: { contains: search, mode: 'insensitive' } },
+                { user: { email: { contains: search, mode: 'insensitive' } } },
+              ],
+            }
+          : {};
+        const [c, rows] = await Promise.all([
+          prisma.application.count({ where }),
+          prisma.application.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take, include: { user: userSelect } }),
+        ]);
+        total = c;
+        items = rows.map((r) => ({
+          id: r.id,
+          category: ShareCategory.TECH,
+          title: r.jobRole,
+          organization: r.companyName,
+          status: r.status,
+          closingDate: r.deadline,
+          createdAt: r.createdAt,
+          user: r.user,
+        }));
+        break;
+      }
+      case ShareCategory.GOVT: {
+        const where: Prisma.GovtJobApplicationWhereInput = search
+          ? {
+              OR: [
+                { postName: { contains: search, mode: 'insensitive' } },
+                { ministryOrDept: { contains: search, mode: 'insensitive' } },
+                { user: { email: { contains: search, mode: 'insensitive' } } },
+              ],
+            }
+          : {};
+        const [c, rows] = await Promise.all([
+          prisma.govtJobApplication.count({ where }),
+          prisma.govtJobApplication.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take, include: { user: userSelect } }),
+        ]);
+        total = c;
+        items = rows.map((r) => ({
+          id: r.id,
+          category: ShareCategory.GOVT,
+          title: r.postName,
+          organization: r.ministryOrDept,
+          status: r.status,
+          closingDate: r.closingDate,
+          createdAt: r.createdAt,
+          user: r.user,
+        }));
+        break;
+      }
+      case ShareCategory.UNIVERSITY: {
+        const where: Prisma.UniversityJobApplicationWhereInput = search
+          ? {
+              OR: [
+                { postName: { contains: search, mode: 'insensitive' } },
+                { universityName: { contains: search, mode: 'insensitive' } },
+                { user: { email: { contains: search, mode: 'insensitive' } } },
+              ],
+            }
+          : {};
+        const [c, rows] = await Promise.all([
+          prisma.universityJobApplication.count({ where }),
+          prisma.universityJobApplication.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take, include: { user: userSelect } }),
+        ]);
+        total = c;
+        items = rows.map((r) => ({
+          id: r.id,
+          category: ShareCategory.UNIVERSITY,
+          title: r.postName,
+          organization: r.universityName,
+          status: r.status,
+          closingDate: r.closingDate,
+          createdAt: r.createdAt,
+          user: r.user,
+        }));
+        break;
+      }
+      case ShareCategory.BANK: {
+        const where: Prisma.BankJobApplicationWhereInput = search
+          ? {
+              OR: [
+                { postName: { contains: search, mode: 'insensitive' } },
+                { bankName: { contains: search, mode: 'insensitive' } },
+                { user: { email: { contains: search, mode: 'insensitive' } } },
+              ],
+            }
+          : {};
+        const [c, rows] = await Promise.all([
+          prisma.bankJobApplication.count({ where }),
+          prisma.bankJobApplication.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take, include: { user: userSelect } }),
+        ]);
+        total = c;
+        items = rows.map((r) => ({
+          id: r.id,
+          category: ShareCategory.BANK,
+          title: r.postName,
+          organization: r.bankName,
+          status: r.status,
+          closingDate: r.closingDate,
+          createdAt: r.createdAt,
+          user: r.user,
+        }));
+        break;
+      }
+      case ShareCategory.NGO: {
+        const where: Prisma.NgoJobApplicationWhereInput = search
+          ? {
+              OR: [
+                { postName: { contains: search, mode: 'insensitive' } },
+                { organizationName: { contains: search, mode: 'insensitive' } },
+                { user: { email: { contains: search, mode: 'insensitive' } } },
+              ],
+            }
+          : {};
+        const [c, rows] = await Promise.all([
+          prisma.ngoJobApplication.count({ where }),
+          prisma.ngoJobApplication.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take, include: { user: userSelect } }),
+        ]);
+        total = c;
+        items = rows.map((r) => ({
+          id: r.id,
+          category: ShareCategory.NGO,
+          title: r.postName,
+          organization: r.organizationName,
+          status: r.status,
+          closingDate: r.closingDate,
+          createdAt: r.createdAt,
+          user: r.user,
+        }));
+        break;
+      }
+      case ShareCategory.CORPORATE: {
+        const where: Prisma.CorporateJobApplicationWhereInput = search
+          ? {
+              OR: [
+                { postName: { contains: search, mode: 'insensitive' } },
+                { companyName: { contains: search, mode: 'insensitive' } },
+                { user: { email: { contains: search, mode: 'insensitive' } } },
+              ],
+            }
+          : {};
+        const [c, rows] = await Promise.all([
+          prisma.corporateJobApplication.count({ where }),
+          prisma.corporateJobApplication.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take, include: { user: userSelect } }),
+        ]);
+        total = c;
+        items = rows.map((r) => ({
+          id: r.id,
+          category: ShareCategory.CORPORATE,
+          title: r.postName,
+          organization: r.companyName,
+          status: r.status,
+          closingDate: r.closingDate,
+          createdAt: r.createdAt,
+          user: r.user,
+        }));
+        break;
+      }
+      case ShareCategory.DEFENSE: {
+        const where: Prisma.DefenseJobApplicationWhereInput = search
+          ? {
+              OR: [
+                { postOrCourseName: { contains: search, mode: 'insensitive' } },
+                { forceName: { contains: search, mode: 'insensitive' } },
+                { user: { email: { contains: search, mode: 'insensitive' } } },
+              ],
+            }
+          : {};
+        const [c, rows] = await Promise.all([
+          prisma.defenseJobApplication.count({ where }),
+          prisma.defenseJobApplication.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take, include: { user: userSelect } }),
+        ]);
+        total = c;
+        items = rows.map((r) => ({
+          id: r.id,
+          category: ShareCategory.DEFENSE,
+          title: r.postOrCourseName,
+          organization: r.forceName,
+          status: r.status,
+          closingDate: r.closingDate,
+          createdAt: r.createdAt,
+          user: r.user,
+        }));
+        break;
+      }
+      case ShareCategory.HEALTHCARE: {
+        const where: Prisma.HealthcareJobApplicationWhereInput = search
+          ? {
+              OR: [
+                { postName: { contains: search, mode: 'insensitive' } },
+                { organizationName: { contains: search, mode: 'insensitive' } },
+                { user: { email: { contains: search, mode: 'insensitive' } } },
+              ],
+            }
+          : {};
+        const [c, rows] = await Promise.all([
+          prisma.healthcareJobApplication.count({ where }),
+          prisma.healthcareJobApplication.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take, include: { user: userSelect } }),
+        ]);
+        total = c;
+        items = rows.map((r) => ({
+          id: r.id,
+          category: ShareCategory.HEALTHCARE,
+          title: r.postName,
+          organization: r.organizationName,
+          status: r.status,
+          closingDate: r.closingDate,
+          createdAt: r.createdAt,
+          user: r.user,
+        }));
+        break;
+      }
+      case ShareCategory.RMG: {
+        const where: Prisma.RmgJobApplicationWhereInput = search
+          ? {
+              OR: [
+                { postName: { contains: search, mode: 'insensitive' } },
+                { companyName: { contains: search, mode: 'insensitive' } },
+                { user: { email: { contains: search, mode: 'insensitive' } } },
+              ],
+            }
+          : {};
+        const [c, rows] = await Promise.all([
+          prisma.rmgJobApplication.count({ where }),
+          prisma.rmgJobApplication.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take, include: { user: userSelect } }),
+        ]);
+        total = c;
+        items = rows.map((r) => ({
+          id: r.id,
+          category: ShareCategory.RMG,
+          title: r.postName,
+          organization: r.companyName,
+          status: r.status,
+          closingDate: r.closingDate,
+          createdAt: r.createdAt,
+          user: r.user,
+        }));
+        break;
+      }
+      case ShareCategory.AUTONOMOUS: {
+        const where: Prisma.AutonomousJobApplicationWhereInput = search
+          ? {
+              OR: [
+                { postName: { contains: search, mode: 'insensitive' } },
+                { organizationName: { contains: search, mode: 'insensitive' } },
+                { user: { email: { contains: search, mode: 'insensitive' } } },
+              ],
+            }
+          : {};
+        const [c, rows] = await Promise.all([
+          prisma.autonomousJobApplication.count({ where }),
+          prisma.autonomousJobApplication.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take, include: { user: userSelect } }),
+        ]);
+        total = c;
+        items = rows.map((r) => ({
+          id: r.id,
+          category: ShareCategory.AUTONOMOUS,
+          title: r.postName,
+          organization: r.organizationName,
+          status: r.status,
+          closingDate: r.closingDate,
+          createdAt: r.createdAt,
+          user: r.user,
+        }));
+        break;
+      }
+      case ShareCategory.MEDIA_AVIATION: {
+        const where: Prisma.MediaAviationJobApplicationWhereInput = search
+          ? {
+              OR: [
+                { postName: { contains: search, mode: 'insensitive' } },
+                { organizationName: { contains: search, mode: 'insensitive' } },
+                { user: { email: { contains: search, mode: 'insensitive' } } },
+              ],
+            }
+          : {};
+        const [c, rows] = await Promise.all([
+          prisma.mediaAviationJobApplication.count({ where }),
+          prisma.mediaAviationJobApplication.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take, include: { user: userSelect } }),
+        ]);
+        total = c;
+        items = rows.map((r) => ({
+          id: r.id,
+          category: ShareCategory.MEDIA_AVIATION,
+          title: r.postName,
+          organization: r.organizationName,
+          status: r.status,
+          closingDate: r.closingDate,
+          createdAt: r.createdAt,
+          user: r.user,
+        }));
+        break;
+      }
+      case ShareCategory.RESEARCH: {
+        const where: Prisma.ResearchApplicationWhereInput = search
+          ? {
+              OR: [
+                { projectTitle: { contains: search, mode: 'insensitive' } },
+                { institutionName: { contains: search, mode: 'insensitive' } },
+                { user: { email: { contains: search, mode: 'insensitive' } } },
+              ],
+            }
+          : {};
+        const [c, rows] = await Promise.all([
+          prisma.researchApplication.count({ where }),
+          prisma.researchApplication.findMany({ where, orderBy: { createdAt: 'desc' }, skip, take, include: { user: userSelect } }),
+        ]);
+        total = c;
+        items = rows.map((r) => ({
+          id: r.id,
+          category: ShareCategory.RESEARCH,
+          title: r.projectTitle,
+          organization: r.institutionName,
+          status: r.status,
+          closingDate: r.closingDate,
+          createdAt: r.createdAt,
+          user: r.user,
+        }));
+        break;
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      data: {
+        items,
+        pagination: {
+          total,
+          page: query.page,
+          limit: query.limit,
+          totalPages: Math.ceil(total / query.limit) || 1,
+        },
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteTrackerRecordAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const category = adminRecordsQuerySchema.shape.category.parse(req.params.category);
+    const id = String(req.params.id);
+
+    switch (category) {
+      case ShareCategory.TECH:
+        await prisma.application.delete({ where: { id } });
+        break;
+      case ShareCategory.GOVT:
+        await prisma.govtJobApplication.delete({ where: { id } });
+        break;
+      case ShareCategory.UNIVERSITY:
+        await prisma.universityJobApplication.delete({ where: { id } });
+        break;
+      case ShareCategory.BANK:
+        await prisma.bankJobApplication.delete({ where: { id } });
+        break;
+      case ShareCategory.NGO:
+        await prisma.ngoJobApplication.delete({ where: { id } });
+        break;
+      case ShareCategory.CORPORATE:
+        await prisma.corporateJobApplication.delete({ where: { id } });
+        break;
+      case ShareCategory.DEFENSE:
+        await prisma.defenseJobApplication.delete({ where: { id } });
+        break;
+      case ShareCategory.HEALTHCARE:
+        await prisma.healthcareJobApplication.delete({ where: { id } });
+        break;
+      case ShareCategory.RMG:
+        await prisma.rmgJobApplication.delete({ where: { id } });
+        break;
+      case ShareCategory.AUTONOMOUS:
+        await prisma.autonomousJobApplication.delete({ where: { id } });
+        break;
+      case ShareCategory.MEDIA_AVIATION:
+        await prisma.mediaAviationJobApplication.delete({ where: { id } });
+        break;
+      case ShareCategory.RESEARCH:
+        await prisma.researchApplication.delete({ where: { id } });
+        break;
+    }
+
+    await logAudit({
+      adminId: req.user!.id,
+      action: 'ADMIN_RECORD_DELETE',
+      targetId: id,
+      details: { category },
+    });
+
+    res.status(200).json({
+      success: true,
+      message: `Deleted ${category} record`,
     });
   } catch (err) {
     next(err);

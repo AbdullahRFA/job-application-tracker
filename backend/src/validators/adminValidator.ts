@@ -1,4 +1,4 @@
-import { RoleName, UserStatus } from '@prisma/client';
+import { RoleName, ShareCategory, UserStatus } from '@prisma/client';
 import { z } from 'zod';
 
 export const listUsersQuerySchema = z.object({
@@ -30,6 +30,31 @@ export const updateSystemSettingsSchema = z.object({
 });
 
 export const paginationQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+export const updateUserTrackersSchema = z.object({
+  enabledTrackers: z
+    .array(z.nativeEnum(ShareCategory))
+    .min(1, 'At least one tracker must be enabled'),
+});
+
+export const adminSharesQuerySchema = z.object({
+  search: z.string().trim().optional(),
+  category: z.nativeEnum(ShareCategory).optional(),
+  isActive: z.enum(['true', 'false']).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+export const adminToggleShareSchema = z.object({
+  isActive: z.boolean(),
+});
+
+export const adminRecordsQuerySchema = z.object({
+  category: z.nativeEnum(ShareCategory).default(ShareCategory.TECH),
+  search: z.string().trim().optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });
