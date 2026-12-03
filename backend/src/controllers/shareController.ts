@@ -14,6 +14,7 @@ import { enrichHealthcareJob } from './healthcareJobController';
 import { enrichRmgJob } from './rmgJobController';
 import { enrichAutonomousJob } from './autonomousJobController';
 import { enrichMediaAviationJob } from './mediaAviationJobController';
+import { enrichResearchApp } from './researchAppController';
 import { createShareSchema, updateShareSchema } from '../validators/shareValidator';
 import { createApplicationSchema, updateApplicationSchema } from '../validators/applicationValidator';
 import { createGovtJobSchema, updateGovtJobSchema } from '../validators/govtJobValidator';
@@ -53,6 +54,10 @@ import {
   createMediaAviationJobSchema,
   updateMediaAviationJobSchema,
 } from '../validators/mediaAviationJobValidator';
+import {
+  createResearchAppSchema,
+  updateResearchAppSchema,
+} from '../validators/researchAppValidator';
 import { logActivity } from '../services/activityService';
 
 const PUBLIC_OWNER_SELECT = {
@@ -84,6 +89,7 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
     let connectRmgJobs: { id: string }[] = [];
     let connectAutonomousJobs: { id: string }[] = [];
     let connectMediaAviationJobs: { id: string }[] = [];
+    let connectResearchApps: { id: string }[] = [];
 
     if (data.category === ShareCategory.GOVT) {
       if (data.scope === ShareScope.SELECTED && data.govtJobIds) {
@@ -195,6 +201,17 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
         }
         connectMediaAviationJobs = owned.map((m) => ({ id: m.id }));
       }
+    } else if (data.category === ShareCategory.RESEARCH) {
+      if (data.scope === ShareScope.SELECTED && data.researchAppIds) {
+        const owned = await prisma.researchApplication.findMany({
+          where: { id: { in: data.researchAppIds }, userId: ownerId },
+          select: { id: true },
+        });
+        if (owned.length !== data.researchAppIds.length) {
+          throw new AppError('One or more selected research/thesis/PhD entries do not exist or belong to you', 403);
+        }
+        connectResearchApps = owned.map((r) => ({ id: r.id }));
+      }
     } else if (data.scope === ShareScope.SELECTED && data.applicationIds) {
       const owned = await prisma.application.findMany({
         where: { id: { in: data.applicationIds }, userId: ownerId },
@@ -240,6 +257,9 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
         ...(connectMediaAviationJobs.length > 0
           ? { mediaAviationJobs: { connect: connectMediaAviationJobs } }
           : {}),
+        ...(connectResearchApps.length > 0
+          ? { researchApps: { connect: connectResearchApps } }
+          : {}),
       },
       include: {
         _count: {
@@ -255,6 +275,7 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
             rmgJobs: true,
             autonomousJobs: true,
             mediaAviationJobs: true,
+            researchApps: true,
             connections: true,
           },
         },
@@ -298,6 +319,7 @@ export async function listMyShareLinks(req: Request, res: Response, next: NextFu
             rmgJobs: true,
             autonomousJobs: true,
             mediaAviationJobs: true,
+            researchApps: true,
             connections: true,
           },
         },
@@ -312,6 +334,7 @@ export async function listMyShareLinks(req: Request, res: Response, next: NextFu
         rmgJobs: { select: { id: true, postName: true, companyName: true } },
         autonomousJobs: { select: { id: true, postName: true, organizationName: true } },
         mediaAviationJobs: { select: { id: true, postName: true, organizationName: true } },
+        researchApps: { select: { id: true, projectTitle: true, institutionName: true } },
       },
     });
 
@@ -373,6 +396,9 @@ export async function updateShareLink(req: Request, res: Response, next: NextFun
         ...(data.mediaAviationJobIds !== undefined
           ? { mediaAviationJobs: { set: data.mediaAviationJobIds.map((jobId) => ({ id: jobId })) } }
           : {}),
+        ...(data.researchAppIds !== undefined
+          ? { researchApps: { set: data.researchAppIds.map((jobId) => ({ id: jobId })) } }
+          : {}),
       },
       include: {
         _count: {
@@ -388,6 +414,7 @@ export async function updateShareLink(req: Request, res: Response, next: NextFun
             rmgJobs: true,
             autonomousJobs: true,
             mediaAviationJobs: true,
+            researchApps: true,
             connections: true,
           },
         },
@@ -444,7 +471,7 @@ export async function listSharedWithMe(req: Request, res: Response, next: NextFu
             scope: true,
             permission: true,
             createdAt: true,
-            _count: { select: { applications: true, govtJobs: true, universityJobs: true, bankJobs: true, ngoJobs: true, corporateJobs: true, defenseJobs: true, healthcareJobs: true, rmgJobs: true, autonomousJobs: true, mediaAviationJobs: true } },
+            _count: { select: { applications: true, govtJobs: true, universityJobs: true, bankJobs: true, ngoJobs: true, corporateJobs: true, defenseJobs: true, healthcareJobs: true, rmgJobs: true, autonomousJobs: true, mediaAviationJobs: true, researchApps: true } },
           },
         },
       },
@@ -512,6 +539,7 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
         rmgJobs: { orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }] },
         autonomousJobs: { orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }] },
         mediaAviationJobs: { orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }] },
+        researchApps: { orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }] },
       },
     });
 
@@ -565,6 +593,7 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
     let rmgJobs: ReturnType<typeof enrichRmgJob>[] = [];
     let autonomousJobs: ReturnType<typeof enrichAutonomousJob>[] = [];
     let mediaAviationJobs: ReturnType<typeof enrichMediaAviationJob>[] = [];
+    let researchApps: ReturnType<typeof enrichResearchApp>[] = [];
 
     if (shareLink.category === ShareCategory.GOVT) {
       const rawGovtJobs =
@@ -726,6 +755,22 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
         }
         return enriched;
       });
+    } else if (shareLink.category === ShareCategory.RESEARCH) {
+      const rawResearchApps =
+        shareLink.scope === ShareScope.ALL
+          ? await prisma.researchApplication.findMany({
+              where: { userId: shareLink.ownerId },
+              orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }],
+            })
+          : shareLink.researchApps;
+
+      researchApps = rawResearchApps.map((app) => {
+        const enriched = enrichResearchApp(app, now);
+        if (shareLink.permission === SharePermission.VIEW) {
+          return { ...enriched, notes: null };
+        }
+        return enriched;
+      });
     } else {
       const rawApps =
         shareLink.scope === ShareScope.ALL
@@ -769,6 +814,7 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
         rmgJobs,
         autonomousJobs,
         mediaAviationJobs,
+        researchApps,
       },
     });
   } catch (err) {
@@ -1834,6 +1880,103 @@ export async function deleteSharedMediaAviationJob(req: Request, res: Response, 
     res.status(200).json({
       success: true,
       message: 'Media / Aviation / Hospitality circular deleted',
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getEditableShareAndCheckResearchApp(token: string, appId?: string) {
+  const shareLink = await prisma.shareLink.findUnique({
+    where: { token },
+    include: { researchApps: { select: { id: true } } },
+  });
+
+  if (!shareLink || !shareLink.isActive) {
+    throw new AppError('This share link is invalid or has been revoked', 404);
+  }
+  if (shareLink.category !== ShareCategory.RESEARCH) {
+    throw new AppError('This share link is not for research/thesis/PhD entries', 400);
+  }
+  if (shareLink.permission !== SharePermission.EDIT) {
+    throw new AppError('Forbidden: this share link is View-Only', 403);
+  }
+
+  if (appId) {
+    const app = await prisma.researchApplication.findUnique({ where: { id: appId } });
+    if (!app || app.userId !== shareLink.ownerId) {
+      throw new AppError('Research/Thesis/PhD entry not found in this shared list', 404);
+    }
+    if (
+      shareLink.scope === ShareScope.SELECTED &&
+      !shareLink.researchApps.some((r) => r.id === appId)
+    ) {
+      throw new AppError('Forbidden: this research/thesis/PhD entry is not part of this share link', 403);
+    }
+  }
+
+  return shareLink;
+}
+
+export async function createSharedResearchApp(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const token = String(req.params.token);
+    const shareLink = await getEditableShareAndCheckResearchApp(token);
+    const data = createResearchAppSchema.parse(req.body);
+
+    const created = await prisma.researchApplication.create({
+      data: {
+        userId: shareLink.ownerId,
+        ...data,
+        ...(shareLink.scope === ShareScope.SELECTED
+          ? { shareLinks: { connect: { id: shareLink.id } } }
+          : {}),
+      },
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Research / Thesis / PhD entry created',
+      data: { researchApp: enrichResearchApp(created) },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateSharedResearchApp(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const token = String(req.params.token);
+    const jobId = String(req.params.jobId);
+    await getEditableShareAndCheckResearchApp(token, jobId);
+    const data = updateResearchAppSchema.parse(req.body);
+
+    const updated = await prisma.researchApplication.update({
+      where: { id: jobId },
+      data,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Research / Thesis / PhD entry updated',
+      data: { researchApp: enrichResearchApp(updated) },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteSharedResearchApp(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const token = String(req.params.token);
+    const jobId = String(req.params.jobId);
+    await getEditableShareAndCheckResearchApp(token, jobId);
+
+    await prisma.researchApplication.delete({ where: { id: jobId } });
+
+    res.status(200).json({
+      success: true,
+      message: 'Research / Thesis / PhD entry deleted',
     });
   } catch (err) {
     next(err);

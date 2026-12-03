@@ -18,6 +18,7 @@ export const createShareSchema = z
     rmgJobIds: z.array(z.string().uuid()).optional(),
     autonomousJobIds: z.array(z.string().uuid()).optional(),
     mediaAviationJobIds: z.array(z.string().uuid()).optional(),
+    researchAppIds: z.array(z.string().uuid()).optional(),
   })
   .superRefine((data, ctx) => {
     if (data.scope !== ShareScope.SELECTED) return;
@@ -102,6 +103,14 @@ export const createShareSchema = z
           path: ['mediaAviationJobIds'],
         });
       }
+    } else if (data.category === ShareCategory.RESEARCH) {
+      if (!data.researchAppIds || data.researchAppIds.length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Select at least one research/thesis/PhD entry when sharing selected entries',
+          path: ['researchAppIds'],
+        });
+      }
     } else if (!data.applicationIds || data.applicationIds.length === 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -126,4 +135,5 @@ export const updateShareSchema = z.object({
   rmgJobIds: z.array(z.string().uuid()).optional(),
   autonomousJobIds: z.array(z.string().uuid()).optional(),
   mediaAviationJobIds: z.array(z.string().uuid()).optional(),
+  researchAppIds: z.array(z.string().uuid()).optional(),
 });

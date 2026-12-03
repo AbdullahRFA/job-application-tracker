@@ -61,6 +61,43 @@ enum ShareCategory {
   RMG
   AUTONOMOUS
   MEDIA_AVIATION
+  RESEARCH
+}
+
+enum ResearchTrack {
+  PHD_APPLICATION
+  MASTERS_THESIS
+  UNDERGRAD_THESIS
+  RESEARCH_PROJECT
+  POSTDOC_FELLOWSHIP
+}
+
+enum ResearchFundingType {
+  FULLY_FUNDED_GRA_TA
+  FELLOWSHIP_SCHOLARSHIP
+  UNIVERSITY_GRANT
+  SELF_FUNDED_OR_UNPAID
+  CONFERENCE_TRAVEL_GRANT
+}
+
+enum ResearchOutreachStatus {
+  NOT_CONTACTED
+  EMAIL_SENT
+  FOLLOW_UP_SENT
+  POSITIVE_REPLY
+  SUPERVISOR_CONFIRMED
+  NO_VACANCY_OR_DECLINED
+}
+
+enum ResearchAppStatus {
+  SHORTLISTED_EXPLORING
+  SUPERVISOR_OUTREACH
+  PROPOSAL_SOP_DRAFTING
+  SUBMITTED
+  INTERVIEW_OR_DEFENSE
+  DATA_OR_LAB_EXECUTION
+  OFFER_OR_COMPLETED
+  REJECTED_OR_DROPPED
 }
 
 enum HealthcareSectorTrack {
@@ -411,6 +448,7 @@ model User {
   rmgJobs           RmgJobApplication[]
   autonomousJobs    AutonomousJobApplication[]
   mediaAviationJobs MediaAviationJobApplication[]
+  researchApps      ResearchApplication[]
   activityLogs      ActivityLog[]
   auditActions    AuditLog[]        @relation("AdminAuditActions")
   shareLinks      ShareLink[]
@@ -511,6 +549,7 @@ model ShareLink {
   rmgJobs           RmgJobApplication[]           @relation("SharedRmgJobs")
   autonomousJobs    AutonomousJobApplication[]    @relation("SharedAutonomousJobs")
   mediaAviationJobs MediaAviationJobApplication[] @relation("SharedMediaAviationJobs")
+  researchApps      ResearchApplication[]         @relation("SharedResearchApps")
   connections       ShareConnection[]
 
   @@index([ownerId])
@@ -923,4 +962,40 @@ model MediaAviationJobApplication {
   @@index([userId, status])
   @@index([userId, closingDate])
   @@map("media_aviation_job_applications")
+}
+
+// Research Project, Thesis (UG/MS) & PhD / Fellowship Tracker
+model ResearchApplication {
+  id                  String                 @id @default(uuid())
+  userId              String                 @map("user_id")
+  institutionName     String                 @map("institution_name")
+  projectTitle        String                 @map("project_title")
+  track               ResearchTrack          @default(PHD_APPLICATION)
+  researchArea        String?                @map("research_area")
+  supervisorName      String?                @map("supervisor_name")
+  supervisorEmail     String?                @map("supervisor_email")
+  outreachStatus      ResearchOutreachStatus @default(NOT_CONTACTED) @map("outreach_status")
+  fundingType         ResearchFundingType    @default(FULLY_FUNDED_GRA_TA) @map("funding_type")
+  stipendOrGrant      String?                @map("stipend_or_grant")
+  proposalOrSopStatus String?                @map("proposal_or_sop_status")
+  lorStatus           String?                @map("lor_status")
+  testScoresReq       String?                @map("test_scores_req")
+  methodologyOrTools  String?                @db.Text @map("methodology_or_tools")
+  ethicsOrIrbReq      Boolean                @default(false) @map("ethics_or_irb_req")
+  feeWaiverOrFee      String?                @map("fee_waiver_or_fee")
+  countryOrLocation   String?                @map("country_or_location")
+  portalUrl           String?                @map("portal_url")
+  circularUrl         String?                @map("circular_url")
+  closingDate         DateTime               @map("closing_date")
+  status              ResearchAppStatus      @default(SHORTLISTED_EXPLORING)
+  notes               String?                @db.Text
+  createdAt           DateTime               @default(now()) @map("created_at")
+  updatedAt           DateTime               @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shareLinks ShareLink[] @relation("SharedResearchApps")
+
+  @@index([userId, status])
+  @@index([userId, closingDate])
+  @@map("research_applications")
 }

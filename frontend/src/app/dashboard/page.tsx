@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   ChevronDown,
   Factory,
+  FlaskConical,
   Globe,
   GraduationCap,
   Landmark,
@@ -44,6 +45,7 @@ import { HealthcareJobModal } from '@/components/HealthcareJobModal';
 import { RmgJobModal } from '@/components/RmgJobModal';
 import { AutonomousJobModal } from '@/components/AutonomousJobModal';
 import { MediaAviationJobModal } from '@/components/MediaAviationJobModal';
+import { ResearchAppModal } from '@/components/ResearchAppModal';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { getCached, invalidateCache, setCached } from '@/lib/cache';
 import { DashboardSummary } from '@/types';
@@ -73,6 +75,7 @@ export default function DashboardPage() {
   const [rmgModalOpen, setRmgModalOpen] = useState(false);
   const [autoModalOpen, setAutoModalOpen] = useState(false);
   const [maModalOpen, setMaModalOpen] = useState(false);
+  const [resModalOpen, setResModalOpen] = useState(false);
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
@@ -259,6 +262,14 @@ export default function DashboardPage() {
                     <Plane className="h-4 w-4 text-fuchsia-600" />
                     Media, Aviation &amp; Hotel (BD)
                   </Link>
+                  <Link
+                    href="/research-projects"
+                    onClick={() => setViewMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                  >
+                    <FlaskConical className="h-4 w-4 text-indigo-600" />
+                    Research, Thesis &amp; PhD
+                  </Link>
                 </div>
               )}
             </div>
@@ -399,6 +410,17 @@ export default function DashboardPage() {
                   >
                     <Plane className="h-4 w-4 text-fuchsia-600" />
                     Media / Aviation / Hotel Circular
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddMenuOpen(false);
+                      setResModalOpen(true);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                  >
+                    <FlaskConical className="h-4 w-4 text-indigo-600" />
+                    Research / Thesis / PhD
                   </button>
                 </div>
               )}
@@ -650,6 +672,15 @@ export default function DashboardPage() {
         onClose={() => setMaModalOpen(false)}
         onSaved={() => {
           invalidateCache('media_aviation_jobs_list');
+          loadSummary();
+        }}
+      />
+
+      <ResearchAppModal
+        open={resModalOpen}
+        onClose={() => setResModalOpen(false)}
+        onSaved={() => {
+          invalidateCache('research_apps_list');
           loadSummary();
         }}
       />

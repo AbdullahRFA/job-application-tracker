@@ -20,6 +20,7 @@ import healthcareJobRoutes from './routes/healthcareJobRoutes';
 import rmgJobRoutes from './routes/rmgJobRoutes';
 import autonomousJobRoutes from './routes/autonomousJobRoutes';
 import mediaAviationJobRoutes from './routes/mediaAviationJobRoutes';
+import researchAppRoutes from './routes/researchAppRoutes';
 import { errorHandler, notFoundHandler } from './middlewares/errorMiddleware';
 
 export const app = express();
@@ -69,6 +70,7 @@ app.use('/api/v1/healthcare-jobs', healthcareJobRoutes);
 app.use('/api/v1/rmg-jobs', rmgJobRoutes);
 app.use('/api/v1/autonomous-jobs', autonomousJobRoutes);
 app.use('/api/v1/media-aviation-jobs', mediaAviationJobRoutes);
+app.use('/api/v1/research-apps', researchAppRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
