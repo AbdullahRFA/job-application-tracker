@@ -4,11 +4,15 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Briefcase, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { api, getApiErrorMessage } from '@/lib/api';
+import { ALL_TRACKER_KEYS } from '@/lib/trackers';
+import { TrackerPreferencesSelector } from '@/components/TrackerPreferencesSelector';
+import { ShareCategory } from '@/types';
 
 export default function RegisterPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [enabledTrackers, setEnabledTrackers] = useState<ShareCategory[]>([...ALL_TRACKER_KEYS]);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -30,7 +34,7 @@ export default function RegisterPage() {
     setSubmitting(true);
 
     try {
-      const res = await api.post('/auth/register', { name, email, password });
+      const res = await api.post('/auth/register', { name, email, password, enabledTrackers });
       setSuccessMsg(res.data.message);
       if (res.data?.data?.verificationPreviewUrl) {
         setPreviewUrl(res.data.data.verificationPreviewUrl);
@@ -44,7 +48,7 @@ export default function RegisterPage() {
 
   return (
     <main id="main-content" className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+      <div className="w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
         <div className="flex items-center gap-2 font-bold text-slate-900">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
             <Briefcase className="h-4 w-4" />
@@ -140,6 +144,14 @@ export default function RegisterPage() {
                 </li>
               ))}
             </ul>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <TrackerPreferencesSelector
+              selected={enabledTrackers}
+              onChange={setEnabledTrackers}
+              compact
+            />
           </div>
 
           <button

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { flexRender, SortingState } from '@tanstack/react-table';
 import {
   LegacyColumnDef as ColumnDef,
@@ -36,6 +37,8 @@ import { ApplicationDetailModal } from '@/components/ApplicationDetailModal';
 import { ShareApplicationsModal } from '@/components/ShareApplicationsModal';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { getCached, invalidateCache, setCached } from '@/lib/cache';
+import { useAuth } from '@/context/AuthContext';
+import { getDefaultTrackerHref, isTrackerEnabled } from '@/lib/trackers';
 import { Application, ApplicationStatus, CompanyTier } from '@/types';
 
 const TIER_LABELS: Record<CompanyTier, { label: string; badge: string; accent: string }> = {
@@ -67,7 +70,15 @@ const STATUS_OPTIONS: { value: ApplicationStatus; label: string; pill: string }[
 ];
 
 export default function ApplicationsPage() {
+  const router = useRouter();
+  const { user } = useAuth();
   const [applications, setApplications] = useState<Application[]>([]);
+
+  useEffect(() => {
+    if (user && !isTrackerEnabled(user, 'TECH')) {
+      router.replace(getDefaultTrackerHref(user));
+    }
+  }, [user, router]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);

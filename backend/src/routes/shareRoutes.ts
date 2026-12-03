@@ -10,6 +10,7 @@ import {
   createSharedHealthcareJob,
   createSharedMediaAviationJob,
   createSharedNgoJob,
+  createSharedResearchApp,
   createSharedRmgJob,
   createSharedUniversityJob,
   deleteShareLink,
@@ -22,6 +23,7 @@ import {
   deleteSharedHealthcareJob,
   deleteSharedMediaAviationJob,
   deleteSharedNgoJob,
+  deleteSharedResearchApp,
   deleteSharedRmgJob,
   deleteSharedUniversityJob,
   getPublicShare,
@@ -38,6 +40,7 @@ import {
   updateSharedHealthcareJob,
   updateSharedMediaAviationJob,
   updateSharedNgoJob,
+  updateSharedResearchApp,
   updateSharedRmgJob,
   updateSharedUniversityJob,
 } from '../controllers/shareController';
@@ -80,6 +83,9 @@ router.delete('/public/:token/autonomous-jobs/:jobId', optionalAuthenticate, del
 router.post('/public/:token/media-aviation-jobs', optionalAuthenticate, createSharedMediaAviationJob);
 router.patch('/public/:token/media-aviation-jobs/:jobId', optionalAuthenticate, updateSharedMediaAviationJob);
 router.delete('/public/:token/media-aviation-jobs/:jobId', optionalAuthenticate, deleteSharedMediaAviationJob);
+router.post('/public/:token/research-apps', optionalAuthenticate, createSharedResearchApp);
+router.patch('/public/:token/research-apps/:jobId', optionalAuthenticate, updateSharedResearchApp);
+router.delete('/public/:token/research-apps/:jobId', optionalAuthenticate, deleteSharedResearchApp);
 
 // Authenticated owner & viewer routes
 router.use(authenticate, requireVerifiedEmail);

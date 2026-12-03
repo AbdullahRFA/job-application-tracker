@@ -279,3 +279,28 @@ test('createShareSchema validates MEDIA_AVIATION category and mediaAviationJobId
   });
   assert.equal(maSelectedValid.success, true);
 });
+
+test('createShareSchema validates RESEARCH category and researchAppIds for SELECTED scope', () => {
+  const resAllValid = createShareSchema.safeParse({
+    category: ShareCategory.RESEARCH,
+    scope: ShareScope.ALL,
+    permission: SharePermission.VIEW,
+  });
+  assert.equal(resAllValid.success, true);
+
+  const resSelectedMissing = createShareSchema.safeParse({
+    category: ShareCategory.RESEARCH,
+    scope: ShareScope.SELECTED,
+    permission: SharePermission.EDIT,
+    researchAppIds: [],
+  });
+  assert.equal(resSelectedMissing.success, false);
+
+  const resSelectedValid = createShareSchema.safeParse({
+    category: ShareCategory.RESEARCH,
+    scope: ShareScope.SELECTED,
+    permission: SharePermission.EDIT,
+    researchAppIds: ['550e8400-e29b-41d4-a716-446655440000'],
+  });
+  assert.equal(resSelectedValid.success, true);
+});

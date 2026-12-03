@@ -23,10 +23,12 @@ import {
   X,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { TrackerPreferencesSelector } from '@/components/TrackerPreferencesSelector';
 import { useAuth } from '@/context/AuthContext';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { resizeAvatarFile } from '@/lib/image';
-import { ShareConnectionItem } from '@/types';
+import { getEnabledTrackers } from '@/lib/trackers';
+import { ShareCategory, ShareConnectionItem } from '@/types';
 
 const LocationPickerMap = dynamic(() => import('@/components/LocationPickerMap'), {
   ssr: false,
@@ -82,6 +84,10 @@ export default function ProfilePage() {
   const [leadValue, setLeadValue] = useState<number>(initialLead.value);
   const [leadUnit, setLeadUnit] = useState<LeadUnit>(initialLead.unit);
   const [aiOptIn, setAiOptIn] = useState(user?.aiOptIn || false);
+  const [enabledTrackers, setEnabledTrackers] = useState<ShareCategory[]>(() =>
+    getEnabledTrackers(user)
+  );
+  const [savingTrackers, setSavingTrackers] = useState(false);
 
   const [editingProfile, setEditingProfile] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -91,6 +97,27 @@ export default function ProfilePage() {
   const [error, setError] = useState<string | null>(null);
   const [sharedWithMe, setSharedWithMe] = useState<ShareConnectionItem[]>([]);
   const avatarInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (user?.enabledTrackers && user.enabledTrackers.length > 0) {
+      setEnabledTrackers(user.enabledTrackers);
+    }
+  }, [user?.enabledTrackers]);
+
+  const handleSaveTrackers = async () => {
+    setSavingTrackers(true);
+    setMessage(null);
+    setError(null);
+    try {
+      const res = await api.patch('/auth/me', { enabledTrackers });
+      setUser(res.data.data.user);
+      setMessage('Workspace tracker preferences updated.');
+    } catch (err) {
+      setError(getApiErrorMessage(err));
+    } finally {
+      setSavingTrackers(false);
+    }
+  };
 
   useEffect(() => {
     api
@@ -176,6 +203,7 @@ export default function ProfilePage() {
         emailRemindersOptIn,
         reminderLeadMinutes,
         aiOptIn,
+        enabledTrackers,
       });
       setUser(res.data.data.user);
       setEditingProfile(false);
@@ -714,6 +742,26 @@ export default function ProfilePage() {
           </form>
         </div>
         )}
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-slate-900">Workspace Trackers &amp; Purpose</h2>
+              <p className="text-xs text-slate-500">
+                Choose which job, thesis, or PhD trackers appear in your navigation, dashboard, and category cards.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={savingTrackers}
+              onClick={handleSaveTrackers}
+              className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+            >
+              {savingTrackers ? 'Saving...' : 'Save Trackers'}
+            </button>
+          </div>
+          <TrackerPreferencesSelector selected={enabledTrackers} onChange={setEnabledTrackers} />
+        </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between">

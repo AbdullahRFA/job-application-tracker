@@ -16,7 +16,9 @@ import {
   Users,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { useAuth } from '@/context/AuthContext';
 import { api, getApiErrorMessage } from '@/lib/api';
+import { isTrackerEnabled } from '@/lib/trackers';
 import { ConnectedViewerItem, ShareCategory, ShareConnectionItem, ShareLinkItem, SharePermission } from '@/types';
 
 function CategoryBadge({ category }: { category?: ShareCategory }) {
@@ -90,6 +92,13 @@ function CategoryBadge({ category }: { category?: ShareCategory }) {
       </span>
     );
   }
+  if (category === 'RESEARCH') {
+    return (
+      <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-indigo-800 ring-1 ring-indigo-200">
+        Research
+      </span>
+    );
+  }
   return (
     <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-indigo-700 ring-1 ring-indigo-200">
       Tech
@@ -98,6 +107,7 @@ function CategoryBadge({ category }: { category?: ShareCategory }) {
 }
 
 export default function SharedWithMePage() {
+  const { user } = useAuth();
   const [tab, setTab] = useState<'with-me' | 'connected'>('with-me');
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | ShareCategory>('ALL');
   const [connections, setConnections] = useState<ShareConnectionItem[]>([]);
@@ -273,7 +283,7 @@ export default function SharedWithMePage() {
           <div>
             <h1 className="text-2xl font-bold text-slate-900">Shared &amp; Connected</h1>
             <p className="text-sm text-slate-600">
-              View Technical, Govt, University, Bank, NGO/INGO, Corporate/MNC, Defense, Healthcare/Pharma, RMG/Textile, Autonomous/Utility &amp; Media/Aviation/Hotel jobs shared with you, manage your share links, and see connected users.
+              View Technical, Govt, University, Bank, NGO/INGO, Corporate/MNC, Defense, Healthcare/Pharma, RMG/Textile, Autonomous/Utility, Media/Aviation/Hotel &amp; Research/Thesis/PhD entries shared with you, manage your share links, and see connected users.
             </p>
           </div>
 
@@ -294,8 +304,11 @@ export default function SharedWithMePage() {
                   { value: 'RMG', label: 'RMG & Textile' },
                   { value: 'AUTONOMOUS', label: 'Autonomous & Utility' },
                   { value: 'MEDIA_AVIATION', label: 'Media, Aviation & Hotel' },
+                  { value: 'RESEARCH', label: 'Research, Thesis & PhD' },
                 ] as const
-              ).map((opt) => (
+              )
+                .filter((opt) => opt.value === 'ALL' || isTrackerEnabled(user, opt.value))
+                .map((opt) => (
                 <button
                   key={opt.value}
                   type="button"
@@ -322,6 +335,8 @@ export default function SharedWithMePage() {
                                     ? 'bg-cyan-600 text-white'
                                   : opt.value === 'MEDIA_AVIATION'
                                     ? 'bg-fuchsia-600 text-white'
+                                  : opt.value === 'RESEARCH'
+                                    ? 'bg-indigo-600 text-white'
                                     : 'bg-slate-900 text-white'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
@@ -477,6 +492,8 @@ export default function SharedWithMePage() {
                                                 ? 'All Autonomous & Utility Circulars'
                                               : conn.shareLink.category === 'MEDIA_AVIATION'
                                                 ? 'All Media, Aviation & Hotel Circulars'
+                                              : conn.shareLink.category === 'RESEARCH'
+                                                ? 'All Research, Thesis & PhD Entries'
                                                 : 'All Applications'
                                   : `${
                                       (conn.shareLink.category === 'GOVT'
@@ -499,6 +516,8 @@ export default function SharedWithMePage() {
                                                     ? conn.shareLink._count?.autonomousJobs
                                                   : conn.shareLink.category === 'MEDIA_AVIATION'
                                                     ? conn.shareLink._count?.mediaAviationJobs
+                                                  : conn.shareLink.category === 'RESEARCH'
+                                                    ? conn.shareLink._count?.researchApps
                                                     : conn.shareLink._count?.applications) ?? 0
                                     } Selected`)}
                             </span>
@@ -567,6 +586,7 @@ export default function SharedWithMePage() {
                             RMG: 'RMG & Textile',
                             AUTONOMOUS: 'Autonomous & Utility',
                             MEDIA_AVIATION: 'Media, Aviation & Hotel',
+                            RESEARCH: 'Research, Thesis & PhD',
                           } as Record<ShareCategory, string>
                         )[categoryFilter]
                       } share links found.`}
@@ -608,6 +628,8 @@ export default function SharedWithMePage() {
                                               ? 'All Autonomous & Utility Circulars'
                                             : link.category === 'MEDIA_AVIATION'
                                               ? 'All Media, Aviation & Hotel Circulars'
+                                            : link.category === 'RESEARCH'
+                                              ? 'All Research, Thesis & PhD Entries'
                                               : 'All Applications'
                                 : link.category === 'GOVT'
                                   ? 'Selected Govt Circulars'
@@ -629,6 +651,8 @@ export default function SharedWithMePage() {
                                               ? 'Selected Autonomous & Utility Circulars'
                                             : link.category === 'MEDIA_AVIATION'
                                               ? 'Selected Media, Aviation & Hotel Circulars'
+                                            : link.category === 'RESEARCH'
+                                              ? 'Selected Research, Thesis & PhD Entries'
                                               : 'Selected Applications')}
                           </span>
                           <span

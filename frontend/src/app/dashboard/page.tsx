@@ -12,6 +12,7 @@ import {
   CheckCircle2,
   ChevronDown,
   Factory,
+  FlaskConical,
   Globe,
   GraduationCap,
   Landmark,
@@ -44,8 +45,11 @@ import { HealthcareJobModal } from '@/components/HealthcareJobModal';
 import { RmgJobModal } from '@/components/RmgJobModal';
 import { AutonomousJobModal } from '@/components/AutonomousJobModal';
 import { MediaAviationJobModal } from '@/components/MediaAviationJobModal';
+import { ResearchAppModal } from '@/components/ResearchAppModal';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { getCached, invalidateCache, setCached } from '@/lib/cache';
+import { useAuth } from '@/context/AuthContext';
+import { isTrackerEnabled } from '@/lib/trackers';
 import { DashboardSummary } from '@/types';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -59,6 +63,7 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 export default function DashboardPage() {
+  const { user } = useAuth();
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -73,6 +78,7 @@ export default function DashboardPage() {
   const [rmgModalOpen, setRmgModalOpen] = useState(false);
   const [autoModalOpen, setAutoModalOpen] = useState(false);
   const [maModalOpen, setMaModalOpen] = useState(false);
+  const [resModalOpen, setResModalOpen] = useState(false);
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
@@ -171,94 +177,126 @@ export default function DashboardPage() {
               </button>
               {viewMenuOpen && (
                 <div className="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
-                  <Link
-                    href="/applications"
-                    onClick={() => setViewMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
-                  >
-                    <Briefcase className="h-4 w-4 text-indigo-600" />
-                    Technical Jobs
-                  </Link>
-                  <Link
-                    href="/govt-jobs"
-                    onClick={() => setViewMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
-                  >
-                    <Landmark className="h-4 w-4 text-emerald-600" />
-                    Govt Jobs (BD)
-                  </Link>
-                  <Link
-                    href="/university-jobs"
-                    onClick={() => setViewMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700"
-                  >
-                    <GraduationCap className="h-4 w-4 text-violet-600" />
-                    University Jobs (BD)
-                  </Link>
-                  <Link
-                    href="/bank-jobs"
-                    onClick={() => setViewMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-amber-50 hover:text-amber-700"
-                  >
-                    <Building className="h-4 w-4 text-amber-600" />
-                    Bank Jobs (BD)
-                  </Link>
-                  <Link
-                    href="/ngo-jobs"
-                    onClick={() => setViewMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-700"
-                  >
-                    <Globe className="h-4 w-4 text-teal-600" />
-                    NGO / INGO / UN (BD)
-                  </Link>
-                  <Link
-                    href="/corporate-jobs"
-                    onClick={() => setViewMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-sky-50 hover:text-sky-700"
-                  >
-                    <Building2 className="h-4 w-4 text-sky-600" />
-                    Corporate / MNC (BD)
-                  </Link>
-                  <Link
-                    href="/defense-jobs"
-                    onClick={() => setViewMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
-                  >
-                    <Shield className="h-4 w-4 text-emerald-700" />
-                    Defense &amp; Forces (BD)
-                  </Link>
-                  <Link
-                    href="/healthcare-jobs"
-                    onClick={() => setViewMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-700"
-                  >
-                    <Stethoscope className="h-4 w-4 text-rose-600" />
-                    Healthcare &amp; Pharma (BD)
-                  </Link>
-                  <Link
-                    href="/rmg-jobs"
-                    onClick={() => setViewMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-orange-50 hover:text-orange-700"
-                  >
-                    <Factory className="h-4 w-4 text-orange-600" />
-                    RMG &amp; Textile (BD)
-                  </Link>
-                  <Link
-                    href="/autonomous-jobs"
-                    onClick={() => setViewMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-cyan-50 hover:text-cyan-700"
-                  >
-                    <Zap className="h-4 w-4 text-cyan-600" />
-                    Autonomous &amp; Utility (BD)
-                  </Link>
-                  <Link
-                    href="/media-aviation-jobs"
-                    onClick={() => setViewMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-fuchsia-50 hover:text-fuchsia-700"
-                  >
-                    <Plane className="h-4 w-4 text-fuchsia-600" />
-                    Media, Aviation &amp; Hotel (BD)
-                  </Link>
+                  {isTrackerEnabled(user, 'TECH') && (
+                    <Link
+                      href="/applications"
+                      onClick={() => setViewMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                    >
+                      <Briefcase className="h-4 w-4 text-indigo-600" />
+                      Technical Jobs
+                    </Link>
+                  )}
+                  {isTrackerEnabled(user, 'GOVT') && (
+                    <Link
+                      href="/govt-jobs"
+                      onClick={() => setViewMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
+                    >
+                      <Landmark className="h-4 w-4 text-emerald-600" />
+                      Govt Jobs (BD)
+                    </Link>
+                  )}
+                  {isTrackerEnabled(user, 'UNIVERSITY') && (
+                    <Link
+                      href="/university-jobs"
+                      onClick={() => setViewMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700"
+                    >
+                      <GraduationCap className="h-4 w-4 text-violet-600" />
+                      University Jobs (BD)
+                    </Link>
+                  )}
+                  {isTrackerEnabled(user, 'BANK') && (
+                    <Link
+                      href="/bank-jobs"
+                      onClick={() => setViewMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-amber-50 hover:text-amber-700"
+                    >
+                      <Building className="h-4 w-4 text-amber-600" />
+                      Bank Jobs (BD)
+                    </Link>
+                  )}
+                  {isTrackerEnabled(user, 'NGO') && (
+                    <Link
+                      href="/ngo-jobs"
+                      onClick={() => setViewMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-700"
+                    >
+                      <Globe className="h-4 w-4 text-teal-600" />
+                      NGO / INGO / UN (BD)
+                    </Link>
+                  )}
+                  {isTrackerEnabled(user, 'CORPORATE') && (
+                    <Link
+                      href="/corporate-jobs"
+                      onClick={() => setViewMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-sky-50 hover:text-sky-700"
+                    >
+                      <Building2 className="h-4 w-4 text-sky-600" />
+                      Corporate / MNC (BD)
+                    </Link>
+                  )}
+                  {isTrackerEnabled(user, 'DEFENSE') && (
+                    <Link
+                      href="/defense-jobs"
+                      onClick={() => setViewMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
+                    >
+                      <Shield className="h-4 w-4 text-emerald-700" />
+                      Defense &amp; Forces (BD)
+                    </Link>
+                  )}
+                  {isTrackerEnabled(user, 'HEALTHCARE') && (
+                    <Link
+                      href="/healthcare-jobs"
+                      onClick={() => setViewMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-700"
+                    >
+                      <Stethoscope className="h-4 w-4 text-rose-600" />
+                      Healthcare &amp; Pharma (BD)
+                    </Link>
+                  )}
+                  {isTrackerEnabled(user, 'RMG') && (
+                    <Link
+                      href="/rmg-jobs"
+                      onClick={() => setViewMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-orange-50 hover:text-orange-700"
+                    >
+                      <Factory className="h-4 w-4 text-orange-600" />
+                      RMG &amp; Textile (BD)
+                    </Link>
+                  )}
+                  {isTrackerEnabled(user, 'AUTONOMOUS') && (
+                    <Link
+                      href="/autonomous-jobs"
+                      onClick={() => setViewMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-cyan-50 hover:text-cyan-700"
+                    >
+                      <Zap className="h-4 w-4 text-cyan-600" />
+                      Autonomous &amp; Utility (BD)
+                    </Link>
+                  )}
+                  {isTrackerEnabled(user, 'MEDIA_AVIATION') && (
+                    <Link
+                      href="/media-aviation-jobs"
+                      onClick={() => setViewMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-fuchsia-50 hover:text-fuchsia-700"
+                    >
+                      <Plane className="h-4 w-4 text-fuchsia-600" />
+                      Media, Aviation &amp; Hotel (BD)
+                    </Link>
+                  )}
+                  {isTrackerEnabled(user, 'RESEARCH') && (
+                    <Link
+                      href="/research-projects"
+                      onClick={() => setViewMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                    >
+                      <FlaskConical className="h-4 w-4 text-indigo-600" />
+                      Research, Thesis &amp; PhD
+                    </Link>
+                  )}
                 </div>
               )}
             </div>
@@ -279,127 +317,162 @@ export default function DashboardPage() {
               </button>
               {addMenuOpen && (
                 <div className="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddMenuOpen(false);
-                      setModalOpen(true);
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
-                  >
-                    <Briefcase className="h-4 w-4 text-indigo-600" />
-                    Technical Job
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddMenuOpen(false);
-                      setGovtModalOpen(true);
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
-                  >
-                    <Landmark className="h-4 w-4 text-emerald-600" />
-                    Govt Job Circular
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddMenuOpen(false);
-                      setUnivModalOpen(true);
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700"
-                  >
-                    <GraduationCap className="h-4 w-4 text-violet-600" />
-                    University Job Circular
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddMenuOpen(false);
-                      setBankModalOpen(true);
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-amber-50 hover:text-amber-700"
-                  >
-                    <Building className="h-4 w-4 text-amber-600" />
-                    Bank Job Circular
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddMenuOpen(false);
-                      setNgoModalOpen(true);
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-700"
-                  >
-                    <Globe className="h-4 w-4 text-teal-600" />
-                    NGO / INGO / UN Circular
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddMenuOpen(false);
-                      setCorpModalOpen(true);
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-sky-50 hover:text-sky-700"
-                  >
-                    <Building2 className="h-4 w-4 text-sky-600" />
-                    Corporate / MNC Circular
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddMenuOpen(false);
-                      setDefModalOpen(true);
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
-                  >
-                    <Shield className="h-4 w-4 text-emerald-700" />
-                    Defense / Law Circular
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddMenuOpen(false);
-                      setHcModalOpen(true);
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-700"
-                  >
-                    <Stethoscope className="h-4 w-4 text-rose-600" />
-                    Healthcare / Pharma Circular
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddMenuOpen(false);
-                      setRmgModalOpen(true);
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-orange-50 hover:text-orange-700"
-                  >
-                    <Factory className="h-4 w-4 text-orange-600" />
-                    RMG / Textile Circular
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddMenuOpen(false);
-                      setAutoModalOpen(true);
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-cyan-50 hover:text-cyan-700"
-                  >
-                    <Zap className="h-4 w-4 text-cyan-600" />
-                    Autonomous / Utility Circular
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddMenuOpen(false);
-                      setMaModalOpen(true);
-                    }}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-fuchsia-50 hover:text-fuchsia-700"
-                  >
-                    <Plane className="h-4 w-4 text-fuchsia-600" />
-                    Media / Aviation / Hotel Circular
-                  </button>
+                  {isTrackerEnabled(user, 'TECH') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddMenuOpen(false);
+                        setModalOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                    >
+                      <Briefcase className="h-4 w-4 text-indigo-600" />
+                      Technical Job
+                    </button>
+                  )}
+                  {isTrackerEnabled(user, 'GOVT') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddMenuOpen(false);
+                        setGovtModalOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
+                    >
+                      <Landmark className="h-4 w-4 text-emerald-600" />
+                      Govt Job Circular
+                    </button>
+                  )}
+                  {isTrackerEnabled(user, 'UNIVERSITY') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddMenuOpen(false);
+                        setUnivModalOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-violet-50 hover:text-violet-700"
+                    >
+                      <GraduationCap className="h-4 w-4 text-violet-600" />
+                      University Job Circular
+                    </button>
+                  )}
+                  {isTrackerEnabled(user, 'BANK') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddMenuOpen(false);
+                        setBankModalOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-amber-50 hover:text-amber-700"
+                    >
+                      <Building className="h-4 w-4 text-amber-600" />
+                      Bank Job Circular
+                    </button>
+                  )}
+                  {isTrackerEnabled(user, 'NGO') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddMenuOpen(false);
+                        setNgoModalOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-teal-50 hover:text-teal-700"
+                    >
+                      <Globe className="h-4 w-4 text-teal-600" />
+                      NGO / INGO / UN Circular
+                    </button>
+                  )}
+                  {isTrackerEnabled(user, 'CORPORATE') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddMenuOpen(false);
+                        setCorpModalOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-sky-50 hover:text-sky-700"
+                    >
+                      <Building2 className="h-4 w-4 text-sky-600" />
+                      Corporate / MNC Circular
+                    </button>
+                  )}
+                  {isTrackerEnabled(user, 'DEFENSE') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddMenuOpen(false);
+                        setDefModalOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700"
+                    >
+                      <Shield className="h-4 w-4 text-emerald-700" />
+                      Defense / Law Circular
+                    </button>
+                  )}
+                  {isTrackerEnabled(user, 'HEALTHCARE') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddMenuOpen(false);
+                        setHcModalOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-700"
+                    >
+                      <Stethoscope className="h-4 w-4 text-rose-600" />
+                      Healthcare / Pharma Circular
+                    </button>
+                  )}
+                  {isTrackerEnabled(user, 'RMG') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddMenuOpen(false);
+                        setRmgModalOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-orange-50 hover:text-orange-700"
+                    >
+                      <Factory className="h-4 w-4 text-orange-600" />
+                      RMG / Textile Circular
+                    </button>
+                  )}
+                  {isTrackerEnabled(user, 'AUTONOMOUS') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddMenuOpen(false);
+                        setAutoModalOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-cyan-50 hover:text-cyan-700"
+                    >
+                      <Zap className="h-4 w-4 text-cyan-600" />
+                      Autonomous / Utility Circular
+                    </button>
+                  )}
+                  {isTrackerEnabled(user, 'MEDIA_AVIATION') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddMenuOpen(false);
+                        setMaModalOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-fuchsia-50 hover:text-fuchsia-700"
+                    >
+                      <Plane className="h-4 w-4 text-fuchsia-600" />
+                      Media / Aviation / Hotel Circular
+                    </button>
+                  )}
+                  {isTrackerEnabled(user, 'RESEARCH') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddMenuOpen(false);
+                        setResModalOpen(true);
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                    >
+                      <FlaskConical className="h-4 w-4 text-indigo-600" />
+                      Research / Thesis / PhD
+                    </button>
+                  )}
                 </div>
               )}
             </div>
@@ -650,6 +723,15 @@ export default function DashboardPage() {
         onClose={() => setMaModalOpen(false)}
         onSaved={() => {
           invalidateCache('media_aviation_jobs_list');
+          loadSummary();
+        }}
+      />
+
+      <ResearchAppModal
+        open={resModalOpen}
+        onClose={() => setResModalOpen(false)}
+        onSaved={() => {
+          invalidateCache('research_apps_list');
           loadSummary();
         }}
       />

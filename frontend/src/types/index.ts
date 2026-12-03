@@ -32,6 +32,7 @@ export interface User {
   locationName?: string | null;
   locationLat?: number | null;
   locationLng?: number | null;
+  enabledTrackers?: ShareCategory[];
   createdAt?: string;
   lastLoginAt?: string | null;
 }
@@ -127,7 +128,8 @@ export type ShareCategory =
   | 'HEALTHCARE'
   | 'RMG'
   | 'AUTONOMOUS'
-  | 'MEDIA_AVIATION';
+  | 'MEDIA_AVIATION'
+  | 'RESEARCH';
 
 export interface PublicOwnerProfile {
   id: string;
@@ -164,6 +166,7 @@ export interface ShareLinkItem {
     rmgJobs?: number;
     autonomousJobs?: number;
     mediaAviationJobs?: number;
+    researchApps?: number;
     connections: number;
   };
 }
@@ -195,6 +198,7 @@ export interface ShareConnectionItem {
       rmgJobs?: number;
       autonomousJobs?: number;
       mediaAviationJobs?: number;
+      researchApps?: number;
     };
   };
 }
@@ -866,4 +870,75 @@ export interface RmgJobApplication {
   isOverdue: boolean;
   msRemaining: number;
   compliance: RmgComplianceFlags;
+}
+
+export type ResearchTrack =
+  | 'PHD_APPLICATION'
+  | 'MASTERS_THESIS'
+  | 'UNDERGRAD_THESIS'
+  | 'RESEARCH_PROJECT'
+  | 'POSTDOC_FELLOWSHIP';
+
+export type ResearchFundingType =
+  | 'FULLY_FUNDED_GRA_TA'
+  | 'FELLOWSHIP_SCHOLARSHIP'
+  | 'UNIVERSITY_GRANT'
+  | 'SELF_FUNDED_OR_UNPAID'
+  | 'CONFERENCE_TRAVEL_GRANT';
+
+export type ResearchOutreachStatus =
+  | 'NOT_CONTACTED'
+  | 'EMAIL_SENT'
+  | 'FOLLOW_UP_SENT'
+  | 'POSITIVE_REPLY'
+  | 'SUPERVISOR_CONFIRMED'
+  | 'NO_VACANCY_OR_DECLINED';
+
+export type ResearchAppStatus =
+  | 'SHORTLISTED_EXPLORING'
+  | 'SUPERVISOR_OUTREACH'
+  | 'PROPOSAL_SOP_DRAFTING'
+  | 'SUBMITTED'
+  | 'INTERVIEW_OR_DEFENSE'
+  | 'DATA_OR_LAB_EXECUTION'
+  | 'OFFER_OR_COMPLETED'
+  | 'REJECTED_OR_DROPPED';
+
+export interface ResearchComplianceFlags {
+  needsSupervisorOutreach: boolean;
+  isFundedTrack: boolean;
+  requiresEthicsOrIrb: boolean;
+  hasPendingSopOrLor: boolean;
+  reminders: string[];
+}
+
+export interface ResearchApplication {
+  id: string;
+  userId: string;
+  institutionName: string;
+  projectTitle: string;
+  track: ResearchTrack;
+  researchArea: string | null;
+  supervisorName: string | null;
+  supervisorEmail: string | null;
+  outreachStatus: ResearchOutreachStatus;
+  fundingType: ResearchFundingType;
+  stipendOrGrant: string | null;
+  proposalOrSopStatus: string | null;
+  lorStatus: string | null;
+  testScoresReq: string | null;
+  methodologyOrTools: string | null;
+  ethicsOrIrbReq: boolean;
+  feeWaiverOrFee: string | null;
+  countryOrLocation: string | null;
+  portalUrl: string | null;
+  circularUrl: string | null;
+  closingDate: string;
+  status: ResearchAppStatus;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  isOverdue: boolean;
+  msRemaining: number;
+  compliance: ResearchComplianceFlags;
 }

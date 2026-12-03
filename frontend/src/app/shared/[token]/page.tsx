@@ -14,6 +14,7 @@ import {
   Eye,
   Factory,
   FileText,
+  FlaskConical,
   Globe,
   GraduationCap,
   Landmark,
@@ -56,6 +57,8 @@ import { AutonomousJobModal } from '@/components/AutonomousJobModal';
 import { AutonomousJobDetailModal } from '@/components/AutonomousJobDetailModal';
 import { MediaAviationJobModal } from '@/components/MediaAviationJobModal';
 import { MediaAviationJobDetailModal } from '@/components/MediaAviationJobDetailModal';
+import { ResearchAppModal } from '@/components/ResearchAppModal';
+import { ResearchAppDetailModal } from '@/components/ResearchAppDetailModal';
 import {
   Application,
   ApplicationStatus,
@@ -77,6 +80,8 @@ import {
   NgoJobApplication,
   NgoJobStatus,
   PublicOwnerProfile,
+  ResearchAppStatus,
+  ResearchApplication,
   RmgJobApplication,
   RmgJobStatus,
   ShareCategory,
@@ -108,6 +113,7 @@ interface SharedPayload {
   rmgJobs?: RmgJobApplication[];
   autonomousJobs?: AutonomousJobApplication[];
   mediaAviationJobs?: MediaAviationJobApplication[];
+  researchApps?: ResearchApplication[];
 }
 
 const TIER_LABELS: Record<CompanyTier, { label: string; badge: string; accent: string }> = {
@@ -225,6 +231,17 @@ const MA_STATUS_OPTIONS: { value: MediaAviationJobStatus; label: string; pill: s
   { value: 'REJECTED', label: 'Rejected', pill: 'border-rose-200 bg-rose-50 text-rose-700' },
 ];
 
+const RESEARCH_STATUS_OPTIONS: { value: ResearchAppStatus; label: string; pill: string }[] = [
+  { value: 'SHORTLISTED_EXPLORING', label: 'Shortlisted / Exploring', pill: 'border-slate-300 bg-slate-100 text-slate-700' },
+  { value: 'SUPERVISOR_OUTREACH', label: 'Supervisor Outreach', pill: 'border-blue-200 bg-blue-50 text-blue-700' },
+  { value: 'PROPOSAL_SOP_DRAFTING', label: 'Proposal / SOP / LORs', pill: 'border-indigo-200 bg-indigo-50 text-indigo-700' },
+  { value: 'SUBMITTED', label: 'Submitted / Enrolled', pill: 'border-purple-200 bg-purple-50 text-purple-700' },
+  { value: 'INTERVIEW_OR_DEFENSE', label: 'PI Interview / Defense', pill: 'border-amber-200 bg-amber-50 text-amber-800' },
+  { value: 'DATA_OR_LAB_EXECUTION', label: 'Data / Lab Execution', pill: 'border-cyan-200 bg-cyan-50 text-cyan-800' },
+  { value: 'OFFER_OR_COMPLETED', label: 'Offer / Completed', pill: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
+  { value: 'REJECTED_OR_DROPPED', label: 'Rejected / Dropped', pill: 'border-rose-200 bg-rose-50 text-rose-700' },
+];
+
 const RMG_STATUS_OPTIONS: { value: RmgJobStatus; label: string; pill: string }[] = [
   { value: 'NOT_APPLIED_YET', label: 'Not applied yet', pill: 'border-slate-300 bg-slate-100 text-slate-700' },
   { value: 'APPLIED', label: 'Applied', pill: 'border-blue-200 bg-blue-50 text-blue-700' },
@@ -297,6 +314,9 @@ function SharedApplicationsContent() {
   const [selectedMaJob, setSelectedMaJob] = useState<MediaAviationJobApplication | null>(null);
   const [maModalOpen, setMaModalOpen] = useState(false);
   const [editingMaJob, setEditingMaJob] = useState<MediaAviationJobApplication | null>(null);
+  const [selectedResApp, setSelectedResApp] = useState<ResearchApplication | null>(null);
+  const [resModalOpen, setResModalOpen] = useState(false);
+  const [editingResApp, setEditingResApp] = useState<ResearchApplication | null>(null);
 
   const loadShared = useCallback(async () => {
     if (!token) return;
@@ -326,6 +346,7 @@ function SharedApplicationsContent() {
   const isRmg = data?.share.category === 'RMG';
   const isAuto = data?.share.category === 'AUTONOMOUS';
   const isMediaAviation = data?.share.category === 'MEDIA_AVIATION';
+  const isResearch = data?.share.category === 'RESEARCH';
   const govtJobs = data?.govtJobs ?? [];
   const universityJobs = data?.universityJobs ?? [];
   const bankJobs = data?.bankJobs ?? [];
@@ -377,6 +398,46 @@ function SharedApplicationsContent() {
   };
 
   const autonomousJobs = data?.autonomousJobs ?? [];
+  const researchApps = data?.researchApps ?? [];
+
+  const handleResStatusChange = async (appId: string, status: ResearchAppStatus) => {
+    if (!canEdit) return;
+    try {
+      await api.patch(`/shares/public/${token}/research-apps/${appId}`, { status });
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              researchApps: (prev.researchApps ?? []).map((a) =>
+                a.id === appId ? { ...a, status } : a
+              ),
+            }
+          : prev
+      );
+      setNotice('Status updated.');
+    } catch (err) {
+      setError(getApiErrorMessage(err));
+    }
+  };
+
+  const handleDeleteResApp = async (app: ResearchApplication) => {
+    if (!canEdit) return;
+    if (!window.confirm(`Delete "${app.projectTitle}" (${app.institutionName})?`)) return;
+    try {
+      await api.delete(`/shares/public/${token}/research-apps/${app.id}`);
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              researchApps: (prev.researchApps ?? []).filter((a) => a.id !== app.id),
+            }
+          : prev
+      );
+      setNotice('Research / Thesis / PhD entry deleted.');
+    } catch (err) {
+      setError(getApiErrorMessage(err));
+    }
+  };
 
   const handleAutoStatusChange = async (jobId: string, status: AutonomousJobStatus) => {
     if (!canEdit) return;
@@ -932,6 +993,8 @@ function SharedApplicationsContent() {
                                     ? `${data.owner.name}'s Shared Autonomous & Utility Circulars`
                                   : isMediaAviation
                                     ? `${data.owner.name}'s Shared Media, Aviation & Hotel Circulars`
+                                  : isResearch
+                                    ? `${data.owner.name}'s Shared Research, Thesis & PhD Tracker`
                                     : `${data.owner.name}'s Shared Job Applications`)}
                   </h2>
                   <p className="text-xs text-slate-500">
@@ -955,6 +1018,8 @@ function SharedApplicationsContent() {
                                   ? `Showing ${autonomousJobs.length} autonomous/utility circular(s)`
                                 : isMediaAviation
                                   ? `Showing ${mediaAviationJobs.length} media/aviation/hotel circular(s)`
+                                : isResearch
+                                  ? `Showing ${researchApps.length} research/thesis/PhD entry(s)`
                                   : `Showing ${data.applications.length} application(s)`}
                   </p>
                 </div>
@@ -993,6 +1058,9 @@ function SharedApplicationsContent() {
                       } else if (isMediaAviation) {
                         setEditingMaJob(null);
                         setMaModalOpen(true);
+                      } else if (isResearch) {
+                        setEditingResApp(null);
+                        setResModalOpen(true);
                       } else {
                         setEditingApp(null);
                         setModalOpen(true);
@@ -1001,7 +1069,7 @@ function SharedApplicationsContent() {
                     className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
                   >
                     <Plus className="h-4 w-4" />
-                    {isGovt || isUniv || isBank || isNgo || isCorp || isDef || isHealthcare || isRmg || isAuto || isMediaAviation
+                    {isGovt || isUniv || isBank || isNgo || isCorp || isDef || isHealthcare || isRmg || isAuto || isMediaAviation || isResearch
                       ? 'Add Circular'
                       : 'Add Application'}
                   </button>
@@ -1267,6 +1335,138 @@ function SharedApplicationsContent() {
                                   type="button"
                                   aria-label={`Delete ${job.postName}`}
                                   onClick={() => handleDeleteMaJob(job)}
+                                  className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )
+              ) : isResearch ? (
+                researchApps.length === 0 ? (
+                  <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-sm text-slate-500">
+                    No research, thesis, or PhD entries in this shared list yet.
+                  </div>
+                ) : (
+                  <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    {researchApps.map((app) => {
+                      const statusInfo =
+                        RESEARCH_STATUS_OPTIONS.find((s) => s.value === app.status) ??
+                        RESEARCH_STATUS_OPTIONS[0];
+                      const isTerminal =
+                        app.status === 'OFFER_OR_COMPLETED' || app.status === 'REJECTED_OR_DROPPED';
+
+                      return (
+                        <article
+                          key={app.id}
+                          onClick={() => setSelectedResApp(app)}
+                          className="group relative min-w-0 flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg"
+                        >
+                          <div className="h-1.5 w-full bg-gradient-to-r from-indigo-500 to-violet-600" />
+
+                          <div className="flex flex-1 flex-col p-5 space-y-3.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-start gap-2.5 min-w-0">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200">
+                                  <FlaskConical className="h-5 w-5" />
+                                </div>
+                                <div className="min-w-0">
+                                  <h3 className="truncate text-base font-bold text-slate-900 group-hover:text-indigo-700">
+                                    {app.projectTitle}
+                                  </h3>
+                                  <p className="truncate text-xs font-medium text-slate-600">
+                                    {app.institutionName}
+                                  </p>
+                                </div>
+                              </div>
+                              <span className="shrink-0 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-800">
+                                {app.track.replaceAll('_', ' ')}
+                              </span>
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              {canEdit ? (
+                                <div onClick={(e) => e.stopPropagation()}>
+                                  <select
+                                    aria-label={`Status for ${app.projectTitle}`}
+                                    value={app.status}
+                                    onChange={(e) =>
+                                      handleResStatusChange(app.id, e.target.value as ResearchAppStatus)
+                                    }
+                                    className={`rounded-full border px-2.5 py-1 text-xs font-semibold focus:outline-none ${statusInfo.pill}`}
+                                  >
+                                    {RESEARCH_STATUS_OPTIONS.map((opt) => (
+                                      <option key={opt.value} value={opt.value}>
+                                        {opt.label}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              ) : (
+                                <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${statusInfo.pill}`}>
+                                  {statusInfo.label}
+                                </span>
+                              )}
+                              <CountdownBadge
+                                deadline={app.closingDate}
+                                status={isTerminal ? 'OFFER_RECEIVED' : 'APPLIED'}
+                              />
+                            </div>
+
+                            <div className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs space-y-1.5 text-slate-700">
+                              <div className="truncate">
+                                <span className="font-semibold">Supervisor:</span>{' '}
+                                {app.supervisorName || 'TBD'} ({app.outreachStatus.replaceAll('_', ' ')})
+                              </div>
+                              <div className="truncate">
+                                <span className="font-semibold">Funding:</span>{' '}
+                                {app.stipendOrGrant || app.fundingType.replaceAll('_', ' ')}
+                              </div>
+                              <div className="text-[11px] text-slate-500">
+                                Deadline: {new Date(app.closingDate).toLocaleString()}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-5 py-2.5"
+                          >
+                            {app.portalUrl ? (
+                              <a
+                                href={app.portalUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+                              >
+                                Open Portal <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
+                            ) : (
+                              <span className="text-xs text-slate-400">Click card for details</span>
+                            )}
+
+                            {canEdit && (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  aria-label={`Edit ${app.projectTitle}`}
+                                  onClick={() => {
+                                    setEditingResApp(app);
+                                    setResModalOpen(true);
+                                  }}
+                                  className="rounded-lg p-1.5 text-slate-500 hover:bg-white hover:text-indigo-600"
+                                >
+                                  <Pencil className="h-4 w-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  aria-label={`Delete ${app.projectTitle}`}
+                                  onClick={() => handleDeleteResApp(app)}
                                   className="rounded-lg p-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600"
                                 >
                                   <Trash2 className="h-4 w-4" />
@@ -2824,6 +3024,31 @@ function SharedApplicationsContent() {
           initial={editingMaJob}
           shareToken={token}
           onClose={() => setMaModalOpen(false)}
+          onSaved={loadShared}
+        />
+      )}
+
+      <ResearchAppDetailModal
+        app={selectedResApp}
+        canEdit={Boolean(canEdit)}
+        onClose={() => setSelectedResApp(null)}
+        onEdit={(app) => {
+          if (!canEdit) return;
+          setEditingResApp(app);
+          setResModalOpen(true);
+        }}
+        onDelete={(app) => {
+          if (!canEdit) return;
+          handleDeleteResApp(app);
+        }}
+      />
+
+      {canEdit && isResearch && (
+        <ResearchAppModal
+          open={resModalOpen}
+          initial={editingResApp}
+          shareToken={token}
+          onClose={() => setResModalOpen(false)}
           onSaved={loadShared}
         />
       )}

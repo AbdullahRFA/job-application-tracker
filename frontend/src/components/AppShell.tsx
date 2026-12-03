@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { getDefaultTrackerHref } from '@/lib/trackers';
 import { RoleName } from '@/types';
 
 interface AppShellProps {
@@ -68,9 +69,11 @@ export function AppShell({ children, allowedRoles }: AppShellProps) {
 
   const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN';
 
+  const applicationsHref = getDefaultTrackerHref(user);
+
   const navItems = [
     { href: '/dashboard', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
-    { href: '/applications', label: 'Applications', shortLabel: 'Jobs', icon: Briefcase },
+    { href: applicationsHref, label: 'Applications', shortLabel: 'Jobs', icon: Briefcase },
     { href: '/shared-with-me', label: 'Shared With Me', shortLabel: 'Shared', icon: Users },
     { href: '/profile', label: 'Profile & Privacy', shortLabel: 'Profile', icon: UserCircle },
     ...(isAdmin ? [{ href: '/admin', label: 'Admin Console', shortLabel: 'Admin', icon: ShieldCheck }] : []),
@@ -79,8 +82,10 @@ export function AppShell({ children, allowedRoles }: AppShellProps) {
   const isNavActive = (href: string) =>
     pathname === href ||
     pathname.startsWith(`${href}/`) ||
-    (href === '/applications' &&
-      (pathname === '/govt-jobs' ||
+    (href === applicationsHref &&
+      (pathname === '/applications' ||
+        pathname.startsWith('/applications/') ||
+        pathname === '/govt-jobs' ||
         pathname.startsWith('/govt-jobs/') ||
         pathname === '/university-jobs' ||
         pathname.startsWith('/university-jobs/') ||
@@ -99,7 +104,9 @@ export function AppShell({ children, allowedRoles }: AppShellProps) {
         pathname === '/autonomous-jobs' ||
         pathname.startsWith('/autonomous-jobs/') ||
         pathname === '/media-aviation-jobs' ||
-        pathname.startsWith('/media-aviation-jobs/')));
+        pathname.startsWith('/media-aviation-jobs/') ||
+        pathname === '/research-projects' ||
+        pathname.startsWith('/research-projects/')));
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">

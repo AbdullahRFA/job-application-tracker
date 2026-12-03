@@ -24,6 +24,7 @@ import {
   HealthcareJobApplication,
   MediaAviationJobApplication,
   NgoJobApplication,
+  ResearchApplication,
   RmgJobApplication,
   ShareCategory,
   ShareLinkItem,
@@ -46,6 +47,7 @@ interface ShareApplicationsModalProps {
   rmgJobs?: RmgJobApplication[];
   autonomousJobs?: AutonomousJobApplication[];
   mediaAviationJobs?: MediaAviationJobApplication[];
+  researchApps?: ResearchApplication[];
   preselectedIds?: string[];
   onClose: () => void;
 }
@@ -64,6 +66,7 @@ export function ShareApplicationsModal({
   rmgJobs = [],
   autonomousJobs = [],
   mediaAviationJobs = [],
+  researchApps = [],
   preselectedIds = [],
   onClose,
 }: ShareApplicationsModalProps) {
@@ -77,6 +80,7 @@ export function ShareApplicationsModal({
   const isRmg = category === 'RMG';
   const isAuto = category === 'AUTONOMOUS';
   const isMediaAviation = category === 'MEDIA_AVIATION';
+  const isResearch = category === 'RESEARCH';
   const totalCount = isGovt
     ? govtJobs.length
     : isUniv
@@ -97,6 +101,8 @@ export function ShareApplicationsModal({
                 ? autonomousJobs.length
               : isMediaAviation
                 ? mediaAviationJobs.length
+              : isResearch
+                ? researchApps.length
                 : applications.length;
   const [title, setTitle] = useState('');
   const [scope, setScope] = useState<ShareScope>('ALL');
@@ -180,6 +186,8 @@ export function ShareApplicationsModal({
                         ? 'autonomous/utility circular'
                       : isMediaAviation
                         ? 'media/aviation/hospitality circular'
+                      : isResearch
+                        ? 'research/thesis/PhD entry'
                         : 'application'
         } to share.`
       );
@@ -214,6 +222,8 @@ export function ShareApplicationsModal({
                         ? { autonomousJobIds: selectedIds }
                       : isMediaAviation
                         ? { mediaAviationJobIds: selectedIds }
+                      : isResearch
+                        ? { researchAppIds: selectedIds }
                         : { applicationIds: selectedIds }
           : {}),
       });
@@ -410,6 +420,8 @@ export function ShareApplicationsModal({
                               ? 'Choose autonomous/utility circulars to include:'
                             : isMediaAviation
                               ? 'Choose media/aviation/hospitality circulars to include:'
+                            : isResearch
+                              ? 'Choose research/thesis/PhD entries to include:'
                               : 'Choose applications to include:'}
               </p>
               <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2.5">
@@ -435,7 +447,9 @@ export function ShareApplicationsModal({
                                       ? 'No autonomous/utility circulars available.'
                                       : isMediaAviation
                                         ? 'No media/aviation/hospitality circulars available.'
-                                        : 'No applications available.'}
+                                        : isResearch
+                                          ? 'No research/thesis/PhD entries available.'
+                                          : 'No applications available.'}
                   </p>
                 ) : isHealthcare ? (
                   healthcareJobs.map((job) => (
@@ -467,6 +481,22 @@ export function ShareApplicationsModal({
                       />
                       <span className="font-semibold text-slate-900">{job.postName}</span>
                       <span className="text-slate-500">— {job.organizationName}</span>
+                    </label>
+                  ))
+                ) : isResearch ? (
+                  researchApps.map((item) => (
+                    <label
+                      key={item.id}
+                      className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-xs hover:bg-slate-50 cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(item.id)}
+                        onChange={() => toggleAppId(item.id)}
+                        className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                      />
+                      <span className="font-semibold text-slate-900">{item.projectTitle}</span>
+                      <span className="text-slate-500">— {item.institutionName}</span>
                     </label>
                   ))
                 ) : isAuto ? (
@@ -669,6 +699,8 @@ export function ShareApplicationsModal({
                             ? 'autonomous/utility '
                           : isMediaAviation
                             ? 'media/aviation/hospitality '
+                          : isResearch
+                            ? 'research/thesis/PhD '
                             : ''}
               share links yet.
             </p>
@@ -706,6 +738,8 @@ export function ShareApplicationsModal({
                                           ? 'All Autonomous & Utility Circulars'
                                         : isMediaAviation
                                           ? 'All Media, Aviation & Hotel Circulars'
+                                        : isResearch
+                                          ? 'All Research, Thesis & PhD Entries'
                                           : 'All Applications'
                             : isGovt
                               ? 'Selected Govt Circulars'
@@ -727,6 +761,8 @@ export function ShareApplicationsModal({
                                           ? 'Selected Autonomous & Utility Circulars'
                                         : isMediaAviation
                                           ? 'Selected Media, Aviation & Hotel Circulars'
+                                        : isResearch
+                                          ? 'Selected Research, Thesis & PhD Entries'
                                           : 'Selected Applications')}
                       </span>
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
@@ -753,6 +789,8 @@ export function ShareApplicationsModal({
                                             ? link._count?.autonomousJobs
                                           : isMediaAviation
                                             ? link._count?.mediaAviationJobs
+                                          : isResearch
+                                            ? link._count?.researchApps
                                             : link._count?.applications) ?? 0
                             } selected`}
                       </span>
