@@ -179,3 +179,28 @@ test('createShareSchema validates DEFENSE category and defenseJobIds for SELECTE
   });
   assert.equal(defSelectedValid.success, true);
 });
+
+test('createShareSchema validates HEALTHCARE category and healthcareJobIds for SELECTED scope', () => {
+  const hcAllValid = createShareSchema.safeParse({
+    category: ShareCategory.HEALTHCARE,
+    scope: ShareScope.ALL,
+    permission: SharePermission.VIEW,
+  });
+  assert.equal(hcAllValid.success, true);
+
+  const hcSelectedMissing = createShareSchema.safeParse({
+    category: ShareCategory.HEALTHCARE,
+    scope: ShareScope.SELECTED,
+    permission: SharePermission.EDIT,
+    healthcareJobIds: [],
+  });
+  assert.equal(hcSelectedMissing.success, false);
+
+  const hcSelectedValid = createShareSchema.safeParse({
+    category: ShareCategory.HEALTHCARE,
+    scope: ShareScope.SELECTED,
+    permission: SharePermission.EDIT,
+    healthcareJobIds: ['550e8400-e29b-41d4-a716-446655440000'],
+  });
+  assert.equal(hcSelectedValid.success, true);
+});

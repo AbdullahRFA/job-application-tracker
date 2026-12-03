@@ -6,6 +6,7 @@ import {
   createSharedCorporateJob,
   createSharedDefenseJob,
   createSharedGovtJob,
+  createSharedHealthcareJob,
   createSharedNgoJob,
   createSharedUniversityJob,
   deleteShareLink,
@@ -14,6 +15,7 @@ import {
   deleteSharedCorporateJob,
   deleteSharedDefenseJob,
   deleteSharedGovtJob,
+  deleteSharedHealthcareJob,
   deleteSharedNgoJob,
   deleteSharedUniversityJob,
   getPublicShare,
@@ -26,6 +28,7 @@ import {
   updateSharedCorporateJob,
   updateSharedDefenseJob,
   updateSharedGovtJob,
+  updateSharedHealthcareJob,
   updateSharedNgoJob,
   updateSharedUniversityJob,
 } from '../controllers/shareController';
@@ -56,6 +59,9 @@ router.delete('/public/:token/corporate-jobs/:jobId', optionalAuthenticate, dele
 router.post('/public/:token/defense-jobs', optionalAuthenticate, createSharedDefenseJob);
 router.patch('/public/:token/defense-jobs/:jobId', optionalAuthenticate, updateSharedDefenseJob);
 router.delete('/public/:token/defense-jobs/:jobId', optionalAuthenticate, deleteSharedDefenseJob);
+router.post('/public/:token/healthcare-jobs', optionalAuthenticate, createSharedHealthcareJob);
+router.patch('/public/:token/healthcare-jobs/:jobId', optionalAuthenticate, updateSharedHealthcareJob);
+router.delete('/public/:token/healthcare-jobs/:jobId', optionalAuthenticate, deleteSharedHealthcareJob);
 
 // Authenticated owner & viewer routes
 router.use(authenticate, requireVerifiedEmail);
