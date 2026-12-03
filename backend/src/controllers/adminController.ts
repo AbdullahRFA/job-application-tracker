@@ -45,6 +45,10 @@ export async function getAdminOverview(_req: Request, res: Response, next: NextF
       totalShareLinks,
       activeShareLinks,
       totalShareConnections,
+      totalWebsiteVisits,
+      visitsLast7Days,
+      uniqueVisitorGroups,
+      loggedInUsersCount,
       recentActivities,
       userPreferencesRows,
     ] = await Promise.all([
@@ -68,6 +72,10 @@ export async function getAdminOverview(_req: Request, res: Response, next: NextF
       prisma.shareLink.count(),
       prisma.shareLink.count({ where: { isActive: true } }),
       prisma.shareConnection.count(),
+      prisma.siteVisit.count(),
+      prisma.siteVisit.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
+      prisma.siteVisit.groupBy({ by: ['visitorKey'] }),
+      prisma.user.count({ where: { deletedAt: null, lastLoginAt: { not: null } } }),
       prisma.activityLog.findMany({
         where: { timestamp: { gte: fourteenDaysAgo } },
         select: { actionType: true, timestamp: true },
@@ -144,6 +152,10 @@ export async function getAdminOverview(_req: Request, res: Response, next: NextF
           totalShareLinks,
           activeShareLinks,
           totalShareConnections,
+          totalWebsiteVisits,
+          uniqueWebsiteVisitors: uniqueVisitorGroups.length,
+          visitsLast7Days,
+          loggedInUsersCount,
         },
         trackerBreakdown,
         userPurposeStats,
@@ -1242,6 +1254,70 @@ export async function deleteTrackerRecordAdmin(req: Request, res: Response, next
     res.status(200).json({
       success: true,
       message: `Deleted ${category} record`,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getUserProfileByAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const targetUserId = String(req.params.id);
+    const user = await prisma.user.findUnique({
+      where: { id: targetUserId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        status: true,
+        isEmailVerified: true,
+        avatarUrl: true,
+        headline: true,
+        bio: true,
+        phone: true,
+        skills: true,
+        linkedinUrl: true,
+        githubUrl: true,
+        portfolioUrl: true,
+        experienceSummary: true,
+        locationName: true,
+        locationLat: true,
+        locationLng: true,
+        enabledTrackers: true,
+        emailRemindersOptIn: true,
+        reminderLeadMinutes: true,
+        aiOptIn: true,
+        failedLoginAttempts: true,
+        lockedUntil: true,
+        createdAt: true,
+        lastLoginAt: true,
+        _count: {
+          select: {
+            applications: true,
+            govtJobs: true,
+            universityJobs: true,
+            bankJobs: true,
+            ngoJobs: true,
+            corporateJobs: true,
+            defenseJobs: true,
+            healthcareJobs: true,
+            rmgJobs: true,
+            autonomousJobs: true,
+            mediaAviationJobs: true,
+            researchApps: true,
+            shareLinks: true,
+            siteVisits: true,
+          },
+        },
+      },
+    });
+
+    if (!user) throw new AppError('User not found', 404);
+
+    res.status(200).json({
+      success: true,
+      data: { user },
     });
   } catch (err) {
     next(err);
