@@ -14,6 +14,7 @@ export const createShareSchema = z
     ngoJobIds: z.array(z.string().uuid()).optional(),
     corporateJobIds: z.array(z.string().uuid()).optional(),
     defenseJobIds: z.array(z.string().uuid()).optional(),
+    autonomousJobIds: z.array(z.string().uuid()).optional(),
   })
   .superRefine((data, ctx) => {
     if (data.scope !== ShareScope.SELECTED) return;
@@ -66,6 +67,14 @@ export const createShareSchema = z
           path: ['defenseJobIds'],
         });
       }
+    } else if (data.category === ShareCategory.AUTONOMOUS) {
+      if (!data.autonomousJobIds || data.autonomousJobIds.length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Select at least one autonomous/utility circular when sharing selected circulars',
+          path: ['autonomousJobIds'],
+        });
+      }
     } else if (!data.applicationIds || data.applicationIds.length === 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -86,4 +95,5 @@ export const updateShareSchema = z.object({
   ngoJobIds: z.array(z.string().uuid()).optional(),
   corporateJobIds: z.array(z.string().uuid()).optional(),
   defenseJobIds: z.array(z.string().uuid()).optional(),
+  autonomousJobIds: z.array(z.string().uuid()).optional(),
 });

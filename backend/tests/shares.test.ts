@@ -179,3 +179,28 @@ test('createShareSchema validates DEFENSE category and defenseJobIds for SELECTE
   });
   assert.equal(defSelectedValid.success, true);
 });
+
+test('createShareSchema validates AUTONOMOUS category and autonomousJobIds for SELECTED scope', () => {
+  const autoAllValid = createShareSchema.safeParse({
+    category: ShareCategory.AUTONOMOUS,
+    scope: ShareScope.ALL,
+    permission: SharePermission.VIEW,
+  });
+  assert.equal(autoAllValid.success, true);
+
+  const autoSelectedMissing = createShareSchema.safeParse({
+    category: ShareCategory.AUTONOMOUS,
+    scope: ShareScope.SELECTED,
+    permission: SharePermission.EDIT,
+    autonomousJobIds: [],
+  });
+  assert.equal(autoSelectedMissing.success, false);
+
+  const autoSelectedValid = createShareSchema.safeParse({
+    category: ShareCategory.AUTONOMOUS,
+    scope: ShareScope.SELECTED,
+    permission: SharePermission.EDIT,
+    autonomousJobIds: ['550e8400-e29b-41d4-a716-446655440000'],
+  });
+  assert.equal(autoSelectedValid.success, true);
+});

@@ -17,6 +17,7 @@ import {
   Plus,
   Shield,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import {
   Bar,
@@ -36,6 +37,7 @@ import { BankJobModal } from '@/components/BankJobModal';
 import { NgoJobModal } from '@/components/NgoJobModal';
 import { CorporateJobModal } from '@/components/CorporateJobModal';
 import { DefenseJobModal } from '@/components/DefenseJobModal';
+import { AutonomousJobModal } from '@/components/AutonomousJobModal';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { getCached, invalidateCache, setCached } from '@/lib/cache';
 import { DashboardSummary } from '@/types';
@@ -61,6 +63,7 @@ export default function DashboardPage() {
   const [ngoModalOpen, setNgoModalOpen] = useState(false);
   const [corpModalOpen, setCorpModalOpen] = useState(false);
   const [defModalOpen, setDefModalOpen] = useState(false);
+  const [autoModalOpen, setAutoModalOpen] = useState(false);
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
@@ -215,6 +218,14 @@ export default function DashboardPage() {
                     <Shield className="h-4 w-4 text-emerald-700" />
                     Defense &amp; Forces (BD)
                   </Link>
+                  <Link
+                    href="/autonomous-jobs"
+                    onClick={() => setViewMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-cyan-50 hover:text-cyan-700"
+                  >
+                    <Zap className="h-4 w-4 text-cyan-600" />
+                    Autonomous &amp; Utility (BD)
+                  </Link>
                 </div>
               )}
             </div>
@@ -311,6 +322,17 @@ export default function DashboardPage() {
                   >
                     <Shield className="h-4 w-4 text-emerald-700" />
                     Defense / Law Circular
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddMenuOpen(false);
+                      setAutoModalOpen(true);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-cyan-50 hover:text-cyan-700"
+                  >
+                    <Zap className="h-4 w-4 text-cyan-600" />
+                    Autonomous / Utility Circular
                   </button>
                 </div>
               )}
@@ -526,6 +548,15 @@ export default function DashboardPage() {
         onClose={() => setDefModalOpen(false)}
         onSaved={() => {
           invalidateCache('defense_jobs_list');
+          loadSummary();
+        }}
+      />
+
+      <AutonomousJobModal
+        open={autoModalOpen}
+        onClose={() => setAutoModalOpen(false)}
+        onSaved={() => {
+          invalidateCache('autonomous_jobs_list');
           loadSummary();
         }}
       />
