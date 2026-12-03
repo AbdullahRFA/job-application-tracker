@@ -21,6 +21,7 @@ import rmgJobRoutes from './routes/rmgJobRoutes';
 import autonomousJobRoutes from './routes/autonomousJobRoutes';
 import mediaAviationJobRoutes from './routes/mediaAviationJobRoutes';
 import researchAppRoutes from './routes/researchAppRoutes';
+import { optionalAuthenticate } from './middlewares/authMiddleware';
 import { errorHandler, notFoundHandler } from './middlewares/errorMiddleware';
 
 export const app = express();
@@ -71,6 +72,27 @@ app.use('/api/v1/rmg-jobs', rmgJobRoutes);
 app.use('/api/v1/autonomous-jobs', autonomousJobRoutes);
 app.use('/api/v1/media-aviation-jobs', mediaAviationJobRoutes);
 app.use('/api/v1/research-apps', researchAppRoutes);
+
+app.post('/api/v1/analytics/visit', optionalAuthenticate, async (req: Request, res: Response) => {
+  try {
+    const rawKey = typeof req.body?.visitorKey === 'string' ? req.body.visitorKey.trim().slice(0, 100) : '';
+    const rawPath = typeof req.body?.path === 'string' ? req.body.path.trim().slice(0, 200) : '/';
+    if (!rawKey) {
+      res.status(400).json({ success: false, message: 'visitorKey is required' });
+      return;
+    }
+    await prisma.siteVisit.create({
+      data: {
+        visitorKey: rawKey,
+        userId: req.user?.id ?? null,
+        path: rawPath || '/',
+      },
+    });
+    res.status(201).json({ success: true });
+  } catch {
+    res.status(200).json({ success: false });
+  }
+});
 
 app.use(notFoundHandler);
 app.use(errorHandler);

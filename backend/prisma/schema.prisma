@@ -450,6 +450,7 @@ model User {
   autonomousJobs    AutonomousJobApplication[]
   mediaAviationJobs MediaAviationJobApplication[]
   researchApps      ResearchApplication[]
+  siteVisits        SiteVisit[]
   activityLogs      ActivityLog[]
   auditActions    AuditLog[]        @relation("AdminAuditActions")
   shareLinks      ShareLink[]
@@ -999,4 +1000,18 @@ model ResearchApplication {
   @@index([userId, status])
   @@index([userId, closingDate])
   @@map("research_applications")
+}
+
+model SiteVisit {
+  id         String   @id @default(uuid())
+  visitorKey String   @map("visitor_key")
+  userId     String?  @map("user_id")
+  path       String   @default("/")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([visitorKey])
+  @@map("site_visits")
 }

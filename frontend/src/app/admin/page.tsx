@@ -10,12 +10,16 @@ import {
   ExternalLink,
   Link2,
   Lock,
+  Mail,
+  MapPin,
+  Phone,
   Search,
   Settings,
   ShieldAlert,
   Sliders,
   Trash2,
   Unlock,
+  UserCircle,
   Users,
   X,
 } from 'lucide-react';
@@ -65,6 +69,10 @@ interface AdminOverviewData {
     totalShareLinks: number;
     activeShareLinks: number;
     totalShareConnections: number;
+    totalWebsiteVisits: number;
+    uniqueWebsiteVisitors: number;
+    visitsLast7Days: number;
+    loggedInUsersCount: number;
   };
   trackerBreakdown: { category: ShareCategory; label: string; count: number }[];
   userPurposeStats: { category: ShareCategory; label: string; usersEnabled: number }[];
@@ -95,6 +103,34 @@ interface AdminRecordRow {
   closingDate: string;
   createdAt: string;
   user: { id: string; name: string; email: string };
+}
+
+interface AdminUserProfile {
+  id: string;
+  name: string;
+  email: string;
+  role: RoleName;
+  status: UserStatus;
+  isEmailVerified: boolean;
+  avatarUrl: string | null;
+  headline: string | null;
+  bio: string | null;
+  phone: string | null;
+  skills: string[];
+  linkedinUrl: string | null;
+  githubUrl: string | null;
+  portfolioUrl: string | null;
+  experienceSummary: string | null;
+  locationName: string | null;
+  enabledTrackers: ShareCategory[];
+  emailRemindersOptIn: boolean;
+  reminderLeadMinutes: number;
+  aiOptIn: boolean;
+  failedLoginAttempts: number;
+  lockedUntil: string | null;
+  createdAt: string;
+  lastLoginAt: string | null;
+  _count: Record<string, number>;
 }
 
 interface AlertsData {
@@ -132,6 +168,7 @@ export default function AdminConsolePage() {
   const [userActivities, setUserActivities] = useState<ActivityLog[]>([]);
   const [trackersModalUser, setTrackersModalUser] = useState<AdminUserRow | null>(null);
   const [editingTrackers, setEditingTrackers] = useState<ShareCategory[]>([...ALL_TRACKER_KEYS]);
+  const [profileModalUser, setProfileModalUser] = useState<AdminUserProfile | null>(null);
 
   const [shares, setShares] = useState<AdminShareRow[]>([]);
   const [shareSearch, setShareSearch] = useState('');
@@ -256,6 +293,15 @@ export default function AdminConsolePage() {
     try {
       const res = await api.get(`/admin/users/${target.id}/activity`, { params: { limit: 30 } });
       setUserActivities(res.data.data.items);
+    } catch (err) {
+      setError(getApiErrorMessage(err));
+    }
+  };
+
+  const handleViewProfile = async (userId: string) => {
+    try {
+      const res = await api.get(`/admin/users/${userId}/profile`);
+      setProfileModalUser(res.data.data.user);
     } catch (err) {
       setError(getApiErrorMessage(err));
     }
@@ -445,8 +491,10 @@ export default function AdminConsolePage() {
 
         {tab === 'overview' && overview && (
           <div className="space-y-6">
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-6">
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               {[
+                { label: 'Website Visits', value: overview.metrics.totalWebsiteVisits, sub: `${overview.metrics.visitsLast7Days} in last 7d` },
+                { label: 'Unique Visitors', value: overview.metrics.uniqueWebsiteVisitors, sub: `${overview.metrics.loggedInUsersCount} signed-in users` },
                 { label: 'Total Users', value: overview.metrics.totalUsers, sub: `${overview.metrics.verifiedUsers} verified` },
                 { label: 'Active Users', value: overview.metrics.activeUsers, sub: `${overview.metrics.suspendedUsers} suspended` },
                 { label: 'Registrations (7d)', value: overview.metrics.newRegistrationsLast7Days, sub: 'Last 7 days' },
@@ -644,6 +692,13 @@ export default function AdminConsolePage() {
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex flex-wrap gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleViewProfile(u.id)}
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-300 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                            >
+                              <UserCircle className="h-3 w-3" /> Profile
+                            </button>
                             <button
                               type="button"
                               onClick={() => handleViewActivity(u)}
@@ -1193,6 +1248,180 @@ export default function AdminConsolePage() {
               >
                 Save User Trackers
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {profileModalUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl space-y-5">
+            <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+              <div className="flex items-center gap-3.5">
+                {profileModalUser.avatarUrl ? (
+                  <img
+                    src={profileModalUser.avatarUrl}
+                    alt={profileModalUser.name}
+                    className="h-14 w-14 rounded-full object-cover ring-2 ring-indigo-100"
+                  />
+                ) : (
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-indigo-100 text-lg font-bold text-indigo-700">
+                    {profileModalUser.name.charAt(0).toUpperCase()}
+                  </div>
+                )}
+                <div>
+                  <h2 className="text-lg font-bold text-slate-900">{profileModalUser.name}</h2>
+                  <p className="text-xs text-slate-600">{profileModalUser.email}</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">
+                      {profileModalUser.role}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                        profileModalUser.status === 'ACTIVE'
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : 'bg-red-100 text-red-700'
+                      }`}
+                    >
+                      {profileModalUser.status}
+                    </span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                        profileModalUser.isEmailVerified
+                          ? 'bg-indigo-50 text-indigo-700'
+                          : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {profileModalUser.isEmailVerified ? 'Verified' : 'Unverified'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Close profile modal"
+                onClick={() => setProfileModalUser(null)}
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {profileModalUser.headline && (
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Headline</p>
+                <p className="mt-1 text-sm font-medium text-slate-900">{profileModalUser.headline}</p>
+              </div>
+            )}
+
+            {profileModalUser.bio && (
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">About</p>
+                <p className="mt-1 whitespace-pre-wrap text-xs text-slate-700">{profileModalUser.bio}</p>
+              </div>
+            )}
+
+            {profileModalUser.experienceSummary && (
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Experience &amp; Education</p>
+                <p className="mt-1 whitespace-pre-wrap text-xs text-slate-700">
+                  {profileModalUser.experienceSummary}
+                </p>
+              </div>
+            )}
+
+            <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs sm:grid-cols-2">
+              <div className="flex items-center gap-2 text-slate-700">
+                <Mail className="h-4 w-4 text-slate-400" />
+                <span>Joined: {new Date(profileModalUser.createdAt).toLocaleDateString()}</span>
+              </div>
+              <div className="flex items-center gap-2 text-slate-700">
+                <Activity className="h-4 w-4 text-slate-400" />
+                <span>
+                  Last login:{' '}
+                  {profileModalUser.lastLoginAt
+                    ? new Date(profileModalUser.lastLoginAt).toLocaleString()
+                    : 'Never'}
+                </span>
+              </div>
+              {profileModalUser.phone && (
+                <div className="flex items-center gap-2 text-slate-700">
+                  <Phone className="h-4 w-4 text-slate-400" />
+                  <span>{profileModalUser.phone}</span>
+                </div>
+              )}
+              {profileModalUser.locationName && (
+                <div className="flex items-center gap-2 text-slate-700">
+                  <MapPin className="h-4 w-4 text-slate-400" />
+                  <span>{profileModalUser.locationName}</span>
+                </div>
+              )}
+            </div>
+
+            {profileModalUser.skills.length > 0 && (
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Skills</p>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {profileModalUser.skills.map((skill) => (
+                    <span
+                      key={skill}
+                      className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700"
+                    >
+                      {skill}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {(profileModalUser.linkedinUrl || profileModalUser.githubUrl || profileModalUser.portfolioUrl) && (
+              <div className="flex flex-wrap gap-2 text-xs">
+                {profileModalUser.linkedinUrl && (
+                  <a
+                    href={profileModalUser.linkedinUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    LinkedIn <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+                {profileModalUser.githubUrl && (
+                  <a
+                    href={profileModalUser.githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    GitHub <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+                {profileModalUser.portfolioUrl && (
+                  <a
+                    href={profileModalUser.portfolioUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    Portfolio <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+              </div>
+            )}
+
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Enabled Trackers ({profileModalUser.enabledTrackers.length}/12) &amp; Visits ({profileModalUser._count.siteVisits ?? 0})
+              </p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {profileModalUser.enabledTrackers.map((t) => (
+                  <span
+                    key={t}
+                    className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700"
+                  >
+                    {t}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
         </div>

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { InstallAppPrompt } from '@/components/InstallAppPrompt';
+import { VisitTracker } from '@/components/VisitTracker';
 
 export const metadata: Metadata = {
   title: 'JobTrack — Job Application Tracker Platform',
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to main content
         </a>
         <AuthProvider>
+          <VisitTracker />
           {children}
           <InstallAppPrompt />
         </AuthProvider>
