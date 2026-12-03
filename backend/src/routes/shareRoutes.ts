@@ -8,6 +8,7 @@ import {
   createSharedDefenseJob,
   createSharedGovtJob,
   createSharedHealthcareJob,
+  createSharedMediaAviationJob,
   createSharedNgoJob,
   createSharedRmgJob,
   createSharedUniversityJob,
@@ -19,6 +20,7 @@ import {
   deleteSharedDefenseJob,
   deleteSharedGovtJob,
   deleteSharedHealthcareJob,
+  deleteSharedMediaAviationJob,
   deleteSharedNgoJob,
   deleteSharedRmgJob,
   deleteSharedUniversityJob,
@@ -34,6 +36,7 @@ import {
   updateSharedDefenseJob,
   updateSharedGovtJob,
   updateSharedHealthcareJob,
+  updateSharedMediaAviationJob,
   updateSharedNgoJob,
   updateSharedRmgJob,
   updateSharedUniversityJob,
@@ -74,6 +77,9 @@ router.delete('/public/:token/rmg-jobs/:jobId', optionalAuthenticate, deleteShar
 router.post('/public/:token/autonomous-jobs', optionalAuthenticate, createSharedAutonomousJob);
 router.patch('/public/:token/autonomous-jobs/:jobId', optionalAuthenticate, updateSharedAutonomousJob);
 router.delete('/public/:token/autonomous-jobs/:jobId', optionalAuthenticate, deleteSharedAutonomousJob);
+router.post('/public/:token/media-aviation-jobs', optionalAuthenticate, createSharedMediaAviationJob);
+router.patch('/public/:token/media-aviation-jobs/:jobId', optionalAuthenticate, updateSharedMediaAviationJob);
+router.delete('/public/:token/media-aviation-jobs/:jobId', optionalAuthenticate, deleteSharedMediaAviationJob);
 
 // Authenticated owner & viewer routes
 router.use(authenticate, requireVerifiedEmail);

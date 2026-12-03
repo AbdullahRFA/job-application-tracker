@@ -17,6 +17,7 @@ export const createShareSchema = z
     healthcareJobIds: z.array(z.string().uuid()).optional(),
     rmgJobIds: z.array(z.string().uuid()).optional(),
     autonomousJobIds: z.array(z.string().uuid()).optional(),
+    mediaAviationJobIds: z.array(z.string().uuid()).optional(),
   })
   .superRefine((data, ctx) => {
     if (data.scope !== ShareScope.SELECTED) return;
@@ -93,6 +94,14 @@ export const createShareSchema = z
           path: ['autonomousJobIds'],
         });
       }
+    } else if (data.category === ShareCategory.MEDIA_AVIATION) {
+      if (!data.mediaAviationJobIds || data.mediaAviationJobIds.length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Select at least one media/aviation/hospitality circular when sharing selected circulars',
+          path: ['mediaAviationJobIds'],
+        });
+      }
     } else if (!data.applicationIds || data.applicationIds.length === 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -116,4 +125,5 @@ export const updateShareSchema = z.object({
   healthcareJobIds: z.array(z.string().uuid()).optional(),
   rmgJobIds: z.array(z.string().uuid()).optional(),
   autonomousJobIds: z.array(z.string().uuid()).optional(),
+  mediaAviationJobIds: z.array(z.string().uuid()).optional(),
 });

@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowRight, Briefcase, Building, Building2, Factory, Globe, GraduationCap, Landmark, Shield, Stethoscope, Zap } from 'lucide-react';
+import { ArrowRight, Briefcase, Building, Building2, Factory, Globe, GraduationCap, Landmark, Plane, Shield, Stethoscope, Zap } from 'lucide-react';
 
 export function ApplicationCategoryCards() {
   const pathname = usePathname();
@@ -16,7 +16,9 @@ export function ApplicationCategoryCards() {
   const isHealthcare = pathname === '/healthcare-jobs' || pathname.startsWith('/healthcare-jobs/');
   const isRmg = pathname === '/rmg-jobs' || pathname.startsWith('/rmg-jobs/');
   const isAuto = pathname === '/autonomous-jobs' || pathname.startsWith('/autonomous-jobs/');
-  const isTech = !isGovt && !isUniv && !isBank && !isNgo && !isCorp && !isDef && !isHealthcare && !isRmg && !isAuto;
+  const isMediaAviation =
+    pathname === '/media-aviation-jobs' || pathname.startsWith('/media-aviation-jobs/');
+  const isTech = !isGovt && !isUniv && !isBank && !isNgo && !isCorp && !isDef && !isHealthcare && !isRmg && !isAuto && !isMediaAviation;
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" role="navigation" aria-label="Job tracker categories">
@@ -328,6 +330,45 @@ export function ApplicationCategoryCards() {
         <ArrowRight
           className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
             isHealthcare ? 'text-pink-600' : 'text-slate-400 group-hover:text-pink-600'
+          }`}
+        />
+      </Link>
+
+      <Link
+        href="/media-aviation-jobs"
+        className={`group flex items-center justify-between gap-3 rounded-2xl border p-4 transition-all ${
+          isMediaAviation
+            ? 'border-fuchsia-500 bg-fuchsia-50/70 ring-1 ring-fuchsia-500/30 shadow-xs'
+            : 'border-slate-200 bg-white hover:border-fuchsia-300 hover:bg-slate-50/70 shadow-xs'
+        }`}
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+              isMediaAviation
+                ? 'bg-fuchsia-600 text-white'
+                : 'bg-fuchsia-50 text-fuchsia-700 group-hover:bg-fuchsia-100'
+            }`}
+          >
+            <Plane className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-bold text-slate-900">Media, Aviation &amp; Hotel</h2>
+              {isMediaAviation && (
+                <span className="rounded-full bg-fuchsia-600 px-2 py-0.5 text-[10px] font-semibold text-white">
+                  Active
+                </span>
+              )}
+            </div>
+            <p className="truncate text-xs text-slate-600">
+              Airlines/CAAB, TV/Print &amp; 5-Star Hotels
+            </p>
+          </div>
+        </div>
+        <ArrowRight
+          className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
+            isMediaAviation ? 'text-fuchsia-600' : 'text-slate-400 group-hover:text-fuchsia-600'
           }`}
         />
       </Link>
