@@ -76,6 +76,13 @@ function CategoryBadge({ category }: { category?: ShareCategory }) {
       </span>
     );
   }
+  if (category === 'AUTONOMOUS') {
+    return (
+      <span className="shrink-0 rounded-full bg-cyan-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-cyan-800 ring-1 ring-cyan-200">
+        Utility
+      </span>
+    );
+  }
   return (
     <span className="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-indigo-700 ring-1 ring-indigo-200">
       Tech
@@ -260,6 +267,7 @@ export default function SharedWithMePage() {
             <h1 className="text-2xl font-bold text-slate-900">Shared &amp; Connected</h1>
             <p className="text-sm text-slate-600">
               View Technical, Govt, University, Bank, NGO/INGO, Corporate/MNC, Defense, Healthcare/Pharma &amp; RMG/Textile jobs shared with you, manage your share links, and see connected users.
+              View Technical, Govt, University, Bank, NGO/INGO, Corporate/MNC, Defense &amp; Autonomous/Utility jobs shared with you, manage your share links, and see connected users.
             </p>
           </div>
 
@@ -278,6 +286,7 @@ export default function SharedWithMePage() {
                   { value: 'DEFENSE', label: 'Defense & Forces' },
                   { value: 'HEALTHCARE', label: 'Healthcare & Pharma' },
                   { value: 'RMG', label: 'RMG & Textile' },
+                  { value: 'AUTONOMOUS', label: 'Autonomous & Utility' },
                 ] as const
               ).map((opt) => (
                 <button
@@ -302,6 +311,8 @@ export default function SharedWithMePage() {
                                     ? 'bg-rose-600 text-white'
                                   : opt.value === 'RMG'
                                     ? 'bg-orange-600 text-white'
+                                  : opt.value === 'AUTONOMOUS'
+                                    ? 'bg-cyan-600 text-white'
                                     : 'bg-slate-900 text-white'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
@@ -453,6 +464,8 @@ export default function SharedWithMePage() {
                                                 ? 'All Healthcare & Pharma Circulars'
                                               : conn.shareLink.category === 'RMG'
                                                 ? 'All RMG & Textile Circulars'
+                                              : conn.shareLink.category === 'AUTONOMOUS'
+                                                ? 'All Autonomous & Utility Circulars'
                                                 : 'All Applications'
                                   : `${
                                       (conn.shareLink.category === 'GOVT'
@@ -471,6 +484,8 @@ export default function SharedWithMePage() {
                                                     ? conn.shareLink._count?.healthcareJobs
                                                   : conn.shareLink.category === 'RMG'
                                                     ? conn.shareLink._count?.rmgJobs
+                                                  : conn.shareLink.category === 'AUTONOMOUS'
+                                                    ? conn.shareLink._count?.autonomousJobs
                                                     : conn.shareLink._count?.applications) ?? 0
                                     } Selected`)}
                             </span>
@@ -560,6 +575,8 @@ export default function SharedWithMePage() {
                                               ? 'All Healthcare & Pharma Circulars'
                                             : link.category === 'RMG'
                                               ? 'All RMG & Textile Circulars'
+                                            : link.category === 'AUTONOMOUS'
+                                              ? 'All Autonomous & Utility Circulars'
                                               : 'All Applications'
                                 : link.category === 'GOVT'
                                   ? 'Selected Govt Circulars'
@@ -577,6 +594,8 @@ export default function SharedWithMePage() {
                                               ? 'Selected Healthcare & Pharma Circulars'
                                             : link.category === 'RMG'
                                               ? 'Selected RMG & Textile Circulars'
+                                            : link.category === 'AUTONOMOUS'
+                                              ? 'Selected Autonomous & Utility Circulars'
                                               : 'Selected Applications')}
                           </span>
                           <span

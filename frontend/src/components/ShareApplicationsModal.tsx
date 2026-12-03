@@ -16,6 +16,7 @@ import {
 import { api, getApiErrorMessage } from '@/lib/api';
 import {
   Application,
+  AutonomousJobApplication,
   BankJobApplication,
   CorporateJobApplication,
   DefenseJobApplication,
@@ -42,6 +43,7 @@ interface ShareApplicationsModalProps {
   defenseJobs?: DefenseJobApplication[];
   healthcareJobs?: HealthcareJobApplication[];
   rmgJobs?: RmgJobApplication[];
+  autonomousJobs?: AutonomousJobApplication[];
   preselectedIds?: string[];
   onClose: () => void;
 }
@@ -58,6 +60,7 @@ export function ShareApplicationsModal({
   defenseJobs = [],
   healthcareJobs = [],
   rmgJobs = [],
+  autonomousJobs = [],
   preselectedIds = [],
   onClose,
 }: ShareApplicationsModalProps) {
@@ -69,6 +72,7 @@ export function ShareApplicationsModal({
   const isDef = category === 'DEFENSE';
   const isHealthcare = category === 'HEALTHCARE';
   const isRmg = category === 'RMG';
+  const isAuto = category === 'AUTONOMOUS';
   const totalCount = isGovt
     ? govtJobs.length
     : isUniv
@@ -85,6 +89,8 @@ export function ShareApplicationsModal({
                 ? healthcareJobs.length
               : isRmg
                 ? rmgJobs.length
+              : isAuto
+                ? autonomousJobs.length
                 : applications.length;
   const [title, setTitle] = useState('');
   const [scope, setScope] = useState<ShareScope>('ALL');
@@ -164,6 +170,8 @@ export function ShareApplicationsModal({
                         ? 'healthcare/pharma circular'
                       : isRmg
                         ? 'RMG/Textile circular'
+                      : isAuto
+                        ? 'autonomous/utility circular'
                         : 'application'
         } to share.`
       );
@@ -194,6 +202,8 @@ export function ShareApplicationsModal({
                         ? { healthcareJobIds: selectedIds }
                       : isRmg
                         ? { rmgJobIds: selectedIds }
+                      : isAuto
+                        ? { autonomousJobIds: selectedIds }
                         : { applicationIds: selectedIds }
           : {}),
       });
@@ -386,6 +396,8 @@ export function ShareApplicationsModal({
                               ? 'Choose healthcare/pharma circulars to include:'
                             : isRmg
                               ? 'Choose RMG/Textile circulars to include:'
+                            : isAuto
+                              ? 'Choose autonomous/utility circulars to include:'
                               : 'Choose applications to include:'}
               </p>
               <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2.5">
@@ -407,10 +419,28 @@ export function ShareApplicationsModal({
                                   ? 'No healthcare/pharma circulars available.'
                                   : isRmg
                                     ? 'No RMG/Textile circulars available.'
-                                    : 'No applications available.'}
+                                    : isAuto
+                                      ? 'No autonomous/utility circulars available.'
+                                      : 'No applications available.'}
                   </p>
                 ) : isHealthcare ? (
                   healthcareJobs.map((job) => (
+                    <label
+                      key={job.id}
+                      className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-xs hover:bg-slate-50 cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(job.id)}
+                        onChange={() => toggleAppId(job.id)}
+                        className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                      />
+                      <span className="font-semibold text-slate-900">{job.postName}</span>
+                      <span className="text-slate-500">— {job.organizationName}</span>
+                    </label>
+                  ))
+                ) : isAuto ? (
+                  autonomousJobs.map((job) => (
                     <label
                       key={job.id}
                       className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-xs hover:bg-slate-50 cursor-pointer"
@@ -441,6 +471,7 @@ export function ShareApplicationsModal({
                       <span className="text-slate-500">— {job.companyName}</span>
                     </label>
                   ))
+
                 ) : isDef ? (
                   defenseJobs.map((job) => (
                     <label
@@ -604,6 +635,8 @@ export function ShareApplicationsModal({
                             ? 'healthcare/pharma '
                           : isRmg
                             ? 'RMG/Textile '
+                          : isAuto
+                            ? 'autonomous/utility '
                             : ''}
               share links yet.
             </p>
@@ -637,6 +670,8 @@ export function ShareApplicationsModal({
                                           ? 'All Healthcare & Pharma Circulars'
                                         : isRmg
                                           ? 'All RMG & Textile Circulars'
+                                        : isAuto
+                                          ? 'All Autonomous & Utility Circulars'
                                           : 'All Applications'
                             : isGovt
                               ? 'Selected Govt Circulars'
@@ -654,6 +689,8 @@ export function ShareApplicationsModal({
                                           ? 'Selected Healthcare & Pharma Circulars'
                                         : isRmg
                                           ? 'Selected RMG & Textile Circulars'
+                                        : isAuto
+                                          ? 'Selected Autonomous & Utility Circulars'
                                           : 'Selected Applications')}
                       </span>
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
@@ -676,6 +713,8 @@ export function ShareApplicationsModal({
                                             ? link._count?.healthcareJobs
                                           : isRmg
                                             ? link._count?.rmgJobs
+                                          : isAuto
+                                            ? link._count?.autonomousJobs
                                             : link._count?.applications) ?? 0
                             } selected`}
                       </span>

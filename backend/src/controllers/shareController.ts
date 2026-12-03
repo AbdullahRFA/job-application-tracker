@@ -12,6 +12,7 @@ import { enrichCorporateJob } from './corporateJobController';
 import { enrichDefenseJob } from './defenseJobController';
 import { enrichHealthcareJob } from './healthcareJobController';
 import { enrichRmgJob } from './rmgJobController';
+import { enrichAutonomousJob } from './autonomousJobController';
 import { createShareSchema, updateShareSchema } from '../validators/shareValidator';
 import { createApplicationSchema, updateApplicationSchema } from '../validators/applicationValidator';
 import { createGovtJobSchema, updateGovtJobSchema } from '../validators/govtJobValidator';
@@ -43,6 +44,10 @@ import {
   createRmgJobSchema,
   updateRmgJobSchema,
 } from '../validators/rmgJobValidator';
+import {
+  createAutonomousJobSchema,
+  updateAutonomousJobSchema,
+} from '../validators/autonomousJobValidator';
 import { logActivity } from '../services/activityService';
 
 const PUBLIC_OWNER_SELECT = {
@@ -72,6 +77,7 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
     let connectDefenseJobs: { id: string }[] = [];
     let connectHealthcareJobs: { id: string }[] = [];
     let connectRmgJobs: { id: string }[] = [];
+    let connectAutonomousJobs: { id: string }[] = [];
 
     if (data.category === ShareCategory.GOVT) {
       if (data.scope === ShareScope.SELECTED && data.govtJobIds) {
@@ -161,6 +167,17 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
         }
         connectRmgJobs = owned.map((r) => ({ id: r.id }));
       }
+    } else if (data.category === ShareCategory.AUTONOMOUS) {
+      if (data.scope === ShareScope.SELECTED && data.autonomousJobIds) {
+        const owned = await prisma.autonomousJobApplication.findMany({
+          where: { id: { in: data.autonomousJobIds }, userId: ownerId },
+          select: { id: true },
+        });
+        if (owned.length !== data.autonomousJobIds.length) {
+          throw new AppError('One or more selected autonomous/utility circulars do not exist or belong to you', 403);
+        }
+        connectAutonomousJobs = owned.map((a) => ({ id: a.id }));
+      }
     } else if (data.scope === ShareScope.SELECTED && data.applicationIds) {
       const owned = await prisma.application.findMany({
         where: { id: { in: data.applicationIds }, userId: ownerId },
@@ -200,6 +217,9 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
         ...(connectRmgJobs.length > 0
           ? { rmgJobs: { connect: connectRmgJobs } }
           : {}),
+        ...(connectAutonomousJobs.length > 0
+          ? { autonomousJobs: { connect: connectAutonomousJobs } }
+          : {}),
       },
       include: {
         _count: {
@@ -213,6 +233,7 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
             defenseJobs: true,
             healthcareJobs: true,
             rmgJobs: true,
+            autonomousJobs: true,
             connections: true,
           },
         },
@@ -254,6 +275,7 @@ export async function listMyShareLinks(req: Request, res: Response, next: NextFu
             defenseJobs: true,
             healthcareJobs: true,
             rmgJobs: true,
+            autonomousJobs: true,
             connections: true,
           },
         },
@@ -266,6 +288,7 @@ export async function listMyShareLinks(req: Request, res: Response, next: NextFu
         defenseJobs: { select: { id: true, postOrCourseName: true, forceName: true } },
         healthcareJobs: { select: { id: true, postName: true, organizationName: true } },
         rmgJobs: { select: { id: true, postName: true, companyName: true } },
+        autonomousJobs: { select: { id: true, postName: true, organizationName: true } },
       },
     });
 
@@ -321,6 +344,9 @@ export async function updateShareLink(req: Request, res: Response, next: NextFun
         ...(data.rmgJobIds !== undefined
           ? { rmgJobs: { set: data.rmgJobIds.map((jobId) => ({ id: jobId })) } }
           : {}),
+        ...(data.autonomousJobIds !== undefined
+          ? { autonomousJobs: { set: data.autonomousJobIds.map((jobId) => ({ id: jobId })) } }
+          : {}),
       },
       include: {
         _count: {
@@ -334,6 +360,7 @@ export async function updateShareLink(req: Request, res: Response, next: NextFun
             defenseJobs: true,
             healthcareJobs: true,
             rmgJobs: true,
+            autonomousJobs: true,
             connections: true,
           },
         },
@@ -390,7 +417,7 @@ export async function listSharedWithMe(req: Request, res: Response, next: NextFu
             scope: true,
             permission: true,
             createdAt: true,
-            _count: { select: { applications: true, govtJobs: true, universityJobs: true, bankJobs: true, ngoJobs: true, corporateJobs: true, defenseJobs: true, healthcareJobs: true, rmgJobs: true } },
+            _count: { select: { applications: true, govtJobs: true, universityJobs: true, bankJobs: true, ngoJobs: true, corporateJobs: true, defenseJobs: true, healthcareJobs: true, rmgJobs: true, autonomousJobs: true } },
           },
         },
       },
@@ -456,6 +483,7 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
         defenseJobs: { orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }] },
         healthcareJobs: { orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }] },
         rmgJobs: { orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }] },
+        autonomousJobs: { orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }] },
       },
     });
 
@@ -507,6 +535,7 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
     let defenseJobs: ReturnType<typeof enrichDefenseJob>[] = [];
     let healthcareJobs: ReturnType<typeof enrichHealthcareJob>[] = [];
     let rmgJobs: ReturnType<typeof enrichRmgJob>[] = [];
+    let autonomousJobs: ReturnType<typeof enrichAutonomousJob>[] = [];
 
     if (shareLink.category === ShareCategory.GOVT) {
       const rawGovtJobs =
@@ -636,6 +665,22 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
         }
         return enriched;
       });
+    } else if (shareLink.category === ShareCategory.AUTONOMOUS) {
+      const rawAutonomousJobs =
+        shareLink.scope === ShareScope.ALL
+          ? await prisma.autonomousJobApplication.findMany({
+              where: { userId: shareLink.ownerId },
+              orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }],
+            })
+          : shareLink.autonomousJobs;
+
+      autonomousJobs = rawAutonomousJobs.map((job) => {
+        const enriched = enrichAutonomousJob(job, now);
+        if (shareLink.permission === SharePermission.VIEW) {
+          return { ...enriched, notes: null };
+        }
+        return enriched;
+      });
     } else {
       const rawApps =
         shareLink.scope === ShareScope.ALL
@@ -677,6 +722,7 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
         defenseJobs,
         healthcareJobs,
         rmgJobs,
+        autonomousJobs,
       },
     });
   } catch (err) {
@@ -1392,6 +1438,38 @@ async function getEditableShareAndCheckHealthcareJob(token: string, jobId?: stri
   return shareLink;
 }
 
+async function getEditableShareAndCheckAutonomousJob(token: string, jobId?: string) {
+  const shareLink = await prisma.shareLink.findUnique({
+    where: { token },
+    include: { autonomousJobs: { select: { id: true } } },
+  });
+
+  if (!shareLink || !shareLink.isActive) {
+    throw new AppError('This share link is invalid or has been revoked', 404);
+  }
+  if (shareLink.category !== ShareCategory.AUTONOMOUS) {
+    throw new AppError('This share link is not for autonomous/utility circulars', 400);
+  }
+  if (shareLink.permission !== SharePermission.EDIT) {
+    throw new AppError('Forbidden: this share link is View-Only', 403);
+  }
+
+  if (jobId) {
+    const job = await prisma.autonomousJobApplication.findUnique({ where: { id: jobId } });
+    if (!job || job.userId !== shareLink.ownerId) {
+      throw new AppError('Autonomous/Utility circular not found in this shared list', 404);
+    }
+    if (
+      shareLink.scope === ShareScope.SELECTED &&
+      !shareLink.autonomousJobs.some((a) => a.id === jobId)
+    ) {
+      throw new AppError('Forbidden: this autonomous/utility circular is not part of this share link', 403);
+    }
+  }
+
+  return shareLink;
+}
+
 export async function createSharedHealthcareJob(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const token = String(req.params.token);
@@ -1418,6 +1496,32 @@ export async function createSharedHealthcareJob(req: Request, res: Response, nex
   }
 }
 
+export async function createSharedAutonomousJob(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const token = String(req.params.token);
+    const shareLink = await getEditableShareAndCheckAutonomousJob(token);
+    const data = createAutonomousJobSchema.parse(req.body);
+
+    const created = await prisma.autonomousJobApplication.create({
+      data: {
+        userId: shareLink.ownerId,
+        ...data,
+        ...(shareLink.scope === ShareScope.SELECTED
+          ? { shareLinks: { connect: { id: shareLink.id } } }
+          : {}),
+      },
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Autonomous / Utility circular created',
+      data: { autonomousJob: enrichAutonomousJob(created) },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
 export async function updateSharedHealthcareJob(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const token = String(req.params.token);
@@ -1434,6 +1538,28 @@ export async function updateSharedHealthcareJob(req: Request, res: Response, nex
       success: true,
       message: 'Healthcare / Pharma circular updated',
       data: { healthcareJob: enrichHealthcareJob(updated) },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateSharedAutonomousJob(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const token = String(req.params.token);
+    const jobId = String(req.params.jobId);
+    await getEditableShareAndCheckAutonomousJob(token, jobId);
+    const data = updateAutonomousJobSchema.parse(req.body);
+
+    const updated = await prisma.autonomousJobApplication.update({
+      where: { id: jobId },
+      data,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Autonomous / Utility circular updated',
+      data: { autonomousJob: enrichAutonomousJob(updated) },
     });
   } catch (err) {
     next(err);
@@ -1548,6 +1674,23 @@ export async function deleteSharedRmgJob(req: Request, res: Response, next: Next
     res.status(200).json({
       success: true,
       message: 'RMG / Textile circular deleted',
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteSharedAutonomousJob(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const token = String(req.params.token);
+    const jobId = String(req.params.jobId);
+    await getEditableShareAndCheckAutonomousJob(token, jobId);
+
+    await prisma.autonomousJobApplication.delete({ where: { id: jobId } });
+
+    res.status(200).json({
+      success: true,
+      message: 'Autonomous / Utility circular deleted',
     });
   } catch (err) {
     next(err);

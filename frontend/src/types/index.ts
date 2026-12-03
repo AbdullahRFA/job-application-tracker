@@ -125,7 +125,8 @@ export type ShareCategory =
   | 'CORPORATE'
   | 'DEFENSE'
   | 'HEALTHCARE'
-  | 'RMG';
+  | 'RMG'
+  | 'AUTONOMOUS';
 
 export interface PublicOwnerProfile {
   id: string;
@@ -160,6 +161,7 @@ export interface ShareLinkItem {
     defenseJobs?: number;
     healthcareJobs?: number;
     rmgJobs?: number;
+    autonomousJobs?: number;
     connections: number;
   };
 }
@@ -189,6 +191,7 @@ export interface ShareConnectionItem {
       defenseJobs?: number;
       healthcareJobs?: number;
       rmgJobs?: number;
+      autonomousJobs?: number;
     };
   };
 }
@@ -665,6 +668,71 @@ export interface HealthcareJobApplication {
   isOverdue: boolean;
   msRemaining: number;
   compliance: HealthcareComplianceFlags;
+}
+
+export type AutonomousBodyType =
+  | 'POWER_UTILITY'
+  | 'OIL_GAS_MINERAL'
+  | 'WATER_TELECOM_AVIATION'
+  | 'REGULATORY_INVESTMENT_RESEARCH';
+
+export type AutonomousAppointmentType =
+  | 'PERMANENT_REVENUE'
+  | 'CONTRACTUAL_RENEWABLE'
+  | 'PROJECT_ADHOC';
+
+export type AutonomousExamAuthority =
+  | 'BUET'
+  | 'IBA_DU'
+  | 'MIST'
+  | 'OWN_BOARD'
+  | 'TELETALK_OR_OTHER';
+
+export type AutonomousJobStatus =
+  | 'NOT_APPLIED_YET'
+  | 'APPLIED_FEE_PAID'
+  | 'PRELIMINARY_MCQ'
+  | 'WRITTEN_TECH_EXAM'
+  | 'VIVA_AND_NOC_CHECK'
+  | 'FINAL_MERIT_LIST'
+  | 'OFFER_JOINED'
+  | 'REJECTED';
+
+export interface AutonomousComplianceFlags {
+  isContractual: boolean;
+  outsourcedExam: boolean;
+  strictCgpaOrAccreditation: boolean;
+  nocRequired: boolean;
+  reminders: string[];
+}
+
+export interface AutonomousJobApplication {
+  id: string;
+  userId: string;
+  organizationName: string;
+  postName: string;
+  bodyType: AutonomousBodyType;
+  appointmentType: AutonomousAppointmentType;
+  contractDurationRule: string | null;
+  payScaleType: string | null;
+  minCgpaRule: string | null;
+  degreeAccreditationRule: string | null;
+  examAuthority: AutonomousExamAuthority;
+  examPattern: string | null;
+  applicationFee: string | null;
+  ageLimitRule: string | null;
+  districtQuotaRule: string | null;
+  nocRequired: boolean;
+  portalUrl: string | null;
+  circularUrl: string | null;
+  closingDate: string;
+  status: AutonomousJobStatus;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  isOverdue: boolean;
+  msRemaining: number;
+  compliance: AutonomousComplianceFlags;
 }
 
 export type RmgEmployerType =

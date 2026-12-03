@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   createShareLink,
   createSharedApplication,
+  createSharedAutonomousJob,
   createSharedBankJob,
   createSharedCorporateJob,
   createSharedDefenseJob,
@@ -12,6 +13,7 @@ import {
   createSharedUniversityJob,
   deleteShareLink,
   deleteSharedApplication,
+  deleteSharedAutonomousJob,
   deleteSharedBankJob,
   deleteSharedCorporateJob,
   deleteSharedDefenseJob,
@@ -26,6 +28,7 @@ import {
   listSharedWithMe,
   updateShareLink,
   updateSharedApplication,
+  updateSharedAutonomousJob,
   updateSharedBankJob,
   updateSharedCorporateJob,
   updateSharedDefenseJob,
@@ -68,6 +71,9 @@ router.delete('/public/:token/healthcare-jobs/:jobId', optionalAuthenticate, del
 router.post('/public/:token/rmg-jobs', optionalAuthenticate, createSharedRmgJob);
 router.patch('/public/:token/rmg-jobs/:jobId', optionalAuthenticate, updateSharedRmgJob);
 router.delete('/public/:token/rmg-jobs/:jobId', optionalAuthenticate, deleteSharedRmgJob);
+router.post('/public/:token/autonomous-jobs', optionalAuthenticate, createSharedAutonomousJob);
+router.patch('/public/:token/autonomous-jobs/:jobId', optionalAuthenticate, updateSharedAutonomousJob);
+router.delete('/public/:token/autonomous-jobs/:jobId', optionalAuthenticate, deleteSharedAutonomousJob);
 
 // Authenticated owner & viewer routes
 router.use(authenticate, requireVerifiedEmail);

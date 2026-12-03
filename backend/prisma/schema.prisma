@@ -59,6 +59,7 @@ enum ShareCategory {
   DEFENSE
   HEALTHCARE
   RMG
+  AUTONOMOUS
 }
 
 enum HealthcareSectorTrack {
@@ -129,6 +130,38 @@ enum RmgJobStatus {
   FACTORY_FLOOR_ASSESSMENT
   FINAL_HR_NEGOTIATION
   OFFER_RECEIVED
+  REJECTED
+}
+
+enum AutonomousBodyType {
+  POWER_UTILITY
+  OIL_GAS_MINERAL
+  WATER_TELECOM_AVIATION
+  REGULATORY_INVESTMENT_RESEARCH
+}
+
+enum AutonomousAppointmentType {
+  PERMANENT_REVENUE
+  CONTRACTUAL_RENEWABLE
+  PROJECT_ADHOC
+}
+
+enum AutonomousExamAuthority {
+  BUET
+  IBA_DU
+  MIST
+  OWN_BOARD
+  TELETALK_OR_OTHER
+}
+
+enum AutonomousJobStatus {
+  NOT_APPLIED_YET
+  APPLIED_FEE_PAID
+  PRELIMINARY_MCQ
+  WRITTEN_TECH_EXAM
+  VIVA_AND_NOC_CHECK
+  FINAL_MERIT_LIST
+  OFFER_JOINED
   REJECTED
 }
 
@@ -350,6 +383,7 @@ model User {
   defenseJobs     DefenseJobApplication[]
   healthcareJobs  HealthcareJobApplication[]
   rmgJobs         RmgJobApplication[]
+  autonomousJobs  AutonomousJobApplication[]
   activityLogs    ActivityLog[]
   auditActions    AuditLog[]        @relation("AdminAuditActions")
   shareLinks      ShareLink[]
@@ -448,6 +482,7 @@ model ShareLink {
   defenseJobs    DefenseJobApplication[]    @relation("SharedDefenseJobs")
   healthcareJobs HealthcareJobApplication[] @relation("SharedHealthcareJobs")
   rmgJobs        RmgJobApplication[]        @relation("SharedRmgJobs")
+  autonomousJobs AutonomousJobApplication[] @relation("SharedAutonomousJobs")
   connections    ShareConnection[]
 
   @@index([ownerId])
@@ -790,4 +825,38 @@ model RmgJobApplication {
   @@index([userId, status])
   @@index([userId, closingDate])
   @@map("rmg_job_applications")
+}
+
+// Bangladesh Autonomous, Semi-Government & Utility Bodies (DESCO, DPDC, PGCB, Petrobangla, BTRC, BEZA, CAAB)
+model AutonomousJobApplication {
+  id                      String                    @id @default(uuid())
+  userId                  String                    @map("user_id")
+  organizationName        String                    @map("organization_name")
+  postName                String                    @map("post_name")
+  bodyType                AutonomousBodyType        @default(POWER_UTILITY) @map("body_type")
+  appointmentType         AutonomousAppointmentType @default(CONTRACTUAL_RENEWABLE) @map("appointment_type")
+  contractDurationRule    String?                   @map("contract_duration_rule")
+  payScaleType            String?                   @map("pay_scale_type")
+  minCgpaRule             String?                   @map("min_cgpa_rule")
+  degreeAccreditationRule String?                   @db.Text @map("degree_accreditation_rule")
+  examAuthority           AutonomousExamAuthority   @default(BUET) @map("exam_authority")
+  examPattern             String?                   @map("exam_pattern")
+  applicationFee          String?                   @map("application_fee")
+  ageLimitRule            String?                   @map("age_limit_rule")
+  districtQuotaRule       String?                   @map("district_quota_rule")
+  nocRequired             Boolean                   @default(true) @map("noc_required")
+  portalUrl               String?                   @map("portal_url")
+  circularUrl             String?                   @map("circular_url")
+  closingDate             DateTime                  @map("closing_date")
+  status                  AutonomousJobStatus       @default(NOT_APPLIED_YET)
+  notes                   String?                   @db.Text
+  createdAt               DateTime                  @default(now()) @map("created_at")
+  updatedAt               DateTime                  @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shareLinks ShareLink[] @relation("SharedAutonomousJobs")
+
+  @@index([userId, status])
+  @@index([userId, closingDate])
+  @@map("autonomous_job_applications")
 }

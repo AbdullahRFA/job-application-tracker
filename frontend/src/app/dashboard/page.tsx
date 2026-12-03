@@ -19,6 +19,7 @@ import {
   Shield,
   Stethoscope,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import {
   Bar,
@@ -40,6 +41,7 @@ import { CorporateJobModal } from '@/components/CorporateJobModal';
 import { DefenseJobModal } from '@/components/DefenseJobModal';
 import { HealthcareJobModal } from '@/components/HealthcareJobModal';
 import { RmgJobModal } from '@/components/RmgJobModal';
+import { AutonomousJobModal } from '@/components/AutonomousJobModal';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { getCached, invalidateCache, setCached } from '@/lib/cache';
 import { DashboardSummary } from '@/types';
@@ -67,6 +69,7 @@ export default function DashboardPage() {
   const [defModalOpen, setDefModalOpen] = useState(false);
   const [hcModalOpen, setHcModalOpen] = useState(false);
   const [rmgModalOpen, setRmgModalOpen] = useState(false);
+  const [autoModalOpen, setAutoModalOpen] = useState(false);
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
@@ -237,6 +240,14 @@ export default function DashboardPage() {
                     <Factory className="h-4 w-4 text-orange-600" />
                     RMG &amp; Textile (BD)
                   </Link>
+                  <Link
+                    href="/autonomous-jobs"
+                    onClick={() => setViewMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-cyan-50 hover:text-cyan-700"
+                  >
+                    <Zap className="h-4 w-4 text-cyan-600" />
+                    Autonomous &amp; Utility (BD)
+                  </Link>
                 </div>
               )}
             </div>
@@ -355,6 +366,17 @@ export default function DashboardPage() {
                   >
                     <Factory className="h-4 w-4 text-orange-600" />
                     RMG / Textile Circular
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddMenuOpen(false);
+                      setAutoModalOpen(true);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-cyan-50 hover:text-cyan-700"
+                  >
+                    <Zap className="h-4 w-4 text-cyan-600" />
+                    Autonomous / Utility Circular
                   </button>
                 </div>
               )}
@@ -588,6 +610,15 @@ export default function DashboardPage() {
         onClose={() => setRmgModalOpen(false)}
         onSaved={() => {
           invalidateCache('rmg_jobs_list');
+          loadSummary();
+        }}
+      />
+
+      <AutonomousJobModal
+        open={autoModalOpen}
+        onClose={() => setAutoModalOpen(false)}
+        onSaved={() => {
+          invalidateCache('autonomous_jobs_list');
           loadSummary();
         }}
       />
