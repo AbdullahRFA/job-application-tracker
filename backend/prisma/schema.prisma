@@ -57,6 +57,42 @@ enum ShareCategory {
   NGO
   CORPORATE
   DEFENSE
+  HEALTHCARE
+}
+
+enum HealthcareSectorTrack {
+  PHARMA_SALES_MPO
+  PHARMA_PLANT_QA_QC
+  PHARMA_CORPORATE_PMD
+  HOSPITAL_DOCTOR
+  HOSPITAL_NURSE_MIDWIFE
+  DIAGNOSTIC_LAB_TECH
+}
+
+enum HealthcareLicenseBody {
+  NONE
+  BMDC
+  BNMC
+  PCB_GRADE_A
+  STATE_MEDICAL_FACULTY
+}
+
+enum HealthcareHiringMode {
+  WALK_IN_INTERVIEW
+  ONLINE_PORTAL
+  CV_DROP_OR_EMAIL
+  HARDCOPY_POSTAL
+}
+
+enum HealthcareJobStatus {
+  NOT_APPLIED_YET
+  APPLIED_CV_SUBMITTED
+  WALK_IN_ATTENDED
+  WRITTEN_TEST
+  CLINICAL_OR_PANEL_VIVA
+  TRAINING_OR_PROBATION
+  OFFER_RECEIVED
+  REJECTED
 }
 
 enum DefenseForceBranch {
@@ -275,6 +311,7 @@ model User {
   ngoJobs         NgoJobApplication[]
   corporateJobs   CorporateJobApplication[]
   defenseJobs     DefenseJobApplication[]
+  healthcareJobs  HealthcareJobApplication[]
   activityLogs    ActivityLog[]
   auditActions    AuditLog[]        @relation("AdminAuditActions")
   shareLinks      ShareLink[]
@@ -371,6 +408,7 @@ model ShareLink {
   ngoJobs        NgoJobApplication[]        @relation("SharedNgoJobs")
   corporateJobs  CorporateJobApplication[]  @relation("SharedCorporateJobs")
   defenseJobs    DefenseJobApplication[]    @relation("SharedDefenseJobs")
+  healthcareJobs HealthcareJobApplication[] @relation("SharedHealthcareJobs")
   connections    ShareConnection[]
 
   @@index([ownerId])
@@ -638,4 +676,44 @@ model DefenseJobApplication {
   @@index([userId, status])
   @@index([userId, closingDate])
   @@map("defense_job_applications")
+}
+
+// Bangladesh Healthcare & Pharmaceutical (Hospitals, Diagnostics, Pharma Sales/Plant/PMD)
+model HealthcareJobApplication {
+  id                   String                @id @default(uuid())
+  userId               String                @map("user_id")
+  organizationName     String                @map("organization_name")
+  postName             String                @map("post_name")
+  sectorTrack          HealthcareSectorTrack @default(PHARMA_PLANT_QA_QC) @map("sector_track")
+  licenseBody          HealthcareLicenseBody @default(NONE) @map("license_body")
+  licenseRegType       String?               @map("license_reg_type")
+  degreeSubjectReq     String?               @db.Text @map("degree_subject_req")
+  postgradQualification String?              @map("postgrad_qualification")
+  cgpaOrAgeRule        String?               @map("cgpa_or_age_rule")
+  gmpAuditCompliance   String?               @db.Text @map("gmp_audit_compliance")
+  postingLocationType  String?               @map("posting_location_type")
+  workLocation         String?               @map("work_location")
+  transportProvided    Boolean               @default(false) @map("transport_provided")
+  shiftRosterRule      String?               @map("shift_roster_rule")
+  motorcycleLicenseReq Boolean               @default(false) @map("motorcycle_license_req")
+  hiringMode           HealthcareHiringMode  @default(ONLINE_PORTAL) @map("hiring_mode")
+  walkInDateTime       DateTime?             @map("walk_in_date_time")
+  walkInVenue          String?               @map("walk_in_venue")
+  trainingDurationRule String?               @map("training_duration_rule")
+  salaryPackage        String?               @map("salary_package")
+  requiredDocuments    String?               @db.Text @map("required_documents")
+  portalUrl            String?               @map("portal_url")
+  circularUrl          String?               @map("circular_url")
+  closingDate          DateTime              @map("closing_date")
+  status               HealthcareJobStatus   @default(NOT_APPLIED_YET)
+  notes                String?               @db.Text
+  createdAt            DateTime              @default(now()) @map("created_at")
+  updatedAt            DateTime              @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shareLinks ShareLink[] @relation("SharedHealthcareJobs")
+
+  @@index([userId, status])
+  @@index([userId, closingDate])
+  @@map("healthcare_job_applications")
 }

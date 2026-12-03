@@ -116,7 +116,15 @@ export interface SystemSettings {
 
 export type ShareScope = 'ALL' | 'SELECTED';
 export type SharePermission = 'VIEW' | 'EDIT';
-export type ShareCategory = 'TECH' | 'GOVT' | 'UNIVERSITY' | 'BANK' | 'NGO' | 'CORPORATE' | 'DEFENSE';
+export type ShareCategory =
+  | 'TECH'
+  | 'GOVT'
+  | 'UNIVERSITY'
+  | 'BANK'
+  | 'NGO'
+  | 'CORPORATE'
+  | 'DEFENSE'
+  | 'HEALTHCARE';
 
 export interface PublicOwnerProfile {
   id: string;
@@ -149,6 +157,7 @@ export interface ShareLinkItem {
     ngoJobs?: number;
     corporateJobs?: number;
     defenseJobs?: number;
+    healthcareJobs?: number;
     connections: number;
   };
 }
@@ -176,6 +185,7 @@ export interface ShareConnectionItem {
       ngoJobs?: number;
       corporateJobs?: number;
       defenseJobs?: number;
+      healthcareJobs?: number;
     };
   };
 }
@@ -578,4 +588,78 @@ export interface DefenseJobApplication {
   isOverdue: boolean;
   msRemaining: number;
   compliance: DefenseComplianceFlags;
+}
+
+export type HealthcareSectorTrack =
+  | 'PHARMA_SALES_MPO'
+  | 'PHARMA_PLANT_QA_QC'
+  | 'PHARMA_CORPORATE_PMD'
+  | 'HOSPITAL_DOCTOR'
+  | 'HOSPITAL_NURSE_MIDWIFE'
+  | 'DIAGNOSTIC_LAB_TECH';
+
+export type HealthcareLicenseBody =
+  | 'NONE'
+  | 'BMDC'
+  | 'BNMC'
+  | 'PCB_GRADE_A'
+  | 'STATE_MEDICAL_FACULTY';
+
+export type HealthcareHiringMode =
+  | 'WALK_IN_INTERVIEW'
+  | 'ONLINE_PORTAL'
+  | 'CV_DROP_OR_EMAIL'
+  | 'HARDCOPY_POSTAL';
+
+export type HealthcareJobStatus =
+  | 'NOT_APPLIED_YET'
+  | 'APPLIED_CV_SUBMITTED'
+  | 'WALK_IN_ATTENDED'
+  | 'WRITTEN_TEST'
+  | 'CLINICAL_OR_PANEL_VIVA'
+  | 'TRAINING_OR_PROBATION'
+  | 'OFFER_RECEIVED'
+  | 'REJECTED';
+
+export interface HealthcareComplianceFlags {
+  requiresStatutoryLicense: boolean;
+  isWalkInInterview: boolean;
+  requiresGmpCompliance: boolean;
+  motorcycleLicenseReq: boolean;
+  reminders: string[];
+}
+
+export interface HealthcareJobApplication {
+  id: string;
+  userId: string;
+  organizationName: string;
+  postName: string;
+  sectorTrack: HealthcareSectorTrack;
+  licenseBody: HealthcareLicenseBody;
+  licenseRegType: string | null;
+  degreeSubjectReq: string | null;
+  postgradQualification: string | null;
+  cgpaOrAgeRule: string | null;
+  gmpAuditCompliance: string | null;
+  postingLocationType: string | null;
+  workLocation: string | null;
+  transportProvided: boolean;
+  shiftRosterRule: string | null;
+  motorcycleLicenseReq: boolean;
+  hiringMode: HealthcareHiringMode;
+  walkInDateTime: string | null;
+  walkInVenue: string | null;
+  trainingDurationRule: string | null;
+  salaryPackage: string | null;
+  requiredDocuments: string | null;
+  portalUrl: string | null;
+  circularUrl: string | null;
+  closingDate: string;
+  status: HealthcareJobStatus;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  isOverdue: boolean;
+  msRemaining: number;
+  compliance: HealthcareComplianceFlags;
 }

@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ArrowRight, Briefcase, Building, Building2, Globe, GraduationCap, Landmark, Shield } from 'lucide-react';
+import { ArrowRight, Briefcase, Building, Building2, Globe, GraduationCap, Landmark, Shield, Stethoscope } from 'lucide-react';
 
 export function ApplicationCategoryCards() {
   const pathname = usePathname();
@@ -13,7 +13,8 @@ export function ApplicationCategoryCards() {
   const isNgo = pathname === '/ngo-jobs' || pathname.startsWith('/ngo-jobs/');
   const isCorp = pathname === '/corporate-jobs' || pathname.startsWith('/corporate-jobs/');
   const isDef = pathname === '/defense-jobs' || pathname.startsWith('/defense-jobs/');
-  const isTech = !isGovt && !isUniv && !isBank && !isNgo && !isCorp && !isDef;
+  const isHealthcare = pathname === '/healthcare-jobs' || pathname.startsWith('/healthcare-jobs/');
+  const isTech = !isGovt && !isUniv && !isBank && !isNgo && !isCorp && !isDef && !isHealthcare;
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" role="navigation" aria-label="Job tracker categories">
@@ -286,6 +287,45 @@ export function ApplicationCategoryCards() {
         <ArrowRight
           className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
             isDef ? 'text-rose-600' : 'text-slate-400 group-hover:text-rose-600'
+          }`}
+        />
+      </Link>
+
+      <Link
+        href="/healthcare-jobs"
+        className={`group flex items-center justify-between gap-3 rounded-2xl border p-4 transition-all ${
+          isHealthcare
+            ? 'border-pink-500 bg-pink-50/70 ring-1 ring-pink-500/30 shadow-xs'
+            : 'border-slate-200 bg-white hover:border-pink-300 hover:bg-slate-50/70 shadow-xs'
+        }`}
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+              isHealthcare
+                ? 'bg-pink-600 text-white'
+                : 'bg-pink-50 text-pink-700 group-hover:bg-pink-100'
+            }`}
+          >
+            <Stethoscope className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-bold text-slate-900">Healthcare &amp; Pharma</h2>
+              {isHealthcare && (
+                <span className="rounded-full bg-pink-600 px-2 py-0.5 text-[10px] font-semibold text-white">
+                  Active
+                </span>
+              )}
+            </div>
+            <p className="truncate text-xs text-slate-600">
+              Hospitals, Pharma Plant, PMD &amp; MPO
+            </p>
+          </div>
+        </div>
+        <ArrowRight
+          className={`h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5 ${
+            isHealthcare ? 'text-pink-600' : 'text-slate-400 group-hover:text-pink-600'
           }`}
         />
       </Link>
