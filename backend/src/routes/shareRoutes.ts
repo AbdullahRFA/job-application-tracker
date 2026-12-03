@@ -8,6 +8,7 @@ import {
   createSharedGovtJob,
   createSharedHealthcareJob,
   createSharedNgoJob,
+  createSharedRmgJob,
   createSharedUniversityJob,
   deleteShareLink,
   deleteSharedApplication,
@@ -17,6 +18,7 @@ import {
   deleteSharedGovtJob,
   deleteSharedHealthcareJob,
   deleteSharedNgoJob,
+  deleteSharedRmgJob,
   deleteSharedUniversityJob,
   getPublicShare,
   listConnectedViewers,
@@ -30,6 +32,7 @@ import {
   updateSharedGovtJob,
   updateSharedHealthcareJob,
   updateSharedNgoJob,
+  updateSharedRmgJob,
   updateSharedUniversityJob,
 } from '../controllers/shareController';
 import { authenticate, optionalAuthenticate, requireVerifiedEmail } from '../middlewares/authMiddleware';
@@ -62,6 +65,9 @@ router.delete('/public/:token/defense-jobs/:jobId', optionalAuthenticate, delete
 router.post('/public/:token/healthcare-jobs', optionalAuthenticate, createSharedHealthcareJob);
 router.patch('/public/:token/healthcare-jobs/:jobId', optionalAuthenticate, updateSharedHealthcareJob);
 router.delete('/public/:token/healthcare-jobs/:jobId', optionalAuthenticate, deleteSharedHealthcareJob);
+router.post('/public/:token/rmg-jobs', optionalAuthenticate, createSharedRmgJob);
+router.patch('/public/:token/rmg-jobs/:jobId', optionalAuthenticate, updateSharedRmgJob);
+router.delete('/public/:token/rmg-jobs/:jobId', optionalAuthenticate, deleteSharedRmgJob);
 
 // Authenticated owner & viewer routes
 router.use(authenticate, requireVerifiedEmail);

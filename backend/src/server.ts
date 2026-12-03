@@ -17,6 +17,7 @@ import ngoJobRoutes from './routes/ngoJobRoutes';
 import corporateJobRoutes from './routes/corporateJobRoutes';
 import defenseJobRoutes from './routes/defenseJobRoutes';
 import healthcareJobRoutes from './routes/healthcareJobRoutes';
+import rmgJobRoutes from './routes/rmgJobRoutes';
 import { errorHandler, notFoundHandler } from './middlewares/errorMiddleware';
 
 export const app = express();
@@ -63,6 +64,7 @@ app.use('/api/v1/ngo-jobs', ngoJobRoutes);
 app.use('/api/v1/corporate-jobs', corporateJobRoutes);
 app.use('/api/v1/defense-jobs', defenseJobRoutes);
 app.use('/api/v1/healthcare-jobs', healthcareJobRoutes);
+app.use('/api/v1/rmg-jobs', rmgJobRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

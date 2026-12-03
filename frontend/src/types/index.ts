@@ -124,7 +124,8 @@ export type ShareCategory =
   | 'NGO'
   | 'CORPORATE'
   | 'DEFENSE'
-  | 'HEALTHCARE';
+  | 'HEALTHCARE'
+  | 'RMG';
 
 export interface PublicOwnerProfile {
   id: string;
@@ -158,6 +159,7 @@ export interface ShareLinkItem {
     corporateJobs?: number;
     defenseJobs?: number;
     healthcareJobs?: number;
+    rmgJobs?: number;
     connections: number;
   };
 }
@@ -186,6 +188,7 @@ export interface ShareConnectionItem {
       corporateJobs?: number;
       defenseJobs?: number;
       healthcareJobs?: number;
+      rmgJobs?: number;
     };
   };
 }
@@ -662,4 +665,74 @@ export interface HealthcareJobApplication {
   isOverdue: boolean;
   msRemaining: number;
   compliance: HealthcareComplianceFlags;
+}
+
+export type RmgEmployerType =
+  | 'COMPOSITE_FACTORY'
+  | 'BUYING_HOUSE_LIAISON'
+  | 'TEXTILE_MILL'
+  | 'ACCESSORIES_TRIM';
+
+export type RmgProductCategory =
+  | 'KNITWEAR'
+  | 'WOVEN'
+  | 'SWEATER_FLAT_KNIT'
+  | 'TEXTILE_DYEING_FINISHING'
+  | 'MULTI_CATEGORY';
+
+export type RmgDepartment =
+  | 'MERCHANDISING'
+  | 'IE_AND_PRODUCTION'
+  | 'QA_QC_GPQ'
+  | 'COMPLIANCE_HR_SUSTAINABILITY'
+  | 'COMMERCIAL_LC_SUPPLY_CHAIN'
+  | 'TEXTILE_DYEING_KNITTING'
+  | 'MANAGEMENT_TRAINEE';
+
+export type RmgJobStatus =
+  | 'NOT_APPLIED_YET'
+  | 'APPLIED'
+  | 'TECHNICAL_OR_APTITUDE_TEST'
+  | 'BUYER_OR_TECH_INTERVIEW'
+  | 'FACTORY_FLOOR_ASSESSMENT'
+  | 'FINAL_HR_NEGOTIATION'
+  | 'OFFER_RECEIVED'
+  | 'REJECTED';
+
+export interface RmgComplianceFlags {
+  isFactoryFloorRole: boolean;
+  isSixDayWorkweek: boolean;
+  requiresBuyerExperience: boolean;
+  requiresAuditStandards: boolean;
+  reminders: string[];
+}
+
+export interface RmgJobApplication {
+  id: string;
+  userId: string;
+  companyName: string;
+  postName: string;
+  employerType: RmgEmployerType;
+  productCategory: RmgProductCategory;
+  department: RmgDepartment;
+  buyerPortfolio: string | null;
+  technicalSkills: string | null;
+  auditStandards: string | null;
+  degreeAlignment: string | null;
+  ageOrBondRule: string | null;
+  industrialZone: string | null;
+  workweekRule: string | null;
+  transportOrFoodFacility: boolean;
+  shiftOrPeakHours: string | null;
+  salaryPackage: string | null;
+  portalUrl: string | null;
+  circularUrl: string | null;
+  closingDate: string;
+  status: RmgJobStatus;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  isOverdue: boolean;
+  msRemaining: number;
+  compliance: RmgComplianceFlags;
 }

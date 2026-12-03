@@ -22,6 +22,7 @@ import {
   GovtJobApplication,
   HealthcareJobApplication,
   NgoJobApplication,
+  RmgJobApplication,
   ShareCategory,
   ShareLinkItem,
   SharePermission,
@@ -40,6 +41,7 @@ interface ShareApplicationsModalProps {
   corporateJobs?: CorporateJobApplication[];
   defenseJobs?: DefenseJobApplication[];
   healthcareJobs?: HealthcareJobApplication[];
+  rmgJobs?: RmgJobApplication[];
   preselectedIds?: string[];
   onClose: () => void;
 }
@@ -55,6 +57,7 @@ export function ShareApplicationsModal({
   corporateJobs = [],
   defenseJobs = [],
   healthcareJobs = [],
+  rmgJobs = [],
   preselectedIds = [],
   onClose,
 }: ShareApplicationsModalProps) {
@@ -65,6 +68,7 @@ export function ShareApplicationsModal({
   const isCorp = category === 'CORPORATE';
   const isDef = category === 'DEFENSE';
   const isHealthcare = category === 'HEALTHCARE';
+  const isRmg = category === 'RMG';
   const totalCount = isGovt
     ? govtJobs.length
     : isUniv
@@ -79,6 +83,8 @@ export function ShareApplicationsModal({
               ? defenseJobs.length
               : isHealthcare
                 ? healthcareJobs.length
+              : isRmg
+                ? rmgJobs.length
                 : applications.length;
   const [title, setTitle] = useState('');
   const [scope, setScope] = useState<ShareScope>('ALL');
@@ -156,6 +162,8 @@ export function ShareApplicationsModal({
                       ? 'defense/law enforcement circular'
                       : isHealthcare
                         ? 'healthcare/pharma circular'
+                      : isRmg
+                        ? 'RMG/Textile circular'
                         : 'application'
         } to share.`
       );
@@ -184,6 +192,8 @@ export function ShareApplicationsModal({
                       ? { defenseJobIds: selectedIds }
                       : isHealthcare
                         ? { healthcareJobIds: selectedIds }
+                      : isRmg
+                        ? { rmgJobIds: selectedIds }
                         : { applicationIds: selectedIds }
           : {}),
       });
@@ -374,6 +384,8 @@ export function ShareApplicationsModal({
                             ? 'Choose defense/law enforcement circulars to include:'
                             : isHealthcare
                               ? 'Choose healthcare/pharma circulars to include:'
+                            : isRmg
+                              ? 'Choose RMG/Textile circulars to include:'
                               : 'Choose applications to include:'}
               </p>
               <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2.5">
@@ -393,7 +405,9 @@ export function ShareApplicationsModal({
                                 ? 'No defense/law enforcement circulars available.'
                                 : isHealthcare
                                   ? 'No healthcare/pharma circulars available.'
-                                  : 'No applications available.'}
+                                  : isRmg
+                                    ? 'No RMG/Textile circulars available.'
+                                    : 'No applications available.'}
                   </p>
                 ) : isHealthcare ? (
                   healthcareJobs.map((job) => (
@@ -409,6 +423,22 @@ export function ShareApplicationsModal({
                       />
                       <span className="font-semibold text-slate-900">{job.postName}</span>
                       <span className="text-slate-500">— {job.organizationName}</span>
+                    </label>
+                  ))
+                ) : isRmg ? (
+                  rmgJobs.map((job) => (
+                    <label
+                      key={job.id}
+                      className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-xs hover:bg-slate-50 cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(job.id)}
+                        onChange={() => toggleAppId(job.id)}
+                        className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                      />
+                      <span className="font-semibold text-slate-900">{job.postName}</span>
+                      <span className="text-slate-500">— {job.companyName}</span>
                     </label>
                   ))
                 ) : isDef ? (
@@ -572,6 +602,8 @@ export function ShareApplicationsModal({
                           ? 'defense/law enforcement '
                           : isHealthcare
                             ? 'healthcare/pharma '
+                          : isRmg
+                            ? 'RMG/Textile '
                             : ''}
               share links yet.
             </p>
@@ -603,6 +635,8 @@ export function ShareApplicationsModal({
                                         ? 'All Defense & Forces Circulars'
                                         : isHealthcare
                                           ? 'All Healthcare & Pharma Circulars'
+                                        : isRmg
+                                          ? 'All RMG & Textile Circulars'
                                           : 'All Applications'
                             : isGovt
                               ? 'Selected Govt Circulars'
@@ -618,6 +652,8 @@ export function ShareApplicationsModal({
                                         ? 'Selected Defense & Forces Circulars'
                                         : isHealthcare
                                           ? 'Selected Healthcare & Pharma Circulars'
+                                        : isRmg
+                                          ? 'Selected RMG & Textile Circulars'
                                           : 'Selected Applications')}
                       </span>
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
@@ -638,6 +674,8 @@ export function ShareApplicationsModal({
                                           ? link._count?.defenseJobs
                                           : isHealthcare
                                             ? link._count?.healthcareJobs
+                                          : isRmg
+                                            ? link._count?.rmgJobs
                                             : link._count?.applications) ?? 0
                             } selected`}
                       </span>

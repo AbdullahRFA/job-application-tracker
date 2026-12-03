@@ -15,6 +15,7 @@ export const createShareSchema = z
     corporateJobIds: z.array(z.string().uuid()).optional(),
     defenseJobIds: z.array(z.string().uuid()).optional(),
     healthcareJobIds: z.array(z.string().uuid()).optional(),
+    rmgJobIds: z.array(z.string().uuid()).optional(),
   })
   .superRefine((data, ctx) => {
     if (data.scope !== ShareScope.SELECTED) return;
@@ -75,6 +76,14 @@ export const createShareSchema = z
           path: ['healthcareJobIds'],
         });
       }
+    } else if (data.category === ShareCategory.RMG) {
+      if (!data.rmgJobIds || data.rmgJobIds.length === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Select at least one RMG/Textile circular when sharing selected circulars',
+          path: ['rmgJobIds'],
+        });
+      }
     } else if (!data.applicationIds || data.applicationIds.length === 0) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -96,4 +105,5 @@ export const updateShareSchema = z.object({
   corporateJobIds: z.array(z.string().uuid()).optional(),
   defenseJobIds: z.array(z.string().uuid()).optional(),
   healthcareJobIds: z.array(z.string().uuid()).optional(),
+  rmgJobIds: z.array(z.string().uuid()).optional(),
 });
