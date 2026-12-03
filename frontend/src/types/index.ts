@@ -32,6 +32,7 @@ export interface User {
   locationName?: string | null;
   locationLat?: number | null;
   locationLng?: number | null;
+  enabledTrackers?: ShareCategory[];
   createdAt?: string;
   lastLoginAt?: string | null;
 }

@@ -47,6 +47,7 @@ const USER_PROFILE_SELECT = {
   locationName: true,
   locationLat: true,
   locationLng: true,
+  enabledTrackers: true,
   createdAt: true,
   lastLoginAt: true,
 } as const;
@@ -84,6 +85,9 @@ export async function register(req: Request, res: Response, next: NextFunction):
         name: parsed.name,
         email: parsed.email,
         passwordHash,
+        ...(parsed.enabledTrackers
+          ? { enabledTrackers: Array.from(new Set(parsed.enabledTrackers)) }
+          : {}),
       },
       select: {
         id: true,
@@ -92,6 +96,7 @@ export async function register(req: Request, res: Response, next: NextFunction):
         role: true,
         status: true,
         isEmailVerified: true,
+        enabledTrackers: true,
         createdAt: true,
       },
     });
@@ -305,6 +310,7 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
           locationName: user.locationName,
           locationLat: user.locationLat,
           locationLng: user.locationLng,
+          enabledTrackers: user.enabledTrackers,
         },
       },
     });
@@ -501,7 +507,12 @@ export async function updateMe(req: Request, res: Response, next: NextFunction):
     const data = updateProfileSchema.parse(req.body);
     const updated = await prisma.user.update({
       where: { id: req.user.id },
-      data,
+      data: {
+        ...data,
+        ...(data.enabledTrackers
+          ? { enabledTrackers: Array.from(new Set(data.enabledTrackers)) }
+          : {}),
+      },
       select: USER_PROFILE_SELECT,
     });
 

@@ -16,7 +16,9 @@ import {
   Users,
 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { useAuth } from '@/context/AuthContext';
 import { api, getApiErrorMessage } from '@/lib/api';
+import { isTrackerEnabled } from '@/lib/trackers';
 import { ConnectedViewerItem, ShareCategory, ShareConnectionItem, ShareLinkItem, SharePermission } from '@/types';
 
 function CategoryBadge({ category }: { category?: ShareCategory }) {
@@ -105,6 +107,7 @@ function CategoryBadge({ category }: { category?: ShareCategory }) {
 }
 
 export default function SharedWithMePage() {
+  const { user } = useAuth();
   const [tab, setTab] = useState<'with-me' | 'connected'>('with-me');
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | ShareCategory>('ALL');
   const [connections, setConnections] = useState<ShareConnectionItem[]>([]);
@@ -303,7 +306,9 @@ export default function SharedWithMePage() {
                   { value: 'MEDIA_AVIATION', label: 'Media, Aviation & Hotel' },
                   { value: 'RESEARCH', label: 'Research, Thesis & PhD' },
                 ] as const
-              ).map((opt) => (
+              )
+                .filter((opt) => opt.value === 'ALL' || isTrackerEnabled(user, opt.value))
+                .map((opt) => (
                 <button
                   key={opt.value}
                   type="button"

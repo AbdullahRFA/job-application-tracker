@@ -1,3 +1,4 @@
+import { ShareCategory } from '@prisma/client';
 import { z } from 'zod';
 
 const passwordSchema = z
@@ -13,6 +14,10 @@ export const registerSchema = z.object({
   name: z.string().trim().min(2, 'Name must be at least 2 characters').max(100),
   email: z.string().trim().email('Valid email address is required').toLowerCase(),
   password: passwordSchema,
+  enabledTrackers: z
+    .array(z.nativeEnum(ShareCategory))
+    .min(1, 'Select at least one tracker category')
+    .optional(),
 });
 
 export const loginSchema = z.object({
@@ -65,6 +70,10 @@ export const updateProfileSchema = z.object({
   locationName: optionalProfileText(200),
   locationLat: z.number().min(-90).max(90).nullable().optional(),
   locationLng: z.number().min(-180).max(180).nullable().optional(),
+  enabledTrackers: z
+    .array(z.nativeEnum(ShareCategory))
+    .min(1, 'Select at least one tracker category')
+    .optional(),
 });
 
 export const uploadAvatarSchema = z.object({
