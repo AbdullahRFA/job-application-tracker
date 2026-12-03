@@ -116,7 +116,15 @@ export interface SystemSettings {
 
 export type ShareScope = 'ALL' | 'SELECTED';
 export type SharePermission = 'VIEW' | 'EDIT';
-export type ShareCategory = 'TECH' | 'GOVT' | 'UNIVERSITY' | 'BANK' | 'NGO' | 'CORPORATE' | 'DEFENSE';
+export type ShareCategory =
+  | 'TECH'
+  | 'GOVT'
+  | 'UNIVERSITY'
+  | 'BANK'
+  | 'NGO'
+  | 'CORPORATE'
+  | 'DEFENSE'
+  | 'MEDIA_AVIATION';
 
 export interface PublicOwnerProfile {
   id: string;
@@ -149,6 +157,7 @@ export interface ShareLinkItem {
     ngoJobs?: number;
     corporateJobs?: number;
     defenseJobs?: number;
+    mediaAviationJobs?: number;
     connections: number;
   };
 }
@@ -176,6 +185,7 @@ export interface ShareConnectionItem {
       ngoJobs?: number;
       corporateJobs?: number;
       defenseJobs?: number;
+      mediaAviationJobs?: number;
     };
   };
 }
@@ -578,4 +588,64 @@ export interface DefenseJobApplication {
   isOverdue: boolean;
   msRemaining: number;
   compliance: DefenseComplianceFlags;
+}
+
+export type MediaAviationSector =
+  | 'AVIATION'
+  | 'MEDIA_BROADCAST'
+  | 'HOSPITALITY_TOURISM';
+
+export type MediaAviationHiringMode =
+  | 'WALK_IN_GROOMING_SCREENING'
+  | 'AUDITION_OR_SCREEN_TEST'
+  | 'PORTFOLIO_AND_WRITTEN'
+  | 'ONLINE_PORTAL';
+
+export type MediaAviationJobStatus =
+  | 'NOT_APPLIED_YET'
+  | 'APPLIED_PORTFOLIO_SENT'
+  | 'GROOMING_OR_AUDITION'
+  | 'PRACTICAL_OR_WRITTEN_TEST'
+  | 'PANEL_VIVA'
+  | 'MEDICAL_OR_SECURITY_CLEARANCE'
+  | 'OFFER_RECEIVED'
+  | 'REJECTED';
+
+export interface MediaAviationComplianceFlags {
+  requiresCaabLicense: boolean;
+  requiresPortfolioOrShowreel: boolean;
+  isWalkInOrAudition: boolean;
+  hasGroomingOrPhysicalRule: boolean;
+  reminders: string[];
+}
+
+export interface MediaAviationJobApplication {
+  id: string;
+  userId: string;
+  organizationName: string;
+  postName: string;
+  sector: MediaAviationSector;
+  departmentOrRoleTrack: string | null;
+  caabLicenseOrMedical: string | null;
+  physicalGroomingRule: string | null;
+  ageAndMaritalRule: string | null;
+  serviceBondRule: string | null;
+  portfolioOrShowreelReq: string | null;
+  beatOrSoftwareSkills: string | null;
+  shiftRosterRule: string | null;
+  compensationBreakdown: string | null;
+  hiringMode: MediaAviationHiringMode;
+  auditionOrWalkInDateTime: string | null;
+  auditionOrWalkInVenue: string | null;
+  workLocation: string | null;
+  portalUrl: string | null;
+  circularUrl: string | null;
+  closingDate: string;
+  status: MediaAviationJobStatus;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  isOverdue: boolean;
+  msRemaining: number;
+  compliance: MediaAviationComplianceFlags;
 }

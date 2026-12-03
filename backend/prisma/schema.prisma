@@ -57,6 +57,31 @@ enum ShareCategory {
   NGO
   CORPORATE
   DEFENSE
+  MEDIA_AVIATION
+}
+
+enum MediaAviationSector {
+  AVIATION
+  MEDIA_BROADCAST
+  HOSPITALITY_TOURISM
+}
+
+enum MediaAviationHiringMode {
+  WALK_IN_GROOMING_SCREENING
+  AUDITION_OR_SCREEN_TEST
+  PORTFOLIO_AND_WRITTEN
+  ONLINE_PORTAL
+}
+
+enum MediaAviationJobStatus {
+  NOT_APPLIED_YET
+  APPLIED_PORTFOLIO_SENT
+  GROOMING_OR_AUDITION
+  PRACTICAL_OR_WRITTEN_TEST
+  PANEL_VIVA
+  MEDICAL_OR_SECURITY_CLEARANCE
+  OFFER_RECEIVED
+  REJECTED
 }
 
 enum DefenseForceBranch {
@@ -273,9 +298,10 @@ model User {
   universityJobs  UniversityJobApplication[]
   bankJobs        BankJobApplication[]
   ngoJobs         NgoJobApplication[]
-  corporateJobs   CorporateJobApplication[]
-  defenseJobs     DefenseJobApplication[]
-  activityLogs    ActivityLog[]
+  corporateJobs      CorporateJobApplication[]
+  defenseJobs        DefenseJobApplication[]
+  mediaAviationJobs  MediaAviationJobApplication[]
+  activityLogs       ActivityLog[]
   auditActions    AuditLog[]        @relation("AdminAuditActions")
   shareLinks      ShareLink[]
   sharedByMe      ShareConnection[] @relation("SharedByOwner")
@@ -369,9 +395,10 @@ model ShareLink {
   universityJobs UniversityJobApplication[] @relation("SharedUniversityJobs")
   bankJobs       BankJobApplication[]       @relation("SharedBankJobs")
   ngoJobs        NgoJobApplication[]        @relation("SharedNgoJobs")
-  corporateJobs  CorporateJobApplication[]  @relation("SharedCorporateJobs")
-  defenseJobs    DefenseJobApplication[]    @relation("SharedDefenseJobs")
-  connections    ShareConnection[]
+  corporateJobs     CorporateJobApplication[]     @relation("SharedCorporateJobs")
+  defenseJobs       DefenseJobApplication[]       @relation("SharedDefenseJobs")
+  mediaAviationJobs MediaAviationJobApplication[] @relation("SharedMediaAviationJobs")
+  connections       ShareConnection[]
 
   @@index([ownerId])
   @@map("share_links")
@@ -638,4 +665,40 @@ model DefenseJobApplication {
   @@index([userId, status])
   @@index([userId, closingDate])
   @@map("defense_job_applications")
+}
+
+// Bangladesh Media, Aviation & Hospitality (Airlines/CAAB, TV/Print/Digital, 5-Star Hotels/Resorts)
+model MediaAviationJobApplication {
+  id                       String                  @id @default(uuid())
+  userId                   String                  @map("user_id")
+  organizationName         String                  @map("organization_name")
+  postName                 String                  @map("post_name")
+  sector                   MediaAviationSector     @default(AVIATION)
+  departmentOrRoleTrack    String?                 @map("department_or_role_track")
+  caabLicenseOrMedical     String?                 @map("caab_license_or_medical")
+  physicalGroomingRule     String?                 @map("physical_grooming_rule")
+  ageAndMaritalRule        String?                 @map("age_and_marital_rule")
+  serviceBondRule          String?                 @map("service_bond_rule")
+  portfolioOrShowreelReq   String?                 @db.Text @map("portfolio_or_showreel_req")
+  beatOrSoftwareSkills     String?                 @map("beat_or_software_skills")
+  shiftRosterRule          String?                 @map("shift_roster_rule")
+  compensationBreakdown    String?                 @map("compensation_breakdown")
+  hiringMode               MediaAviationHiringMode @default(ONLINE_PORTAL) @map("hiring_mode")
+  auditionOrWalkInDateTime DateTime?               @map("audition_or_walk_in_date_time")
+  auditionOrWalkInVenue    String?                 @map("audition_or_walk_in_venue")
+  workLocation             String?                 @map("work_location")
+  portalUrl                String?                 @map("portal_url")
+  circularUrl              String?                 @map("circular_url")
+  closingDate              DateTime                @map("closing_date")
+  status                   MediaAviationJobStatus  @default(NOT_APPLIED_YET)
+  notes                    String?                 @db.Text
+  createdAt                DateTime                @default(now()) @map("created_at")
+  updatedAt                DateTime                @updatedAt @map("updated_at")
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shareLinks ShareLink[] @relation("SharedMediaAviationJobs")
+
+  @@index([userId, status])
+  @@index([userId, closingDate])
+  @@map("media_aviation_job_applications")
 }

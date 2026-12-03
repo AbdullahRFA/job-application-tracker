@@ -14,6 +14,7 @@ import {
   Globe,
   GraduationCap,
   Landmark,
+  Plane,
   Plus,
   Shield,
   XCircle,
@@ -36,6 +37,7 @@ import { BankJobModal } from '@/components/BankJobModal';
 import { NgoJobModal } from '@/components/NgoJobModal';
 import { CorporateJobModal } from '@/components/CorporateJobModal';
 import { DefenseJobModal } from '@/components/DefenseJobModal';
+import { MediaAviationJobModal } from '@/components/MediaAviationJobModal';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { getCached, invalidateCache, setCached } from '@/lib/cache';
 import { DashboardSummary } from '@/types';
@@ -61,6 +63,7 @@ export default function DashboardPage() {
   const [ngoModalOpen, setNgoModalOpen] = useState(false);
   const [corpModalOpen, setCorpModalOpen] = useState(false);
   const [defModalOpen, setDefModalOpen] = useState(false);
+  const [maModalOpen, setMaModalOpen] = useState(false);
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
   const [addMenuOpen, setAddMenuOpen] = useState(false);
   const actionMenuRef = useRef<HTMLDivElement | null>(null);
@@ -215,6 +218,14 @@ export default function DashboardPage() {
                     <Shield className="h-4 w-4 text-emerald-700" />
                     Defense &amp; Forces (BD)
                   </Link>
+                  <Link
+                    href="/media-aviation-jobs"
+                    onClick={() => setViewMenuOpen(false)}
+                    className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-fuchsia-50 hover:text-fuchsia-700"
+                  >
+                    <Plane className="h-4 w-4 text-fuchsia-600" />
+                    Media, Aviation &amp; Hotel (BD)
+                  </Link>
                 </div>
               )}
             </div>
@@ -311,6 +322,17 @@ export default function DashboardPage() {
                   >
                     <Shield className="h-4 w-4 text-emerald-700" />
                     Defense / Law Circular
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAddMenuOpen(false);
+                      setMaModalOpen(true);
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-fuchsia-50 hover:text-fuchsia-700"
+                  >
+                    <Plane className="h-4 w-4 text-fuchsia-600" />
+                    Media / Aviation / Hotel Circular
                   </button>
                 </div>
               )}
@@ -526,6 +548,15 @@ export default function DashboardPage() {
         onClose={() => setDefModalOpen(false)}
         onSaved={() => {
           invalidateCache('defense_jobs_list');
+          loadSummary();
+        }}
+      />
+
+      <MediaAviationJobModal
+        open={maModalOpen}
+        onClose={() => setMaModalOpen(false)}
+        onSaved={() => {
+          invalidateCache('media_aviation_jobs_list');
           loadSummary();
         }}
       />

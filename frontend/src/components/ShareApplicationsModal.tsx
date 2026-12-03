@@ -20,6 +20,7 @@ import {
   CorporateJobApplication,
   DefenseJobApplication,
   GovtJobApplication,
+  MediaAviationJobApplication,
   NgoJobApplication,
   ShareCategory,
   ShareLinkItem,
@@ -38,7 +39,8 @@ interface ShareApplicationsModalProps {
   ngoJobs?: NgoJobApplication[];
   corporateJobs?: CorporateJobApplication[];
   defenseJobs?: DefenseJobApplication[];
-  preselectedIds: string[];
+  mediaAviationJobs?: MediaAviationJobApplication[];
+  preselectedIds?: string[];
   onClose: () => void;
 }
 
@@ -52,7 +54,8 @@ export function ShareApplicationsModal({
   ngoJobs = [],
   corporateJobs = [],
   defenseJobs = [],
-  preselectedIds,
+  mediaAviationJobs = [],
+  preselectedIds = [],
   onClose,
 }: ShareApplicationsModalProps) {
   const isGovt = category === 'GOVT';
@@ -61,6 +64,7 @@ export function ShareApplicationsModal({
   const isNgo = category === 'NGO';
   const isCorp = category === 'CORPORATE';
   const isDef = category === 'DEFENSE';
+  const isMediaAviation = category === 'MEDIA_AVIATION';
   const totalCount = isGovt
     ? govtJobs.length
     : isUniv
@@ -73,7 +77,9 @@ export function ShareApplicationsModal({
             ? corporateJobs.length
             : isDef
               ? defenseJobs.length
-              : applications.length;
+              : isMediaAviation
+                ? mediaAviationJobs.length
+                : applications.length;
   const [title, setTitle] = useState('');
   const [scope, setScope] = useState<ShareScope>('ALL');
   const [permission, setPermission] = useState<SharePermission>('VIEW');
@@ -148,7 +154,9 @@ export function ShareApplicationsModal({
                     ? 'corporate/MNC job circular'
                     : isDef
                       ? 'defense/law enforcement circular'
-                      : 'application'
+                      : isMediaAviation
+                        ? 'media/aviation/hospitality circular'
+                        : 'application'
         } to share.`
       );
       return;
@@ -174,7 +182,9 @@ export function ShareApplicationsModal({
                     ? { corporateJobIds: selectedIds }
                     : isDef
                       ? { defenseJobIds: selectedIds }
-                      : { applicationIds: selectedIds }
+                      : isMediaAviation
+                        ? { mediaAviationJobIds: selectedIds }
+                        : { applicationIds: selectedIds }
           : {}),
       });
       const created = res.data.data.shareLink as ShareLinkItem;
@@ -362,7 +372,9 @@ export function ShareApplicationsModal({
                           ? 'Choose corporate/MNC job circulars to include:'
                           : isDef
                             ? 'Choose defense/law enforcement circulars to include:'
-                            : 'Choose applications to include:'}
+                            : isMediaAviation
+                              ? 'Choose media/aviation/hospitality circulars to include:'
+                              : 'Choose applications to include:'}
               </p>
               <div className="max-h-40 space-y-1.5 overflow-y-auto rounded-lg border border-slate-200 bg-white p-2.5">
                 {totalCount === 0 ? (
@@ -379,8 +391,26 @@ export function ShareApplicationsModal({
                               ? 'No corporate/MNC job circulars available.'
                               : isDef
                                 ? 'No defense/law enforcement circulars available.'
-                                : 'No applications available.'}
+                                : isMediaAviation
+                                  ? 'No media/aviation/hospitality circulars available.'
+                                  : 'No applications available.'}
                   </p>
+                ) : isMediaAviation ? (
+                  mediaAviationJobs.map((job) => (
+                    <label
+                      key={job.id}
+                      className="flex items-center gap-2.5 rounded-md px-2 py-1.5 text-xs hover:bg-slate-50 cursor-pointer"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(job.id)}
+                        onChange={() => toggleAppId(job.id)}
+                        className="h-4 w-4 rounded border-slate-300 text-indigo-600"
+                      />
+                      <span className="font-semibold text-slate-900">{job.postName}</span>
+                      <span className="text-slate-500">— {job.organizationName}</span>
+                    </label>
+                  ))
                 ) : isDef ? (
                   defenseJobs.map((job) => (
                     <label
@@ -540,7 +570,9 @@ export function ShareApplicationsModal({
                         ? 'corporate/MNC '
                         : isDef
                           ? 'defense/law enforcement '
-                          : ''}
+                          : isMediaAviation
+                            ? 'media/aviation/hospitality '
+                            : ''}
               share links yet.
             </p>
           ) : (
@@ -569,7 +601,9 @@ export function ShareApplicationsModal({
                                       ? 'All Corporate/MNC Circulars'
                                       : isDef
                                         ? 'All Defense & Forces Circulars'
-                                        : 'All Applications'
+                                        : isMediaAviation
+                                          ? 'All Media, Aviation & Hotel Circulars'
+                                          : 'All Applications'
                             : isGovt
                               ? 'Selected Govt Circulars'
                               : isUniv
@@ -582,7 +616,9 @@ export function ShareApplicationsModal({
                                       ? 'Selected Corporate/MNC Circulars'
                                       : isDef
                                         ? 'Selected Defense & Forces Circulars'
-                                        : 'Selected Applications')}
+                                        : isMediaAviation
+                                          ? 'Selected Media, Aviation & Hotel Circulars'
+                                          : 'Selected Applications')}
                       </span>
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
                         {link.scope === 'ALL'
@@ -600,7 +636,9 @@ export function ShareApplicationsModal({
                                         ? link._count?.corporateJobs
                                         : isDef
                                           ? link._count?.defenseJobs
-                                          : link._count?.applications) ?? 0
+                                          : isMediaAviation
+                                            ? link._count?.mediaAviationJobs
+                                            : link._count?.applications) ?? 0
                             } selected`}
                       </span>
                       <span

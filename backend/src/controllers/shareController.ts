@@ -10,6 +10,7 @@ import { enrichBankJob } from './bankJobController';
 import { enrichNgoJob } from './ngoJobController';
 import { enrichCorporateJob } from './corporateJobController';
 import { enrichDefenseJob } from './defenseJobController';
+import { enrichMediaAviationJob } from './mediaAviationJobController';
 import { createShareSchema, updateShareSchema } from '../validators/shareValidator';
 import { createApplicationSchema, updateApplicationSchema } from '../validators/applicationValidator';
 import { createGovtJobSchema, updateGovtJobSchema } from '../validators/govtJobValidator';
@@ -33,6 +34,10 @@ import {
   createDefenseJobSchema,
   updateDefenseJobSchema,
 } from '../validators/defenseJobValidator';
+import {
+  createMediaAviationJobSchema,
+  updateMediaAviationJobSchema,
+} from '../validators/mediaAviationJobValidator';
 import { logActivity } from '../services/activityService';
 
 const PUBLIC_OWNER_SELECT = {
@@ -60,6 +65,7 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
     let connectNgoJobs: { id: string }[] = [];
     let connectCorporateJobs: { id: string }[] = [];
     let connectDefenseJobs: { id: string }[] = [];
+    let connectMediaAviationJobs: { id: string }[] = [];
 
     if (data.category === ShareCategory.GOVT) {
       if (data.scope === ShareScope.SELECTED && data.govtJobIds) {
@@ -127,6 +133,17 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
         }
         connectDefenseJobs = owned.map((d) => ({ id: d.id }));
       }
+    } else if (data.category === ShareCategory.MEDIA_AVIATION) {
+      if (data.scope === ShareScope.SELECTED && data.mediaAviationJobIds) {
+        const owned = await prisma.mediaAviationJobApplication.findMany({
+          where: { id: { in: data.mediaAviationJobIds }, userId: ownerId },
+          select: { id: true },
+        });
+        if (owned.length !== data.mediaAviationJobIds.length) {
+          throw new AppError('One or more selected media/aviation/hospitality circulars do not exist or belong to you', 403);
+        }
+        connectMediaAviationJobs = owned.map((m) => ({ id: m.id }));
+      }
     } else if (data.scope === ShareScope.SELECTED && data.applicationIds) {
       const owned = await prisma.application.findMany({
         where: { id: { in: data.applicationIds }, userId: ownerId },
@@ -160,6 +177,9 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
         ...(connectDefenseJobs.length > 0
           ? { defenseJobs: { connect: connectDefenseJobs } }
           : {}),
+        ...(connectMediaAviationJobs.length > 0
+          ? { mediaAviationJobs: { connect: connectMediaAviationJobs } }
+          : {}),
       },
       include: {
         _count: {
@@ -171,6 +191,7 @@ export async function createShareLink(req: Request, res: Response, next: NextFun
             ngoJobs: true,
             corporateJobs: true,
             defenseJobs: true,
+            mediaAviationJobs: true,
             connections: true,
           },
         },
@@ -210,6 +231,7 @@ export async function listMyShareLinks(req: Request, res: Response, next: NextFu
             ngoJobs: true,
             corporateJobs: true,
             defenseJobs: true,
+            mediaAviationJobs: true,
             connections: true,
           },
         },
@@ -220,6 +242,7 @@ export async function listMyShareLinks(req: Request, res: Response, next: NextFu
         ngoJobs: { select: { id: true, postName: true, organizationName: true } },
         corporateJobs: { select: { id: true, postName: true, companyName: true } },
         defenseJobs: { select: { id: true, postOrCourseName: true, forceName: true } },
+        mediaAviationJobs: { select: { id: true, postName: true, organizationName: true } },
       },
     });
 
@@ -269,6 +292,9 @@ export async function updateShareLink(req: Request, res: Response, next: NextFun
         ...(data.defenseJobIds !== undefined
           ? { defenseJobs: { set: data.defenseJobIds.map((jobId) => ({ id: jobId })) } }
           : {}),
+        ...(data.mediaAviationJobIds !== undefined
+          ? { mediaAviationJobs: { set: data.mediaAviationJobIds.map((jobId) => ({ id: jobId })) } }
+          : {}),
       },
       include: {
         _count: {
@@ -280,6 +306,7 @@ export async function updateShareLink(req: Request, res: Response, next: NextFun
             ngoJobs: true,
             corporateJobs: true,
             defenseJobs: true,
+            mediaAviationJobs: true,
             connections: true,
           },
         },
@@ -336,7 +363,7 @@ export async function listSharedWithMe(req: Request, res: Response, next: NextFu
             scope: true,
             permission: true,
             createdAt: true,
-            _count: { select: { applications: true, govtJobs: true, universityJobs: true, bankJobs: true, ngoJobs: true, corporateJobs: true, defenseJobs: true } },
+            _count: { select: { applications: true, govtJobs: true, universityJobs: true, bankJobs: true, ngoJobs: true, corporateJobs: true, defenseJobs: true, mediaAviationJobs: true } },
           },
         },
       },
@@ -400,6 +427,7 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
         ngoJobs: { orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }] },
         corporateJobs: { orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }] },
         defenseJobs: { orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }] },
+        mediaAviationJobs: { orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }] },
       },
     });
 
@@ -449,6 +477,7 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
     let ngoJobs: ReturnType<typeof enrichNgoJob>[] = [];
     let corporateJobs: ReturnType<typeof enrichCorporateJob>[] = [];
     let defenseJobs: ReturnType<typeof enrichDefenseJob>[] = [];
+    let mediaAviationJobs: ReturnType<typeof enrichMediaAviationJob>[] = [];
 
     if (shareLink.category === ShareCategory.GOVT) {
       const rawGovtJobs =
@@ -546,6 +575,22 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
         }
         return enriched;
       });
+    } else if (shareLink.category === ShareCategory.MEDIA_AVIATION) {
+      const rawMediaAviationJobs =
+        shareLink.scope === ShareScope.ALL
+          ? await prisma.mediaAviationJobApplication.findMany({
+              where: { userId: shareLink.ownerId },
+              orderBy: [{ closingDate: 'asc' }, { createdAt: 'desc' }],
+            })
+          : shareLink.mediaAviationJobs;
+
+      mediaAviationJobs = rawMediaAviationJobs.map((job) => {
+        const enriched = enrichMediaAviationJob(job, now);
+        if (shareLink.permission === SharePermission.VIEW) {
+          return { ...enriched, notes: null };
+        }
+        return enriched;
+      });
     } else {
       const rawApps =
         shareLink.scope === ShareScope.ALL
@@ -585,6 +630,7 @@ export async function getPublicShare(req: Request, res: Response, next: NextFunc
         ngoJobs,
         corporateJobs,
         defenseJobs,
+        mediaAviationJobs,
       },
     });
   } catch (err) {
@@ -1262,6 +1308,103 @@ export async function deleteSharedDefenseJob(req: Request, res: Response, next: 
     res.status(200).json({
       success: true,
       message: 'Defense / Law Enforcement circular deleted',
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getEditableShareAndCheckMediaAviationJob(token: string, jobId?: string) {
+  const shareLink = await prisma.shareLink.findUnique({
+    where: { token },
+    include: { mediaAviationJobs: { select: { id: true } } },
+  });
+
+  if (!shareLink || !shareLink.isActive) {
+    throw new AppError('This share link is invalid or has been revoked', 404);
+  }
+  if (shareLink.category !== ShareCategory.MEDIA_AVIATION) {
+    throw new AppError('This share link is not for media/aviation/hospitality circulars', 400);
+  }
+  if (shareLink.permission !== SharePermission.EDIT) {
+    throw new AppError('Forbidden: this share link is View-Only', 403);
+  }
+
+  if (jobId) {
+    const job = await prisma.mediaAviationJobApplication.findUnique({ where: { id: jobId } });
+    if (!job || job.userId !== shareLink.ownerId) {
+      throw new AppError('Media/Aviation/Hospitality circular not found in this shared list', 404);
+    }
+    if (
+      shareLink.scope === ShareScope.SELECTED &&
+      !shareLink.mediaAviationJobs.some((m) => m.id === jobId)
+    ) {
+      throw new AppError('Forbidden: this media/aviation/hospitality circular is not part of this share link', 403);
+    }
+  }
+
+  return shareLink;
+}
+
+export async function createSharedMediaAviationJob(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const token = String(req.params.token);
+    const shareLink = await getEditableShareAndCheckMediaAviationJob(token);
+    const data = createMediaAviationJobSchema.parse(req.body);
+
+    const created = await prisma.mediaAviationJobApplication.create({
+      data: {
+        userId: shareLink.ownerId,
+        ...data,
+        ...(shareLink.scope === ShareScope.SELECTED
+          ? { shareLinks: { connect: { id: shareLink.id } } }
+          : {}),
+      },
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Media / Aviation / Hospitality circular created',
+      data: { mediaAviationJob: enrichMediaAviationJob(created) },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateSharedMediaAviationJob(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const token = String(req.params.token);
+    const jobId = String(req.params.jobId);
+    await getEditableShareAndCheckMediaAviationJob(token, jobId);
+    const data = updateMediaAviationJobSchema.parse(req.body);
+
+    const updated = await prisma.mediaAviationJobApplication.update({
+      where: { id: jobId },
+      data,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Media / Aviation / Hospitality circular updated',
+      data: { mediaAviationJob: enrichMediaAviationJob(updated) },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteSharedMediaAviationJob(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const token = String(req.params.token);
+    const jobId = String(req.params.jobId);
+    await getEditableShareAndCheckMediaAviationJob(token, jobId);
+
+    await prisma.mediaAviationJobApplication.delete({ where: { id: jobId } });
+
+    res.status(200).json({
+      success: true,
+      message: 'Media / Aviation / Hospitality circular deleted',
     });
   } catch (err) {
     next(err);
