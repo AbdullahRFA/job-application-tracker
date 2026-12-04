@@ -18,6 +18,7 @@ import {
 import { AppShell } from '@/components/AppShell';
 import { useAuth } from '@/context/AuthContext';
 import { api, getApiErrorMessage } from '@/lib/api';
+import { getCached, invalidateCache, setCached } from '@/lib/cache';
 import { isTrackerEnabled } from '@/lib/trackers';
 import { ConnectedViewerItem, ShareCategory, ShareConnectionItem, ShareLinkItem, SharePermission } from '@/types';
 
@@ -106,14 +107,29 @@ function CategoryBadge({ category }: { category?: ShareCategory }) {
   );
 }
 
+const SHARED_WITH_ME_CACHE_KEY = 'shared_with_me_bundle';
+
+interface SharedWithMeBundle {
+  connections: ShareConnectionItem[];
+  connectedViewers: ConnectedViewerItem[];
+  myLinks: ShareLinkItem[];
+}
+
 export default function SharedWithMePage() {
   const { user } = useAuth();
+  const initialBundle = getCached<SharedWithMeBundle>(SHARED_WITH_ME_CACHE_KEY);
   const [tab, setTab] = useState<'with-me' | 'connected'>('with-me');
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | ShareCategory>('ALL');
-  const [connections, setConnections] = useState<ShareConnectionItem[]>([]);
-  const [connectedViewers, setConnectedViewers] = useState<ConnectedViewerItem[]>([]);
-  const [myLinks, setMyLinks] = useState<ShareLinkItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [connections, setConnections] = useState<ShareConnectionItem[]>(
+    () => initialBundle?.connections ?? []
+  );
+  const [connectedViewers, setConnectedViewers] = useState<ConnectedViewerItem[]>(
+    () => initialBundle?.connectedViewers ?? []
+  );
+  const [myLinks, setMyLinks] = useState<ShareLinkItem[]>(
+    () => initialBundle?.myLinks ?? []
+  );
+  const [loading, setLoading] = useState(() => !initialBundle);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -125,9 +141,17 @@ export default function SharedWithMePage() {
       api.get('/shares'),
     ])
       .then(([withMeRes, viewersRes, linksRes]) => {
-        setConnections(withMeRes.data.data.items);
-        setConnectedViewers(viewersRes.data.data.items);
-        setMyLinks(linksRes.data.data.items);
+        const nextConnections = withMeRes.data.data.items;
+        const nextViewers = viewersRes.data.data.items;
+        const nextLinks = linksRes.data.data.items;
+        setConnections(nextConnections);
+        setConnectedViewers(nextViewers);
+        setMyLinks(nextLinks);
+        setCached<SharedWithMeBundle>(SHARED_WITH_ME_CACHE_KEY, {
+          connections: nextConnections,
+          connectedViewers: nextViewers,
+          myLinks: nextLinks,
+        });
       })
       .catch((err) => setError(getApiErrorMessage(err, 'Failed to load shared connections')))
       .finally(() => setLoading(false));
@@ -163,6 +187,7 @@ export default function SharedWithMePage() {
         )
       );
       setNotice(`Access updated to ${nextPerm === 'EDIT' ? 'Can Edit' : 'Viewer Only'}.`);
+      invalidateCache(SHARED_WITH_ME_CACHE_KEY);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to update access control'));
     }
@@ -176,6 +201,7 @@ export default function SharedWithMePage() {
       const updated = res.data.data.shareLink as ShareLinkItem;
       setMyLinks((prev) => prev.map((l) => (l.id === link.id ? updated : l)));
       setNotice(nextActive ? 'Share link reactivated.' : 'Share link cancelled / paused.');
+      invalidateCache(SHARED_WITH_ME_CACHE_KEY);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to update share link status'));
     }
@@ -191,6 +217,7 @@ export default function SharedWithMePage() {
       setMyLinks((prev) => prev.filter((l) => l.id !== link.id));
       setConnectedViewers((prev) => prev.filter((cv) => cv.shareLink.id !== link.id));
       setNotice('Share link deleted.');
+      invalidateCache(SHARED_WITH_ME_CACHE_KEY);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to delete share link'));
     }
