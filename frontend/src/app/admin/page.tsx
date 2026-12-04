@@ -37,6 +37,7 @@ import { AppShell } from '@/components/AppShell';
 import { TrackerPreferencesSelector } from '@/components/TrackerPreferencesSelector';
 import { useAuth } from '@/context/AuthContext';
 import { api, getApiErrorMessage } from '@/lib/api';
+import { getCached, invalidateCache, setCached } from '@/lib/cache';
 import { ALL_TRACKER_KEYS, TRACKER_OPTIONS } from '@/lib/trackers';
 import { ActivityLog, AuditLog, RoleName, ShareCategory, SystemSettings, UserStatus } from '@/types';
 
@@ -156,13 +157,20 @@ export default function AdminConsolePage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const [overview, setOverview] = useState<AdminOverviewData | null>(null);
-  const [users, setUsers] = useState<AdminUserRow[]>([]);
+  const initialUsersCache = getCached<{ items: AdminUserRow[]; totalPages: number }>('admin_users_default');
+  const [overview, setOverview] = useState<AdminOverviewData | null>(
+    () => getCached<AdminOverviewData>('admin_overview')
+  );
+  const [users, setUsers] = useState<AdminUserRow[]>(
+    () => initialUsersCache?.items ?? []
+  );
   const [userSearch, setUserSearch] = useState('');
   const [userRoleFilter, setUserRoleFilter] = useState('');
   const [userStatusFilter, setUserStatusFilter] = useState('');
   const [userPage, setUserPage] = useState(1);
-  const [userTotalPages, setUserTotalPages] = useState(1);
+  const [userTotalPages, setUserTotalPages] = useState(
+    () => initialUsersCache?.totalPages ?? 1
+  );
 
   const [activityModalUser, setActivityModalUser] = useState<AdminUserRow | null>(null);
   const [userActivities, setUserActivities] = useState<ActivityLog[]>([]);
@@ -170,36 +178,53 @@ export default function AdminConsolePage() {
   const [editingTrackers, setEditingTrackers] = useState<ShareCategory[]>([...ALL_TRACKER_KEYS]);
   const [profileModalUser, setProfileModalUser] = useState<AdminUserProfile | null>(null);
 
-  const [shares, setShares] = useState<AdminShareRow[]>([]);
+  const [shares, setShares] = useState<AdminShareRow[]>(
+    () => getCached<AdminShareRow[]>('admin_shares_default') ?? []
+  );
   const [shareSearch, setShareSearch] = useState('');
   const [shareCategoryFilter, setShareCategoryFilter] = useState('');
 
-  const [records, setRecords] = useState<AdminRecordRow[]>([]);
+  const [records, setRecords] = useState<AdminRecordRow[]>(
+    () => getCached<AdminRecordRow[]>('admin_records_TECH') ?? []
+  );
   const [recordCategory, setRecordCategory] = useState<ShareCategory>('TECH');
   const [recordSearch, setRecordSearch] = useState('');
 
-  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
-  const [alerts, setAlerts] = useState<AlertsData | null>(null);
-  const [settings, setSettings] = useState<SystemSettings | null>(null);
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>(
+    () => getCached<AuditLog[]>('admin_audit') ?? []
+  );
+  const [alerts, setAlerts] = useState<AlertsData | null>(
+    () => getCached<AlertsData>('admin_alerts')
+  );
+  const [settings, setSettings] = useState<SystemSettings | null>(
+    () => getCached<SystemSettings>('admin_settings')
+  );
 
   const loadOverview = useCallback(async () => {
     try {
       const res = await api.get('/admin/overview');
       setOverview(res.data.data);
+      setCached('admin_overview', res.data.data);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load admin overview'));
     }
   }, []);
 
   const loadUsers = useCallback(async () => {
+    const isDefault = userPage === 1 && !userSearch.trim() && !userRoleFilter && !userStatusFilter;
     try {
       const params: Record<string, string | number> = { page: userPage, limit: 15 };
       if (userSearch.trim()) params.search = userSearch.trim();
       if (userRoleFilter) params.role = userRoleFilter;
       if (userStatusFilter) params.status = userStatusFilter;
       const res = await api.get('/admin/users', { params });
-      setUsers(res.data.data.items);
-      setUserTotalPages(res.data.data.pagination.totalPages);
+      const items = res.data.data.items;
+      const totalPages = res.data.data.pagination.totalPages;
+      setUsers(items);
+      setUserTotalPages(totalPages);
+      if (isDefault) {
+        setCached('admin_users_default', { items, totalPages });
+      }
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load users'));
     }
@@ -209,6 +234,7 @@ export default function AdminConsolePage() {
     try {
       const res = await api.get('/admin/audit-logs', { params: { limit: 50 } });
       setAuditLogs(res.data.data.items);
+      setCached('admin_audit', res.data.data.items);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load audit logs'));
     }
@@ -218,6 +244,7 @@ export default function AdminConsolePage() {
     try {
       const res = await api.get('/admin/alerts');
       setAlerts(res.data.data);
+      setCached('admin_alerts', res.data.data);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load security alerts'));
     }
@@ -228,33 +255,53 @@ export default function AdminConsolePage() {
     try {
       const res = await api.get('/admin/settings');
       setSettings(res.data.data.settings);
+      setCached('admin_settings', res.data.data.settings);
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load system settings'));
     }
   }, [isSuperAdmin]);
 
   const loadShares = useCallback(async () => {
+    const isDefault = !shareSearch.trim() && !shareCategoryFilter;
     try {
       const params: Record<string, string | number> = { limit: 50 };
       if (shareSearch.trim()) params.search = shareSearch.trim();
       if (shareCategoryFilter) params.category = shareCategoryFilter;
       const res = await api.get('/admin/shares', { params });
       setShares(res.data.data.items);
+      if (isDefault) {
+        setCached('admin_shares_default', res.data.data.items);
+      }
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load share links'));
     }
   }, [shareSearch, shareCategoryFilter]);
 
   const loadRecords = useCallback(async () => {
+    const isDefault = !recordSearch.trim();
+    if (isDefault) {
+      const cached = getCached<AdminRecordRow[]>(`admin_records_${recordCategory}`);
+      if (cached) setRecords(cached);
+    }
     try {
       const params: Record<string, string | number> = { category: recordCategory, limit: 50 };
       if (recordSearch.trim()) params.search = recordSearch.trim();
       const res = await api.get('/admin/records', { params });
       setRecords(res.data.data.items);
+      if (isDefault) {
+        setCached(`admin_records_${recordCategory}`, res.data.data.items);
+      }
     } catch (err) {
       setError(getApiErrorMessage(err, 'Failed to load tracker records'));
     }
   }, [recordCategory, recordSearch]);
+
+  // Warm secondary tabs in background on first mount so tab switching is instant
+  useEffect(() => {
+    if (!getCached('admin_users_default')) loadUsers();
+    if (!getCached('admin_shares_default')) loadShares();
+    if (!getCached('admin_alerts')) loadAlerts();
+  }, [loadUsers, loadShares, loadAlerts]);
 
   useEffect(() => {
     setError(null);
