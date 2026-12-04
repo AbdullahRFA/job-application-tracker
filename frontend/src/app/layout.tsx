@@ -1,3 +1,4 @@
+import React, { Suspense } from 'react';
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
@@ -40,7 +41,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to main content
         </a>
         <AuthProvider>
-          <VisitTracker />
+          <Suspense fallback={null}>
+            <VisitTracker />
+          </Suspense>
           {children}
           <InstallAppPrompt />
         </AuthProvider>
