@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   FileText,
+  Loader2,
   Plus,
   RefreshCw,
   Trash2,
@@ -244,8 +245,12 @@ export function CvProfileTab({
               Upload PDF, DOCX, or TXT (max 5 MB). Your CVs are private and never shared.
             </p>
           </div>
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700">
-            <Upload className="h-3.5 w-3.5" />
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition-all">
+            {uploading ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Upload className="h-3.5 w-3.5" />
+            )}
             {uploading ? 'Uploading & Parsing...' : 'Upload CV'}
             <input
               type="file"
@@ -378,8 +383,9 @@ export function CvProfileTab({
                 type="button"
                 disabled={importingExtracted}
                 onClick={() => handleApplyExtractedToProfile(activeCv)}
-                className="rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60 transition-all"
               >
+                {importingExtracted && <Loader2 className="h-3 w-3 animate-spin" />}
                 {importingExtracted ? 'Importing & Saving...' : 'Import & Save to Profile Instantly'}
               </button>
             </div>
@@ -414,9 +420,10 @@ export function CvProfileTab({
           <button
             type="submit"
             disabled={savingProfile}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60 transition-all"
           >
-            {savingProfile ? 'Saving...' : 'Save Verified Profile'}
+            {savingProfile && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            {savingProfile ? 'Saving & Matching...' : 'Save Verified Profile'}
           </button>
         </div>
 

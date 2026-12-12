@@ -218,7 +218,7 @@ export function AppShell({ children, allowedRoles }: AppShellProps) {
         )}
       </header>
 
-      <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-3.5 pt-5 pb-24 sm:px-6 md:py-6 lg:px-8">
+      <main id="main-content" className="animate-fade-in mx-auto w-full max-w-7xl flex-1 px-3.5 pt-5 pb-24 sm:px-6 md:py-6 lg:px-8">
         {children}
       </main>
 

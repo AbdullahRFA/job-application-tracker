@@ -35,6 +35,7 @@ import {
   YAxis,
 } from 'recharts';
 import { AppShell } from '@/components/AppShell';
+import { LoadingSpinnerCard, TopLoadingBar } from '@/components/ActionFeedback';
 import { CountdownBadge } from '@/components/CountdownBadge';
 import { ApplicationModal } from '@/components/ApplicationModal';
 import { GovtJobModal } from '@/components/GovtJobModal';
@@ -538,11 +539,10 @@ export default function DashboardPage() {
         })()}
 
         {loading ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="h-28 animate-pulse rounded-xl border border-slate-200 bg-white" />
-            ))}
-          </div>
+          <>
+            <TopLoadingBar active />
+            <LoadingSpinnerCard label="Loading dashboard metrics..." />
+          </>
         ) : (
           summary && (
             <>

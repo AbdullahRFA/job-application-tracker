@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { Calendar, CheckCircle2, FileSearch, Send } from 'lucide-react';
+import { Calendar, CheckCircle2, FileSearch, Loader2, Send } from 'lucide-react';
 import { api, getApiErrorMessage } from '@/lib/api';
 import { invalidateCache } from '@/lib/cache';
 import { CircularAnalysisItem } from '@/types/jobSearch';
@@ -33,6 +33,8 @@ export function BangladeshCircularTab({
   const [sourceUrl, setSourceUrl] = useState('');
   const [analyzing, setAnalyzing] = useState(false);
   const [confirmDates, setConfirmDates] = useState<Record<string, string>>({});
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [addingId, setAddingId] = useState<string | null>(null);
 
   const handleAnalyze = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,6 +58,7 @@ export function BangladeshCircularTab({
   const handleConfirmDeadline = async (item: CircularAnalysisItem) => {
     const dt = confirmDates[item.id];
     if (!dt) return;
+    setConfirmingId(item.id);
     try {
       await api.patch(`/circular-analysis/${item.id}/deadline`, {
         deadline: new Date(dt).toISOString(),
@@ -64,6 +67,8 @@ export function BangladeshCircularTab({
       await onRefresh();
     } catch (err) {
       onError(getApiErrorMessage(err, 'Failed to confirm deadline'));
+    } finally {
+      setConfirmingId(null);
     }
   };
 
@@ -78,6 +83,7 @@ export function BangladeshCircularTab({
     const pos = (item.position || 'Circular Position').slice(0, 120);
     const notes = item.rawText.slice(0, 3500);
 
+    setAddingId(item.id);
     try {
       if (item.suggestedTracker === 'UNIVERSITY') {
         await api.post('/university-jobs', {
@@ -157,6 +163,8 @@ export function BangladeshCircularTab({
       }
     } catch (err) {
       onError(getApiErrorMessage(err, 'Failed to add circular to tracker'));
+    } finally {
+      setAddingId(null);
     }
   };
 
@@ -201,9 +209,13 @@ export function BangladeshCircularTab({
         <button
           type="submit"
           disabled={analyzing}
-          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60 transition-all"
         >
-          <FileSearch className="h-3.5 w-3.5" />
+          {analyzing ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <FileSearch className="h-3.5 w-3.5" />
+          )}
           {analyzing ? 'Analyzing...' : 'Analyze Circular'}
         </button>
       </form>
@@ -259,10 +271,12 @@ export function BangladeshCircularTab({
                 />
                 <button
                   type="button"
+                  disabled={confirmingId === item.id}
                   onClick={() => handleConfirmDeadline(item)}
-                  className="rounded-lg bg-amber-600 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-700"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-60 transition-all"
                 >
-                  Confirm Deadline
+                  {confirmingId === item.id && <Loader2 className="h-3 w-3 animate-spin" />}
+                  {confirmingId === item.id ? 'Confirming...' : 'Confirm Deadline'}
                 </button>
               </div>
             )}
@@ -270,10 +284,16 @@ export function BangladeshCircularTab({
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
+                disabled={addingId === item.id}
                 onClick={() => handleAddToTracker(item)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60 transition-all"
               >
-                <Send className="h-3.5 w-3.5" /> Add to {item.suggestedTracker} Tracker
+                {addingId === item.id ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Send className="h-3.5 w-3.5" />
+                )}
+                {addingId === item.id ? 'Adding...' : `Add to ${item.suggestedTracker} Tracker`}
               </button>
               {TRACKER_ROUTES[item.suggestedTracker] && (
                 <Link
