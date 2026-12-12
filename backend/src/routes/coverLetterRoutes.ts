@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import {
+  deleteCoverLetter,
   exportCoverLetter,
   generateCoverLetter,
   getCoverLetterById,
@@ -16,5 +17,6 @@ router.get('/', listCoverLetters);
 router.get('/:id/export', exportCoverLetter);
 router.get('/:id', getCoverLetterById);
 router.patch('/:id', updateCoverLetter);
+router.delete('/:id', deleteCoverLetter);
 
 export default router;

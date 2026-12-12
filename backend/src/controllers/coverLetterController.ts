@@ -204,3 +204,22 @@ export async function exportCoverLetter(
     next(err);
   }
 }
+
+export async function deleteCoverLetter(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const userId = req.user!.id;
+    const id = String(req.params.id);
+
+    const existing = await prisma.coverLetter.findFirst({ where: { id, userId } });
+    if (!existing) throw new AppError('Cover letter not found', 404);
+
+    await prisma.coverLetter.delete({ where: { id } });
+    res.status(200).json({ success: true, message: 'Cover letter draft deleted' });
+  } catch (err) {
+    next(err);
+  }
+}

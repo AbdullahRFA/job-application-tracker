@@ -665,26 +665,56 @@ export default function JobSearchPage() {
                   ) : (
                     <div className="space-y-2">
                       {coverLetters.map((cl) => (
-                        <button
+                        <div
                           key={cl.id}
-                          type="button"
-                          onClick={() => {
-                            setSelectedCoverId(cl.id);
-                            setDraftContent(cl.content);
-                          }}
-                          className={`w-full rounded-lg border p-2.5 text-left text-xs transition-colors ${
+                          className={`flex items-center justify-between gap-2 rounded-lg border p-2.5 text-xs transition-colors ${
                             selectedCoverId === cl.id
                               ? 'border-indigo-500 bg-indigo-50/70'
                               : 'border-slate-200 hover:bg-slate-50'
                           }`}
                         >
-                          <p className="font-semibold text-slate-900 truncate">
-                            {cl.title || cl.job?.title || 'Cover Letter'}
-                          </p>
-                          <p className="text-[11px] text-slate-500">
-                            {new Date(cl.updatedAt).toLocaleDateString()}
-                          </p>
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedCoverId(cl.id);
+                              setDraftContent(cl.content);
+                            }}
+                            className="min-w-0 flex-1 text-left"
+                          >
+                            <p className="font-semibold text-slate-900 truncate">
+                              {cl.title || cl.job?.title || 'Cover Letter'}
+                            </p>
+                            <p className="text-[11px] text-slate-500">
+                              {new Date(cl.updatedAt).toLocaleDateString()}
+                            </p>
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Delete draft ${cl.title || 'Cover Letter'}`}
+                            onClick={async () => {
+                              if (!window.confirm('Delete this cover letter draft?')) return;
+                              const prevList = coverLetters;
+                              const nextList = prevList.filter((item) => item.id !== cl.id);
+                              setCoverLetters(nextList);
+                              if (selectedCoverId === cl.id) {
+                                const nextSelected = nextList[0] ?? null;
+                                setSelectedCoverId(nextSelected ? nextSelected.id : null);
+                                setDraftContent(nextSelected ? nextSelected.content : '');
+                              }
+                              setNotice('Cover letter draft deleted.');
+                              try {
+                                await api.delete(`/cover-letters/${cl.id}`);
+                              } catch (err) {
+                                setCoverLetters(prevList);
+                                setNotice(null);
+                                setError(getApiErrorMessage(err, 'Failed to delete cover letter draft'));
+                              }
+                            }}
+                            className="shrink-0 rounded-md p-1.5 text-rose-600 hover:bg-rose-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       ))}
                     </div>
                   )}
