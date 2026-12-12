@@ -63,11 +63,35 @@ const STATUS_OPTIONS: { value: ApplicationStatus; label: string; pill: string }[
   { value: 'NOT_APPLIED_YET', label: 'Not applied yet', pill: 'border-slate-300 bg-slate-100 text-slate-700' },
   { value: 'APPLIED', label: 'Applied', pill: 'border-blue-200 bg-blue-50 text-blue-700' },
   { value: 'IN_PROGRESS', label: 'In Progress', pill: 'border-amber-200 bg-amber-50 text-amber-800' },
-  { value: 'INTERVIEW_SCHEDULED', label: 'Interview Scheduled', pill: 'border-purple-200 bg-purple-50 text-purple-700' },
+  { value: 'PRELIMINARY_SCHEDULED', label: 'Schedule for Preliminary', pill: 'border-cyan-200 bg-cyan-50 text-cyan-700' },
+  { value: 'WRITTEN_SCHEDULED', label: 'Schedule for Written', pill: 'border-violet-200 bg-violet-50 text-violet-700' },
+  { value: 'INTERVIEW_SCHEDULED', label: 'Schedule for Interview', pill: 'border-purple-200 bg-purple-50 text-purple-700' },
   { value: 'OFFER_RECEIVED', label: 'Offer Received', pill: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
   { value: 'REJECTED', label: 'Rejected', pill: 'border-rose-200 bg-rose-50 text-rose-700' },
   { value: 'WITHDRAWN', label: 'Withdrawn', pill: 'border-zinc-200 bg-zinc-100 text-zinc-600' },
 ];
+
+const SCHEDULED_STAGE_LABEL: Partial<Record<ApplicationStatus, string>> = {
+  PRELIMINARY_SCHEDULED: 'Preliminary Date & Time (Expected / Exact)',
+  WRITTEN_SCHEDULED: 'Written Exam Date & Time (Expected / Exact)',
+  INTERVIEW_SCHEDULED: 'Interview Date & Time (Expected / Exact)',
+};
+
+function isScheduledStatus(status: ApplicationStatus): boolean {
+  return (
+    status === 'PRELIMINARY_SCHEDULED' ||
+    status === 'WRITTEN_SCHEDULED' ||
+    status === 'INTERVIEW_SCHEDULED'
+  );
+}
+
+function toLocalDateTimeInput(iso?: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const offsetMs = d.getTimezoneOffset() * 60_000;
+  return new Date(d.getTime() - offsetMs).toISOString().slice(0, 16);
+}
 
 export default function ApplicationsPage() {
   const router = useRouter();
@@ -160,6 +184,24 @@ export default function ApplicationsPage() {
       setCached('applications_list', prev);
       setNotice(null);
       setError(getApiErrorMessage(err, 'Failed to update status'));
+    }
+  };
+
+  const handleScheduledStageDateChange = async (id: string, localDateTime: string) => {
+    const isoValue = localDateTime ? new Date(localDateTime).toISOString() : null;
+    const prev = applications;
+    const next = prev.map((a) => (a.id === id ? { ...a, scheduledStageDate: isoValue } : a));
+    setApplications(next);
+    setCached('applications_list', next);
+    invalidateCache('dashboard_summary');
+    setNotice(isoValue ? 'Scheduled date & time saved.' : 'Scheduled date cleared.');
+    try {
+      await api.patch(`/applications/${id}`, { scheduledStageDate: isoValue });
+    } catch (err) {
+      setApplications(prev);
+      setCached('applications_list', prev);
+      setNotice(null);
+      setError(getApiErrorMessage(err, 'Failed to save scheduled date'));
     }
   };
 
@@ -284,14 +326,20 @@ export default function ApplicationsPage() {
       {
         accessorKey: 'deadline',
         header: 'Deadline & Countdown',
-        cell: ({ row }) => (
-          <div className="space-y-1">
-            <CountdownBadge deadline={row.original.deadline} status={row.original.status} />
-            <p className="text-xs text-slate-500">
-              {new Date(row.original.deadline).toLocaleString()}
-            </p>
-          </div>
-        ),
+        cell: ({ row }) => {
+          const effectiveDate =
+            isScheduledStatus(row.original.status) && row.original.scheduledStageDate
+              ? row.original.scheduledStageDate
+              : row.original.deadline;
+          return (
+            <div className="space-y-1">
+              <CountdownBadge deadline={effectiveDate} status={row.original.status} />
+              <p className="text-xs text-slate-500">
+                {new Date(effectiveDate).toLocaleString()}
+              </p>
+            </div>
+          );
+        },
       },
       {
         accessorKey: 'action',
@@ -575,8 +623,36 @@ export default function ApplicationsPage() {
                         </select>
                       </div>
 
-                      <CountdownBadge deadline={app.deadline} status={app.status} />
+                      <CountdownBadge
+                        deadline={
+                          isScheduledStatus(app.status) && app.scheduledStageDate
+                            ? app.scheduledStageDate
+                            : app.deadline
+                        }
+                        status={app.status}
+                      />
                     </div>
+
+                    {isScheduledStatus(app.status) && (
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        className="rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2.5 text-xs"
+                      >
+                        <label
+                          htmlFor={`stage-date-${app.id}`}
+                          className="block font-semibold text-indigo-900"
+                        >
+                          {SCHEDULED_STAGE_LABEL[app.status]}
+                        </label>
+                        <input
+                          id={`stage-date-${app.id}`}
+                          type="datetime-local"
+                          value={toLocalDateTimeInput(app.scheduledStageDate)}
+                          onChange={(e) => handleScheduledStageDateChange(app.id, e.target.value)}
+                          className="mt-1 block w-full rounded-lg border border-indigo-300 bg-white px-2.5 py-1.5 text-xs text-slate-900"
+                        />
+                      </div>
+                    )}
 
                     {/* Necessary Application Info Grid */}
                     <div className="rounded-xl bg-slate-50 px-3.5 py-3 text-xs space-y-2">

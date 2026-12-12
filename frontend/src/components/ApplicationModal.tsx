@@ -24,12 +24,19 @@ function toLocalDateInput(iso?: string | null): string {
   return new Date(iso).toISOString().slice(0, 10);
 }
 
+const SCHEDULED_STATUS_LABELS: Partial<Record<ApplicationStatus, string>> = {
+  PRELIMINARY_SCHEDULED: 'Preliminary Exam Date & Time (Expected / Exact)',
+  WRITTEN_SCHEDULED: 'Written Exam Date & Time (Expected / Exact)',
+  INTERVIEW_SCHEDULED: 'Interview Date & Time (Expected / Exact)',
+};
+
 export function ApplicationModal({ open, initial, shareToken, onClose, onSaved }: ApplicationModalProps) {
   const [companyName, setCompanyName] = useState('');
   const [tier, setTier] = useState<CompanyTier>('TIER_2');
   const [jobRole, setJobRole] = useState('');
   const [deadline, setDeadline] = useState(toLocalDateTimeInput());
   const [status, setStatus] = useState<ApplicationStatus>('APPLIED');
+  const [scheduledStageDate, setScheduledStageDate] = useState('');
   const [jobPostLink, setJobPostLink] = useState('');
   const [hrContact, setHrContact] = useState('');
   const [jobDescription, setJobDescription] = useState('');
@@ -49,6 +56,9 @@ export function ApplicationModal({ open, initial, shareToken, onClose, onSaved }
         setJobRole(initial.jobRole);
         setDeadline(toLocalDateTimeInput(initial.deadline));
         setStatus(initial.status);
+        setScheduledStageDate(
+          initial.scheduledStageDate ? toLocalDateTimeInput(initial.scheduledStageDate) : ''
+        );
         setJobPostLink(initial.jobPostLink ?? '');
         setHrContact(initial.hrContact ?? '');
         setJobDescription(initial.jobDescription ?? '');
@@ -62,6 +72,7 @@ export function ApplicationModal({ open, initial, shareToken, onClose, onSaved }
         setJobRole('');
         setDeadline(toLocalDateTimeInput());
         setStatus('APPLIED');
+        setScheduledStageDate('');
         setJobPostLink('');
         setHrContact('');
         setJobDescription('');
@@ -90,6 +101,10 @@ export function ApplicationModal({ open, initial, shareToken, onClose, onSaved }
       hrContact: hrContact.trim() || null,
       jobDescription: jobDescription.trim() || null,
       approxJoiningDate: approxJoiningDate ? new Date(`${approxJoiningDate}T00:00:00.000Z`).toISOString() : null,
+      scheduledStageDate:
+        SCHEDULED_STATUS_LABELS[status] && scheduledStageDate
+          ? new Date(scheduledStageDate).toISOString()
+          : null,
       salaryRange: salaryRange.trim() || null,
       feedback: feedback.trim() || null,
       action: action.trim() || null,
@@ -208,7 +223,9 @@ export function ApplicationModal({ open, initial, shareToken, onClose, onSaved }
                 <option value="NOT_APPLIED_YET">Not applied yet</option>
                 <option value="APPLIED">Applied</option>
                 <option value="IN_PROGRESS">In Progress</option>
-                <option value="INTERVIEW_SCHEDULED">Interview Scheduled</option>
+                <option value="PRELIMINARY_SCHEDULED">Schedule for Preliminary</option>
+                <option value="WRITTEN_SCHEDULED">Schedule for Written</option>
+                <option value="INTERVIEW_SCHEDULED">Schedule for Interview</option>
                 <option value="OFFER_RECEIVED">Offer Received</option>
                 <option value="REJECTED">Rejected</option>
                 <option value="WITHDRAWN">Withdrawn</option>
@@ -229,6 +246,24 @@ export function ApplicationModal({ open, initial, shareToken, onClose, onSaved }
               />
             </div>
           </div>
+
+          {SCHEDULED_STATUS_LABELS[status] && (
+            <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5">
+              <label htmlFor="scheduledStageDate" className="block text-sm font-semibold text-indigo-900">
+                {SCHEDULED_STATUS_LABELS[status]}
+              </label>
+              <input
+                id="scheduledStageDate"
+                type="datetime-local"
+                value={scheduledStageDate}
+                onChange={(e) => setScheduledStageDate(e.target.value)}
+                className="mt-1.5 block w-full rounded-lg border border-indigo-300 bg-white px-3 py-2 text-sm"
+              />
+              <p className="mt-1 text-xs text-indigo-700">
+                Enter the exact or expected date &amp; time. If within 7 days, it will appear on your Dashboard with a live countdown.
+              </p>
+            </div>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>

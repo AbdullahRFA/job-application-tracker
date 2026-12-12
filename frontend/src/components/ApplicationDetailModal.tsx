@@ -52,8 +52,16 @@ const STATUS_STYLES: Record<ApplicationStatus, { label: string; classes: string 
     label: 'In Progress',
     classes: 'bg-amber-50 text-amber-800',
   },
+  PRELIMINARY_SCHEDULED: {
+    label: 'Schedule for Preliminary',
+    classes: 'bg-cyan-50 text-cyan-700',
+  },
+  WRITTEN_SCHEDULED: {
+    label: 'Schedule for Written',
+    classes: 'bg-violet-50 text-violet-700',
+  },
   INTERVIEW_SCHEDULED: {
-    label: 'Interview Scheduled',
+    label: 'Schedule for Interview',
     classes: 'bg-purple-50 text-purple-700',
   },
   OFFER_RECEIVED: {

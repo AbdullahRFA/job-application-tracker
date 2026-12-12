@@ -5,6 +5,8 @@ export type ApplicationStatus =
   | 'NOT_APPLIED_YET'
   | 'APPLIED'
   | 'IN_PROGRESS'
+  | 'PRELIMINARY_SCHEDULED'
+  | 'WRITTEN_SCHEDULED'
   | 'INTERVIEW_SCHEDULED'
   | 'OFFER_RECEIVED'
   | 'REJECTED'
@@ -49,6 +51,7 @@ export interface Application {
   hrContact: string | null;
   jobDescription: string | null;
   approxJoiningDate: string | null;
+  scheduledStageDate?: string | null;
   salaryRange: string | null;
   feedback: string | null;
   action: string | null;
@@ -69,6 +72,8 @@ export interface DashboardSummary {
     overdue: number;
   };
   upcomingDeadlines7Days: Application[];
+  upcomingNotApplied7Days?: Application[];
+  upcomingScheduled7Days?: Application[];
   urgentReminders48Hours: Application[];
   charts: {
     byStatus: { status: ApplicationStatus; count: number }[];
