@@ -10,6 +10,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { api, getApiErrorMessage } from '@/lib/api';
+import { invalidateCache } from '@/lib/cache';
 import { CandidateCV, CandidateProfile, CandidateSkillItem } from '@/types/jobSearch';
 
 interface CvProfileTabProps {
@@ -29,6 +30,10 @@ export function CvProfileTab({
 }: CvProfileTabProps) {
   const [uploading, setUploading] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [reparsingId, setReparsingId] = useState<string | null>(null);
+  const [activatingId, setActivatingId] = useState<string | null>(null);
+  const [importingExtracted, setImportingExtracted] = useState(false);
 
   const [currentCountry, setCurrentCountry] = useState(profile?.currentCountry ?? '');
   const [workAuthorization, setWorkAuthorization] = useState(profile?.workAuthorization ?? '');
@@ -115,29 +120,68 @@ export function CvProfileTab({
     }
   };
 
-  const handleApplyExtractedToProfile = (cv: CandidateCV) => {
+  const handleApplyExtractedToProfile = async (cv: CandidateCV) => {
     const ext = cv.extractedData;
     if (!ext) return;
-    if (ext.education && ext.education.length > 0 && !educationSummary) {
-      setEducationSummary(ext.education.join(' | '));
+
+    const nextEducation =
+      ext.education && ext.education.length > 0
+        ? ext.education.join(' | ')
+        : educationSummary;
+    const nextExpItems =
+      ext.experience && ext.experience.length > 0
+        ? ext.experience
+        : experienceText
+            .split('\n')
+            .map((x) => x.trim())
+            .filter(Boolean);
+    const nextProjItems =
+      ext.projects && ext.projects.length > 0
+        ? ext.projects
+        : projectText
+            .split('\n')
+            .map((x) => x.trim())
+            .filter(Boolean);
+    const nextYears =
+      typeof ext.estimatedYearsExperience === 'number'
+        ? ext.estimatedYearsExperience
+        : yearsOfExperience
+          ? Number(yearsOfExperience)
+          : null;
+
+    const existingLower = new Set(skills.map((s) => s.name.toLowerCase()));
+    const additions: CandidateSkillItem[] = (ext.technicalSkills ?? [])
+      .filter((s) => !existingLower.has(s.toLowerCase()))
+      .map((name) => ({ name, status: 'DEMONSTRATED' }));
+    const nextSkills = [...skills, ...additions];
+
+    // Update UI immediately
+    setEducationSummary(nextEducation);
+    setExperienceText(nextExpItems.join('\n'));
+    setProjectText(nextProjItems.join('\n'));
+    if (nextYears !== null) setYearsOfExperience(String(nextYears));
+    setSkills(nextSkills);
+
+    // Persist immediately to backend so user doesn't need an extra click
+    setImportingExtracted(true);
+    try {
+      await api.patch('/candidate-profile', {
+        educationSummary: nextEducation.trim() || null,
+        experienceItems: nextExpItems,
+        projectItems: nextProjItems,
+        yearsOfExperience: nextYears,
+        skillItems: nextSkills,
+        languages: ext.languages ?? [],
+        verifiedFields: { profileVerified: true },
+      });
+      invalidateCache('job_search_bundle');
+      onNotify(`Imported & saved extracted data from ${cv.fileName} to your profile!`);
+      await onRefresh();
+    } catch (err) {
+      onError(getApiErrorMessage(err, 'Failed to save extracted CV info to profile'));
+    } finally {
+      setImportingExtracted(false);
     }
-    if (ext.experience && ext.experience.length > 0) {
-      setExperienceText(ext.experience.join('\n'));
-    }
-    if (ext.projects && ext.projects.length > 0) {
-      setProjectText(ext.projects.join('\n'));
-    }
-    if (typeof ext.estimatedYearsExperience === 'number' && !yearsOfExperience) {
-      setYearsOfExperience(String(ext.estimatedYearsExperience));
-    }
-    if (ext.technicalSkills && ext.technicalSkills.length > 0) {
-      const existingLower = new Set(skills.map((s) => s.name.toLowerCase()));
-      const additions: CandidateSkillItem[] = ext.technicalSkills
-        .filter((s) => !existingLower.has(s.toLowerCase()))
-        .map((name) => ({ name, status: 'DEMONSTRATED' }));
-      setSkills((prev) => [...prev, ...additions]);
-    }
-    onNotify('Imported extracted CV fields into form — review and click Save Profile to confirm.');
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -247,36 +291,70 @@ export function CvProfileTab({
                   {!cv.isActive && (
                     <button
                       type="button"
+                      disabled={activatingId === cv.id}
                       onClick={async () => {
-                        await api.patch(`/cvs/${cv.id}/activate`);
-                        onNotify(`Activated ${cv.fileName}`);
-                        await onRefresh();
+                        setActivatingId(cv.id);
+                        try {
+                          await api.patch(`/cvs/${cv.id}/activate`);
+                          invalidateCache('job_search_bundle');
+                          onNotify(`Activated ${cv.fileName}`);
+                          await onRefresh();
+                        } catch (err) {
+                          onError(getApiErrorMessage(err, 'Failed to activate CV'));
+                        } finally {
+                          setActivatingId(null);
+                        }
                       }}
-                      className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+                      className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
                     >
-                      Set Active
+                      {activatingId === cv.id ? 'Activating...' : 'Set Active'}
                     </button>
                   )}
                   <button
                     type="button"
+                    disabled={reparsingId === cv.id}
                     onClick={async () => {
-                      await api.post(`/cvs/${cv.id}/reparse`);
-                      onNotify(`Reparsed ${cv.fileName}`);
-                      await onRefresh();
+                      setReparsingId(cv.id);
+                      try {
+                        await api.post(`/cvs/${cv.id}/reparse`);
+                        invalidateCache('job_search_bundle');
+                        onNotify(`Reparsed ${cv.fileName}`);
+                        await onRefresh();
+                      } catch (err) {
+                        onError(getApiErrorMessage(err, 'Failed to reparse CV'));
+                      } finally {
+                        setReparsingId(null);
+                      }
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                   >
-                    <RefreshCw className="h-3 w-3" /> Reparse
+                    <RefreshCw className={`h-3 w-3 ${reparsingId === cv.id ? 'animate-spin' : ''}`} />
+                    {reparsingId === cv.id ? 'Reparsing...' : 'Reparse'}
                   </button>
                   <button
                     type="button"
+                    disabled={deletingId === cv.id}
                     onClick={async () => {
-                      if (!window.confirm(`Delete ${cv.fileName}?`)) return;
-                      await api.delete(`/cvs/${cv.id}`);
-                      onNotify('CV deleted.');
-                      await onRefresh();
+                      if (
+                        !window.confirm(
+                          `Delete ${cv.fileName}? Related extracted skills, experience, and education will also be removed from your profile.`
+                        )
+                      ) {
+                        return;
+                      }
+                      setDeletingId(cv.id);
+                      try {
+                        await api.delete(`/cvs/${cv.id}`);
+                        invalidateCache('job_search_bundle');
+                        onNotify(`${cv.fileName} and its extracted profile data were deleted.`);
+                        await onRefresh();
+                      } catch (err) {
+                        onError(getApiErrorMessage(err, 'Failed to delete CV'));
+                      } finally {
+                        setDeletingId(null);
+                      }
                     }}
-                    className="rounded-lg border border-rose-200 bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-100"
+                    className="rounded-lg border border-rose-200 bg-rose-50 p-1.5 text-rose-700 hover:bg-rose-100 disabled:opacity-50"
                     aria-label={`Delete ${cv.fileName}`}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -295,10 +373,11 @@ export function CvProfileTab({
               </p>
               <button
                 type="button"
+                disabled={importingExtracted}
                 onClick={() => handleApplyExtractedToProfile(activeCv)}
-                className="rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700"
+                className="rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
               >
-                Import Extracted Data into Profile Form
+                {importingExtracted ? 'Importing & Saving...' : 'Import & Save to Profile Instantly'}
               </button>
             </div>
             <div className="grid gap-2 text-xs text-slate-700 sm:grid-cols-2">

@@ -178,10 +178,106 @@ export async function deleteCv(req: Request, res: Response, next: NextFunction):
     const cv = await prisma.candidateCV.findFirst({ where: { id: cvId, userId } });
     if (!cv) throw new AppError('CV not found', 404);
 
+    const extracted = (cv.extractedData as Record<string, unknown> | null) ?? null;
+
+    // 1. Delete CV and any matches specifically tied to this CV version
+    await prisma.jobMatch.deleteMany({ where: { userId, cvId: cv.id } });
     await prisma.candidateCV.delete({ where: { id: cv.id } });
     await fs.unlink(path.join(CV_STORAGE_DIR, cv.fileKey)).catch(() => {});
 
-    res.status(200).json({ success: true, message: 'CV deleted permanently' });
+    // 2. Check remaining CVs; promote newest if the active CV was deleted
+    const remainingCvs = await prisma.candidateCV.findMany({
+      where: { userId },
+      orderBy: { uploadedAt: 'desc' },
+    });
+
+    if (cv.isActive && remainingCvs.length > 0) {
+      await prisma.candidateCV.update({
+        where: { id: remainingCvs[0].id },
+        data: { isActive: true },
+      });
+    }
+
+    // 3. Remove deleted CV's extracted fields from CandidateProfile
+    const profile = await prisma.candidateProfile.findUnique({ where: { userId } });
+    if (profile) {
+      if (remainingCvs.length === 0) {
+        // No CVs left — clear extracted CV information from profile
+        await prisma.candidateProfile.update({
+          where: { userId },
+          data: {
+            educationSummary: null,
+            experienceItems: [] as Prisma.InputJsonValue,
+            projectItems: [] as Prisma.InputJsonValue,
+            skillItems: [] as Prisma.InputJsonValue,
+            languages: [],
+            yearsOfExperience: null,
+          },
+        });
+      } else if (extracted) {
+        const cvSkills = new Set(
+          Array.isArray(extracted.technicalSkills)
+            ? (extracted.technicalSkills as string[]).map((s) => s.toLowerCase())
+            : []
+        );
+        const cvExp = new Set(
+          Array.isArray(extracted.experience)
+            ? (extracted.experience as string[]).map((s) => s.trim())
+            : []
+        );
+        const cvProj = new Set(
+          Array.isArray(extracted.projects)
+            ? (extracted.projects as string[]).map((s) => s.trim())
+            : []
+        );
+        const cvLangs = new Set(
+          Array.isArray(extracted.languages)
+            ? (extracted.languages as string[]).map((s) => s.toLowerCase())
+            : []
+        );
+        const cvEdu = Array.isArray(extracted.education)
+          ? (extracted.education as string[]).join(' | ').trim()
+          : '';
+
+        const currentSkills = Array.isArray(profile.skillItems)
+          ? (profile.skillItems as { name: string; status?: string }[])
+          : [];
+        const currentExp = Array.isArray(profile.experienceItems)
+          ? (profile.experienceItems as string[])
+          : [];
+        const currentProj = Array.isArray(profile.projectItems)
+          ? (profile.projectItems as string[])
+          : [];
+
+        await prisma.candidateProfile.update({
+          where: { userId },
+          data: {
+            skillItems: currentSkills.filter(
+              (s) => !cvSkills.has((s.name || '').toLowerCase())
+            ) as unknown as Prisma.InputJsonValue,
+            experienceItems: currentExp.filter(
+              (e) => !cvExp.has(e.trim())
+            ) as unknown as Prisma.InputJsonValue,
+            projectItems: currentProj.filter(
+              (p) => !cvProj.has(p.trim())
+            ) as unknown as Prisma.InputJsonValue,
+            languages: profile.languages.filter((l) => !cvLangs.has(l.toLowerCase())),
+            ...(cvEdu && profile.educationSummary?.trim() === cvEdu
+              ? { educationSummary: null }
+              : {}),
+            ...(typeof extracted.estimatedYearsExperience === 'number' &&
+            profile.yearsOfExperience === extracted.estimatedYearsExperience
+              ? { yearsOfExperience: null }
+              : {}),
+          },
+        });
+      }
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'CV and its extracted profile data deleted permanently',
+    });
   } catch (err) {
     next(err);
   }
