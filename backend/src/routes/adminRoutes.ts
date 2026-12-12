@@ -12,6 +12,7 @@ import {
   getSuspiciousActivityAlerts,
   getUserActivity,
   getUserProfileByAdmin,
+  getVisitorAnalytics,
   listAllShareLinksAdmin,
   listRolesAndPermissions,
   listTrackerRecordsAdmin,
@@ -32,6 +33,7 @@ router.use(authenticate, requireVerifiedEmail, requireRole(RoleName.ADMIN, RoleN
 
 // Admin & Super Admin routes
 router.get('/overview', getAdminOverview);
+router.get('/visitors', getVisitorAnalytics);
 router.get('/users', listUsers);
 router.get('/users/:id/profile', getUserProfileByAdmin);
 router.get('/users/:id/activity', getUserActivity);

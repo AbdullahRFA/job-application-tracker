@@ -16,6 +16,7 @@ import {
   updateSystemSettingsSchema,
   updateUserStatusSchema,
   updateUserTrackersSchema,
+  visitorAnalyticsQuerySchema,
 } from '../validators/adminValidator';
 
 export async function getAdminOverview(_req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -161,6 +162,92 @@ export async function getAdminOverview(_req: Request, res: Response, next: NextF
         userPurposeStats,
         loginTrends,
         featureUsage,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getVisitorAnalytics(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const query = visitorAnalyticsQuerySchema.parse(req.query);
+    const now = new Date();
+    let start: Date | null = null;
+    let end: Date | null = null;
+
+    if (query.range === 'current_month') {
+      start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0));
+      end = now;
+    } else if (query.range === 'last_month') {
+      start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1, 0, 0, 0, 0));
+      end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0, 23, 59, 59, 999));
+    } else if (query.range === 'last_6_months') {
+      start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 6, now.getUTCDate(), 0, 0, 0, 0));
+      end = now;
+    } else if (query.range === 'last_1_year') {
+      start = new Date(Date.UTC(now.getUTCFullYear() - 1, now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0));
+      end = now;
+    } else if (query.range === 'custom') {
+      if (!query.startDate || !query.endDate) {
+        throw new AppError('Both startDate and endDate are required for custom range', 400);
+      }
+      start = new Date(`${query.startDate}T00:00:00.000Z`);
+      end = new Date(`${query.endDate}T23:59:59.999Z`);
+      if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+        throw new AppError('Invalid custom startDate or endDate', 400);
+      }
+      if (start.getTime() > end.getTime()) {
+        throw new AppError('startDate must be before or equal to endDate', 400);
+      }
+    }
+
+    const where: Prisma.SiteVisitWhereInput =
+      start && end ? { createdAt: { gte: start, lte: end } } : {};
+
+    const [totalVisits, signedInVisits, uniqueVisitorGroups, visits] = await Promise.all([
+      prisma.siteVisit.count({ where }),
+      prisma.siteVisit.count({ where: { ...where, userId: { not: null } } }),
+      prisma.siteVisit.groupBy({ by: ['visitorKey'], where }),
+      prisma.siteVisit.findMany({
+        where,
+        select: { createdAt: true, visitorKey: true },
+        orderBy: { createdAt: 'asc' },
+      }),
+    ]);
+
+    const useMonthlyBuckets =
+      query.range === 'all_time' || query.range === 'last_6_months' || query.range === 'last_1_year';
+    const bucketMap = new Map<string, { period: string; visits: number; visitors: Set<string> }>();
+
+    for (const v of visits) {
+      const iso = v.createdAt.toISOString();
+      const key = useMonthlyBuckets ? iso.slice(0, 7) : iso.slice(0, 10);
+      const bucket = bucketMap.get(key) ?? { period: key, visits: 0, visitors: new Set<string>() };
+      bucket.visits += 1;
+      bucket.visitors.add(v.visitorKey);
+      bucketMap.set(key, bucket);
+    }
+
+    const timeline = Array.from(bucketMap.values())
+      .sort((a, b) => a.period.localeCompare(b.period))
+      .map((b) => ({
+        period: b.period,
+        visits: b.visits,
+        uniqueVisitors: b.visitors.size,
+      }));
+
+    res.status(200).json({
+      success: true,
+      data: {
+        range: query.range,
+        startDate: start ? start.toISOString() : null,
+        endDate: end ? end.toISOString() : null,
+        totalVisits,
+        uniqueVisitors: uniqueVisitorGroups.length,
+        signedInVisits,
+        anonymousVisits: totalVisits - signedInVisits,
+        timeline,
       },
     });
   } catch (err) {

@@ -81,6 +81,25 @@ interface AdminOverviewData {
   featureUsage: { actionType: string; count: number }[];
 }
 
+type VisitorRangeKey =
+  | 'all_time'
+  | 'current_month'
+  | 'last_month'
+  | 'last_6_months'
+  | 'last_1_year'
+  | 'custom';
+
+interface VisitorAnalyticsData {
+  range: VisitorRangeKey;
+  startDate: string | null;
+  endDate: string | null;
+  totalVisits: number;
+  uniqueVisitors: number;
+  signedInVisits: number;
+  anonymousVisits: number;
+  timeline: { period: string; visits: number; uniqueVisitors: number }[];
+}
+
 interface AdminShareRow {
   id: string;
   token: string;
@@ -161,6 +180,13 @@ export default function AdminConsolePage() {
   const [overview, setOverview] = useState<AdminOverviewData | null>(
     () => getCached<AdminOverviewData>('admin_overview')
   );
+  const [visitorRange, setVisitorRange] = useState<VisitorRangeKey>('all_time');
+  const [customStartDate, setCustomStartDate] = useState('');
+  const [customEndDate, setCustomEndDate] = useState('');
+  const [visitorStats, setVisitorStats] = useState<VisitorAnalyticsData | null>(
+    () => getCached<VisitorAnalyticsData>('admin_visitors_all_time')
+  );
+  const [visitorLoading, setVisitorLoading] = useState(false);
   const [users, setUsers] = useState<AdminUserRow[]>(
     () => initialUsersCache?.items ?? []
   );
@@ -209,6 +235,35 @@ export default function AdminConsolePage() {
       setError(getApiErrorMessage(err, 'Failed to load admin overview'));
     }
   }, []);
+
+  const loadVisitorStats = useCallback(
+    async (range: VisitorRangeKey, start?: string, end?: string) => {
+      if (range === 'custom' && (!start || !end)) return;
+      const cacheKey = `admin_visitors_${range}`;
+      if (range !== 'custom') {
+        const cached = getCached<VisitorAnalyticsData>(cacheKey);
+        if (cached) setVisitorStats(cached);
+      }
+      setVisitorLoading(true);
+      try {
+        const params: Record<string, string> = { range };
+        if (range === 'custom' && start && end) {
+          params.startDate = start;
+          params.endDate = end;
+        }
+        const res = await api.get('/admin/visitors', { params });
+        setVisitorStats(res.data.data);
+        if (range !== 'custom') {
+          setCached(cacheKey, res.data.data);
+        }
+      } catch (err) {
+        setError(getApiErrorMessage(err, 'Failed to load visitor analytics'));
+      } finally {
+        setVisitorLoading(false);
+      }
+    },
+    []
+  );
 
   const loadUsers = useCallback(async () => {
     const isDefault = userPage === 1 && !userSearch.trim() && !userRoleFilter && !userStatusFilter;
@@ -305,7 +360,12 @@ export default function AdminConsolePage() {
 
   useEffect(() => {
     setError(null);
-    if (tab === 'overview') loadOverview();
+    if (tab === 'overview') {
+      loadOverview();
+      if (visitorRange !== 'custom') {
+        loadVisitorStats(visitorRange);
+      }
+    }
     if (tab === 'users') loadUsers();
     if (tab === 'shares') loadShares();
     if (tab === 'records') loadRecords();
@@ -614,6 +674,134 @@ export default function AdminConsolePage() {
                   <p className="mt-0.5 text-[11px] text-slate-400">{m.sub}</p>
                 </div>
               ))}
+            </div>
+
+            <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-semibold text-slate-900">Website Visitor Analytics</h2>
+                  <p className="text-xs text-slate-500">
+                    Filter total and unique website visitors by period or custom date range.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      { key: 'all_time', label: 'All Time' },
+                      { key: 'current_month', label: 'Current Month' },
+                      { key: 'last_month', label: 'Last Month' },
+                      { key: 'last_6_months', label: 'Last 6 Months' },
+                      { key: 'last_1_year', label: 'Last 1 Year' },
+                      { key: 'custom', label: 'Custom Range' },
+                    ] as { key: VisitorRangeKey; label: string }[]
+                  ).map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => {
+                        setVisitorRange(opt.key);
+                        if (opt.key !== 'custom') {
+                          loadVisitorStats(opt.key);
+                        }
+                      }}
+                      className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                        visitorRange === opt.key
+                          ? 'bg-indigo-600 text-white'
+                          : 'border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {visitorRange === 'custom' && (
+                <div className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                  <div>
+                    <label htmlFor="visitor-start" className="block text-xs font-medium text-slate-700">
+                      From Date
+                    </label>
+                    <input
+                      id="visitor-start"
+                      type="date"
+                      value={customStartDate}
+                      onChange={(e) => setCustomStartDate(e.target.value)}
+                      className="mt-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="visitor-end" className="block text-xs font-medium text-slate-700">
+                      To Date
+                    </label>
+                    <input
+                      id="visitor-end"
+                      type="date"
+                      value={customEndDate}
+                      onChange={(e) => setCustomEndDate(e.target.value)}
+                      className="mt-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!customStartDate || !customEndDate || visitorLoading}
+                    onClick={() => loadVisitorStats('custom', customStartDate, customEndDate)}
+                    className="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                  >
+                    {visitorLoading ? 'Loading...' : 'Apply'}
+                  </button>
+                </div>
+              )}
+
+              {visitorStats && (
+                <>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                      <p className="text-[11px] font-medium text-slate-500">Total Visits</p>
+                      <p className="mt-1 text-xl font-bold text-slate-900 tabular-nums">
+                        {visitorStats.totalVisits}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-indigo-200 bg-indigo-50/50 p-3">
+                      <p className="text-[11px] font-medium text-indigo-700">Unique Visitors</p>
+                      <p className="mt-1 text-xl font-bold text-indigo-900 tabular-nums">
+                        {visitorStats.uniqueVisitors}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3">
+                      <p className="text-[11px] font-medium text-emerald-700">Signed-In Visits</p>
+                      <p className="mt-1 text-xl font-bold text-emerald-900 tabular-nums">
+                        {visitorStats.signedInVisits}
+                      </p>
+                    </div>
+                    <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                      <p className="text-[11px] font-medium text-slate-500">Anonymous Visits</p>
+                      <p className="mt-1 text-xl font-bold text-slate-900 tabular-nums">
+                        {visitorStats.anonymousVisits}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="h-64 w-full">
+                    {visitorStats.timeline.length === 0 ? (
+                      <div className="flex h-full items-center justify-center text-sm text-slate-500">
+                        No website visits recorded in this date range.
+                      </div>
+                    ) : (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={visitorStats.timeline}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                          <XAxis dataKey="period" tick={{ fontSize: 11 }} />
+                          <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
+                          <Tooltip />
+                          <Bar dataKey="visits" name="Total Visits" fill="#4f46e5" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="uniqueVisitors" name="Unique Visitors" fill="#0ea5e9" radius={[4, 4, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="grid gap-6 lg:grid-cols-2">

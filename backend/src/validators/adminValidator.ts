@@ -48,6 +48,14 @@ export const adminSharesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(25),
 });
 
+export const visitorAnalyticsQuerySchema = z.object({
+  range: z
+    .enum(['all_time', 'current_month', 'last_month', 'last_6_months', 'last_1_year', 'custom'])
+    .default('all_time'),
+  startDate: z.string().trim().optional(),
+  endDate: z.string().trim().optional(),
+});
+
 export const adminToggleShareSchema = z.object({
   isActive: z.boolean(),
 });
