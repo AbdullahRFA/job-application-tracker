@@ -37,7 +37,11 @@ async function loadCandidateContext(userId: string, requestedCvId?: string) {
 
   const parsedCv = (activeCv?.extractedData as Record<string, unknown> | null) ?? null;
 
-  const profileSkills: CandidateSkillItem[] = Array.isArray(profile?.skillItems)
+  const hasProfileSkills =
+    Array.isArray(profile?.skillItems) &&
+    (profile!.skillItems as unknown[]).length > 0;
+
+  const profileSkills: CandidateSkillItem[] = hasProfileSkills
     ? (profile!.skillItems as unknown as CandidateSkillItem[])
     : (user?.skills ?? []).map((name) => ({ name, status: 'DEMONSTRATED' }));
 
@@ -48,10 +52,15 @@ async function loadCandidateContext(userId: string, requestedCvId?: string) {
       }))
     : [];
 
-  // Combine profile skills (authoritative) + CV skills
+  // Use the user's current verified profile skills as the single source of truth.
+  // Only fall back to active CV extracted skills if the profile has no skills saved yet.
+  const effectiveSkills =
+    profileSkills.length > 0
+      ? profileSkills
+      : cvTechSkills;
+
   const mergedSkillsMap = new Map<string, CandidateSkillItem>();
-  for (const s of cvTechSkills) mergedSkillsMap.set(s.name.toLowerCase(), s);
-  for (const s of profileSkills) mergedSkillsMap.set(s.name.toLowerCase(), s);
+  for (const s of effectiveSkills) mergedSkillsMap.set(s.name.toLowerCase(), s);
 
   const experienceItems = Array.isArray(profile?.experienceItems)
     ? (profile!.experienceItems as string[])
@@ -139,85 +148,35 @@ export async function calculateJobMatches(
       ),
     }));
 
+    // Clear all previous matches for this user so Discover & Matches ONLY reflects the current profile/CV
+    await prisma.jobMatch.deleteMany({ where: { userId } });
+
     let savedMatches: Awaited<ReturnType<typeof prisma.jobMatch.findMany>> = [];
 
-    if (cvId) {
-      const CHUNK = 15;
-      for (let i = 0; i < evaluated.length; i += CHUNK) {
-        const batch = evaluated.slice(i, i + CHUNK);
-        const rows = await Promise.all(
-          batch.map(({ job, evalResult }) =>
-            prisma.jobMatch.upsert({
-              where: {
-                userId_cvId_jobId_algorithmVersion: {
-                  userId,
-                  cvId,
-                  jobId: job.id,
-                  algorithmVersion: ALGORITHM_VERSION,
-                },
-              },
-              create: {
-                userId,
-                cvId,
-                jobId: job.id,
-                totalScore: evalResult.totalScore,
-                skillScore: evalResult.skillScore,
-                relevanceScore: evalResult.relevanceScore,
-                experienceScore: evalResult.experienceScore,
-                eligibilityStatus: evalResult.eligibilityStatus,
-                matchedSkills: evalResult.matchedSkills as unknown as Prisma.InputJsonValue,
-                missingSkills: evalResult.missingSkills as unknown as Prisma.InputJsonValue,
-                explanation: evalResult.explanation as unknown as Prisma.InputJsonValue,
-                algorithmVersion: ALGORITHM_VERSION,
-                calculatedAt: now,
-              },
-              update: {
-                totalScore: evalResult.totalScore,
-                skillScore: evalResult.skillScore,
-                relevanceScore: evalResult.relevanceScore,
-                experienceScore: evalResult.experienceScore,
-                eligibilityStatus: evalResult.eligibilityStatus,
-                matchedSkills: evalResult.matchedSkills as unknown as Prisma.InputJsonValue,
-                missingSkills: evalResult.missingSkills as unknown as Prisma.InputJsonValue,
-                explanation: evalResult.explanation as unknown as Prisma.InputJsonValue,
-                calculatedAt: now,
-              },
-              include: { job: true },
-            })
-          )
-        );
-        savedMatches.push(...rows);
-      }
-    } else {
-      await prisma.jobMatch.deleteMany({
-        where: { userId, cvId: null, algorithmVersion: ALGORITHM_VERSION },
+    if (evaluated.length > 0) {
+      await prisma.jobMatch.createMany({
+        data: evaluated.map(({ job, evalResult }) => ({
+          userId,
+          cvId,
+          jobId: job.id,
+          totalScore: evalResult.totalScore,
+          skillScore: evalResult.skillScore,
+          relevanceScore: evalResult.relevanceScore,
+          experienceScore: evalResult.experienceScore,
+          eligibilityStatus: evalResult.eligibilityStatus,
+          matchedSkills: evalResult.matchedSkills as unknown as Prisma.InputJsonValue,
+          missingSkills: evalResult.missingSkills as unknown as Prisma.InputJsonValue,
+          explanation: evalResult.explanation as unknown as Prisma.InputJsonValue,
+          algorithmVersion: ALGORITHM_VERSION,
+          calculatedAt: now,
+        })),
       });
-      if (evaluated.length > 0) {
-        await prisma.jobMatch.createMany({
-          data: evaluated.map(({ job, evalResult }) => ({
-            userId,
-            cvId: null,
-            jobId: job.id,
-            totalScore: evalResult.totalScore,
-            skillScore: evalResult.skillScore,
-            relevanceScore: evalResult.relevanceScore,
-            experienceScore: evalResult.experienceScore,
-            eligibilityStatus: evalResult.eligibilityStatus,
-            matchedSkills: evalResult.matchedSkills as unknown as Prisma.InputJsonValue,
-            missingSkills: evalResult.missingSkills as unknown as Prisma.InputJsonValue,
-            explanation: evalResult.explanation as unknown as Prisma.InputJsonValue,
-            algorithmVersion: ALGORITHM_VERSION,
-            calculatedAt: now,
-          })),
-        });
-      }
       savedMatches = await prisma.jobMatch.findMany({
-        where: { userId, cvId: null, algorithmVersion: ALGORITHM_VERSION },
+        where: { userId },
         include: { job: true },
+        orderBy: [{ totalScore: 'desc' }, { calculatedAt: 'desc' }],
       });
     }
-
-    savedMatches.sort((a, b) => b.totalScore - a.totalScore);
 
     res.status(200).json({
       success: true,

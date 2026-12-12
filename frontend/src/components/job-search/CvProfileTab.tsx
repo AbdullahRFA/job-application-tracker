@@ -174,8 +174,9 @@ export function CvProfileTab({
         languages: ext.languages ?? [],
         verifiedFields: { profileVerified: true },
       });
+      await api.post('/job-matches/calculate', {});
       invalidateCache('job_search_bundle');
-      onNotify(`Imported & saved extracted data from ${cv.fileName} to your profile!`);
+      onNotify(`Imported & saved extracted data from ${cv.fileName} and updated job matches!`);
       await onRefresh();
     } catch (err) {
       onError(getApiErrorMessage(err, 'Failed to save extracted CV info to profile'));
@@ -217,7 +218,9 @@ export function CvProfileTab({
         skillItems: skills,
         verifiedFields: { profileVerified: true },
       });
-      onNotify('Candidate profile saved and marked verified.');
+      await api.post('/job-matches/calculate', {});
+      invalidateCache('job_search_bundle');
+      onNotify('Candidate profile saved and job matches recalculated for your current profile.');
       await onRefresh();
     } catch (err) {
       onError(getApiErrorMessage(err, 'Failed to save candidate profile'));

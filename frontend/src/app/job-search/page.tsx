@@ -273,7 +273,13 @@ export default function JobSearchPage() {
   const matchByJobId = useMemo(() => {
     const map = new Map<string, JobMatchItem>();
     for (const m of matches) {
-      if (!map.has(m.jobId)) map.set(m.jobId, m);
+      const existing = map.get(m.jobId);
+      if (
+        !existing ||
+        new Date(m.calculatedAt).getTime() > new Date(existing.calculatedAt).getTime()
+      ) {
+        map.set(m.jobId, m);
+      }
     }
     return map;
   }, [matches]);

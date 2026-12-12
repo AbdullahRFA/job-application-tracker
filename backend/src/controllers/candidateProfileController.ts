@@ -102,6 +102,9 @@ export async function upsertCandidateProfile(
       },
     });
 
+    // Invalidate previous match scores so Discover & Matches reflects the updated profile only
+    await prisma.jobMatch.deleteMany({ where: { userId } });
+
     res.status(200).json({
       success: true,
       message: 'Candidate profile saved successfully',
