@@ -140,24 +140,34 @@ export default function ResearchProjectsPage() {
   }, [loadApps]);
 
   const handleStatusChange = async (id: string, status: ResearchAppStatus) => {
+    const prev = apps;
+    const next = prev.map((a) => (a.id === id ? { ...a, status } : a));
+    setApps(next);
+    setCached(RESEARCH_CACHE_KEY, next);
+    setNotice('Status updated.');
     try {
       await api.patch(`/research-apps/${id}`, { status });
-      invalidateCache(RESEARCH_CACHE_KEY);
-      setApps((prev) => prev.map((a) => (a.id === id ? { ...a, status } : a)));
-      setNotice('Status updated.');
     } catch (err) {
+      setApps(prev);
+      setCached(RESEARCH_CACHE_KEY, prev);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };
 
   const handleDelete = async (app: ResearchApplication) => {
     if (!window.confirm(`Delete "${app.projectTitle}" (${app.institutionName})?`)) return;
+    const prev = apps;
+    const next = prev.filter((a) => a.id !== app.id);
+    setApps(next);
+    setCached(RESEARCH_CACHE_KEY, next);
+    setNotice('Research / Thesis / PhD entry deleted.');
     try {
       await api.delete(`/research-apps/${app.id}`);
-      invalidateCache(RESEARCH_CACHE_KEY);
-      setApps((prev) => prev.filter((a) => a.id !== app.id));
-      setNotice('Research / Thesis / PhD entry deleted.');
     } catch (err) {
+      setApps(prev);
+      setCached(RESEARCH_CACHE_KEY, prev);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };

@@ -127,30 +127,34 @@ export default function DefenseJobsPage() {
   }, [fetchJobs, search, statusFilter, branchFilter, overdueOnly]);
 
   const handleStatusChange = async (id: string, status: DefenseJobStatus) => {
+    const prev = jobs;
+    const next = prev.map((j) => (j.id === id ? { ...j, status } : j));
+    setJobs(next);
+    setCached('defense_jobs_list', next);
+    setNotice('Status updated.');
     try {
       await api.patch(`/defense-jobs/${id}`, { status });
-      setJobs((prev) => {
-        const next = prev.map((j) => (j.id === id ? { ...j, status } : j));
-        setCached('defense_jobs_list', next);
-        return next;
-      });
-      setNotice('Status updated.');
     } catch (err) {
+      setJobs(prev);
+      setCached('defense_jobs_list', prev);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };
 
   const handleDelete = async (job: DefenseJobApplication) => {
     if (!window.confirm(`Delete circular for ${job.postOrCourseName} (${job.forceName})?`)) return;
+    const prev = jobs;
+    const next = prev.filter((j) => j.id !== job.id);
+    setJobs(next);
+    setCached('defense_jobs_list', next);
+    setNotice('Circular deleted.');
     try {
       await api.delete(`/defense-jobs/${job.id}`);
-      setJobs((prev) => {
-        const next = prev.filter((j) => j.id !== job.id);
-        setCached('defense_jobs_list', next);
-        return next;
-      });
-      setNotice('Circular deleted.');
     } catch (err) {
+      setJobs(prev);
+      setCached('defense_jobs_list', prev);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };

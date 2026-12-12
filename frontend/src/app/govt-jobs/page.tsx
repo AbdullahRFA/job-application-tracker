@@ -110,30 +110,34 @@ export default function GovtJobsPage() {
   }, [fetchJobs, search, statusFilter, overdueOnly]);
 
   const handleStatusChange = async (id: string, status: GovtJobStatus) => {
+    const prev = jobs;
+    const next = prev.map((j) => (j.id === id ? { ...j, status } : j));
+    setJobs(next);
+    setCached('govt_jobs_list', next);
+    setNotice('Status updated.');
     try {
       await api.patch(`/govt-jobs/${id}`, { status });
-      setJobs((prev) => {
-        const next = prev.map((j) => (j.id === id ? { ...j, status } : j));
-        setCached('govt_jobs_list', next);
-        return next;
-      });
-      setNotice('Status updated.');
     } catch (err) {
+      setJobs(prev);
+      setCached('govt_jobs_list', prev);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };
 
   const handleDelete = async (job: GovtJobApplication) => {
     if (!window.confirm(`Delete circular for ${job.postName} (${job.ministryOrDept})?`)) return;
+    const prev = jobs;
+    const next = prev.filter((j) => j.id !== job.id);
+    setJobs(next);
+    setCached('govt_jobs_list', next);
+    setNotice('Circular deleted.');
     try {
       await api.delete(`/govt-jobs/${job.id}`);
-      setJobs((prev) => {
-        const next = prev.filter((j) => j.id !== job.id);
-        setCached('govt_jobs_list', next);
-        return next;
-      });
-      setNotice('Circular deleted.');
     } catch (err) {
+      setJobs(prev);
+      setCached('govt_jobs_list', prev);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };

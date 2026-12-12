@@ -126,24 +126,34 @@ export default function RmgJobsPage() {
   }, [loadJobs]);
 
   const handleStatusChange = async (jobId: string, status: RmgJobStatus) => {
+    const prev = jobs;
+    const next = prev.map((j) => (j.id === jobId ? { ...j, status } : j));
+    setJobs(next);
+    setCached(RMG_CACHE_KEY, next);
+    setNotice('Status updated.');
     try {
       await api.patch(`/rmg-jobs/${jobId}`, { status });
-      setJobs((prev) => prev.map((j) => (j.id === jobId ? { ...j, status } : j)));
-      invalidateCache(RMG_CACHE_KEY);
-      setNotice('Status updated.');
     } catch (err) {
+      setJobs(prev);
+      setCached(RMG_CACHE_KEY, prev);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };
 
   const handleDelete = async (job: RmgJobApplication) => {
     if (!window.confirm(`Delete circular for ${job.postName} (${job.companyName})?`)) return;
+    const prev = jobs;
+    const next = prev.filter((j) => j.id !== job.id);
+    setJobs(next);
+    setCached(RMG_CACHE_KEY, next);
+    setNotice('Circular deleted.');
     try {
       await api.delete(`/rmg-jobs/${job.id}`);
-      invalidateCache(RMG_CACHE_KEY);
-      setNotice('Circular deleted.');
-      loadJobs({ force: true });
     } catch (err) {
+      setJobs(prev);
+      setCached(RMG_CACHE_KEY, prev);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };

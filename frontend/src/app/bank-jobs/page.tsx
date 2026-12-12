@@ -126,30 +126,34 @@ export default function BankJobsPage() {
   }, [fetchJobs, search, statusFilter, categoryFilter, overdueOnly]);
 
   const handleStatusChange = async (id: string, status: BankJobStatus) => {
+    const prev = jobs;
+    const next = prev.map((j) => (j.id === id ? { ...j, status } : j));
+    setJobs(next);
+    setCached('bank_jobs_list', next);
+    setNotice('Status updated.');
     try {
       await api.patch(`/bank-jobs/${id}`, { status });
-      setJobs((prev) => {
-        const next = prev.map((j) => (j.id === id ? { ...j, status } : j));
-        setCached('bank_jobs_list', next);
-        return next;
-      });
-      setNotice('Status updated.');
     } catch (err) {
+      setJobs(prev);
+      setCached('bank_jobs_list', prev);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };
 
   const handleDelete = async (job: BankJobApplication) => {
     if (!window.confirm(`Delete circular for ${job.postName} (${job.bankName})?`)) return;
+    const prev = jobs;
+    const next = prev.filter((j) => j.id !== job.id);
+    setJobs(next);
+    setCached('bank_jobs_list', next);
+    setNotice('Circular deleted.');
     try {
       await api.delete(`/bank-jobs/${job.id}`);
-      setJobs((prev) => {
-        const next = prev.filter((j) => j.id !== job.id);
-        setCached('bank_jobs_list', next);
-        return next;
-      });
-      setNotice('Circular deleted.');
     } catch (err) {
+      setJobs(prev);
+      setCached('bank_jobs_list', prev);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };

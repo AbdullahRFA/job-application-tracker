@@ -124,24 +124,34 @@ export default function MediaAviationJobsPage() {
   }, [loadJobs]);
 
   const handleStatusChange = async (jobId: string, status: MediaAviationJobStatus) => {
+    const prev = jobs;
+    const next = prev.map((j) => (j.id === jobId ? { ...j, status } : j));
+    setJobs(next);
+    setCached(MEDIA_AVIATION_CACHE_KEY, next);
+    setNotice('Status updated.');
     try {
       await api.patch(`/media-aviation-jobs/${jobId}`, { status });
-      setJobs((prev) => prev.map((j) => (j.id === jobId ? { ...j, status } : j)));
-      invalidateCache(MEDIA_AVIATION_CACHE_KEY);
-      setNotice('Status updated.');
     } catch (err) {
+      setJobs(prev);
+      setCached(MEDIA_AVIATION_CACHE_KEY, prev);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };
 
   const handleDelete = async (job: MediaAviationJobApplication) => {
     if (!window.confirm(`Delete circular for ${job.postName} (${job.organizationName})?`)) return;
+    const prev = jobs;
+    const next = prev.filter((j) => j.id !== job.id);
+    setJobs(next);
+    setCached(MEDIA_AVIATION_CACHE_KEY, next);
+    setNotice('Circular deleted.');
     try {
       await api.delete(`/media-aviation-jobs/${job.id}`);
-      invalidateCache(MEDIA_AVIATION_CACHE_KEY);
-      setNotice('Circular deleted.');
-      loadJobs({ force: true });
     } catch (err) {
+      setJobs(prev);
+      setCached(MEDIA_AVIATION_CACHE_KEY, prev);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };

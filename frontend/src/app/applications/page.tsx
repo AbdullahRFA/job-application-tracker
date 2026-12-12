@@ -147,32 +147,36 @@ export default function ApplicationsPage() {
   }, [fetchApplications, search, statusFilter, tierFilter, overdueOnly]);
 
   const handleStatusChange = async (id: string, status: ApplicationStatus) => {
+    const prev = applications;
+    const next = prev.map((a) => (a.id === id ? { ...a, status } : a));
+    setApplications(next);
+    setCached('applications_list', next);
+    invalidateCache('dashboard_summary');
+    setNotice('Status updated.');
     try {
       await api.patch(`/applications/${id}`, { status });
-      setApplications((prev) => {
-        const next = prev.map((a) => (a.id === id ? { ...a, status } : a));
-        setCached('applications_list', next);
-        return next;
-      });
-      invalidateCache('dashboard_summary');
-      setNotice('Status updated.');
     } catch (err) {
+      setApplications(prev);
+      setCached('applications_list', prev);
+      setNotice(null);
       setError(getApiErrorMessage(err, 'Failed to update status'));
     }
   };
 
   const handleDelete = async (app: Application) => {
     if (!window.confirm(`Delete application for ${app.companyName} (${app.jobRole})?`)) return;
+    const prev = applications;
+    const next = prev.filter((a) => a.id !== app.id);
+    setApplications(next);
+    setCached('applications_list', next);
+    invalidateCache('dashboard_summary');
+    setNotice('Application deleted.');
     try {
       await api.delete(`/applications/${app.id}`);
-      setApplications((prev) => {
-        const next = prev.filter((a) => a.id !== app.id);
-        setCached('applications_list', next);
-        return next;
-      });
-      invalidateCache('dashboard_summary');
-      setNotice('Application deleted.');
     } catch (err) {
+      setApplications(prev);
+      setCached('applications_list', prev);
+      setNotice(null);
       setError(getApiErrorMessage(err, 'Failed to delete application'));
     }
   };

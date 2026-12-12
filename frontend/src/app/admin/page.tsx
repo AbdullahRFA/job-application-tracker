@@ -316,21 +316,33 @@ export default function AdminConsolePage() {
 
   const handleToggleUserStatus = async (target: AdminUserRow) => {
     const nextStatus: UserStatus = target.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
+    const prevUsers = users;
+    const nextUsers = users.map((u) => (u.id === target.id ? { ...u, status: nextStatus } : u));
+    setUsers(nextUsers);
+    setCached('admin_users_default', nextUsers);
+    setNotice(`User ${target.email} is now ${nextStatus}.`);
     try {
       await api.patch(`/admin/users/${target.id}/status`, { status: nextStatus });
-      setNotice(`User ${target.email} is now ${nextStatus}.`);
-      loadUsers();
     } catch (err) {
+      setUsers(prevUsers);
+      setCached('admin_users_default', prevUsers);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };
 
   const handleRoleChange = async (target: AdminUserRow, role: RoleName) => {
+    const prevUsers = users;
+    const nextUsers = users.map((u) => (u.id === target.id ? { ...u, role } : u));
+    setUsers(nextUsers);
+    setCached('admin_users_default', nextUsers);
+    setNotice(`Updated ${target.email} role to ${role}.`);
     try {
       await api.patch(`/admin/users/${target.id}/role`, { role });
-      setNotice(`Updated ${target.email} role to ${role}.`);
-      loadUsers();
     } catch (err) {
+      setUsers(prevUsers);
+      setCached('admin_users_default', prevUsers);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };
@@ -355,79 +367,126 @@ export default function AdminConsolePage() {
   };
 
   const handleUnlockUser = async (userId: string, email: string) => {
+    const prevUsers = users;
+    const nextUsers = users.map((u) => (u.id === userId ? { ...u, lockedUntil: null, failedLoginCount: 0 } : u));
+    setUsers(nextUsers);
+    setCached('admin_users_default', nextUsers);
+    setNotice(`Unlocked account for ${email}.`);
     try {
       await api.post(`/admin/users/${userId}/unlock`);
-      setNotice(`Unlocked account for ${email}.`);
-      loadUsers();
       if (tab === 'alerts') loadAlerts();
     } catch (err) {
+      setUsers(prevUsers);
+      setCached('admin_users_default', prevUsers);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };
 
   const handleVerifyUserEmail = async (target: AdminUserRow) => {
+    const prevUsers = users;
+    const nextUsers = users.map((u) => (u.id === target.id ? { ...u, emailVerified: true } : u));
+    setUsers(nextUsers);
+    setCached('admin_users_default', nextUsers);
+    setNotice(`Verified email for ${target.email}.`);
     try {
       await api.post(`/admin/users/${target.id}/verify-email`);
-      setNotice(`Verified email for ${target.email}.`);
-      loadUsers();
     } catch (err) {
+      setUsers(prevUsers);
+      setCached('admin_users_default', prevUsers);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };
 
   const handleSaveUserTrackers = async () => {
     if (!trackersModalUser) return;
+    const targetUser = trackersModalUser;
+    const nextTrackers = editingTrackers;
+    const prevUsers = users;
+    const nextUsers = users.map((u) =>
+      u.id === targetUser.id ? { ...u, enabledTrackers: nextTrackers } : u
+    );
+    setUsers(nextUsers);
+    setCached('admin_users_default', nextUsers);
+    setNotice(`Updated workspace trackers for ${targetUser.email}.`);
+    setTrackersModalUser(null);
     try {
-      await api.patch(`/admin/users/${trackersModalUser.id}/trackers`, {
-        enabledTrackers: editingTrackers,
+      await api.patch(`/admin/users/${targetUser.id}/trackers`, {
+        enabledTrackers: nextTrackers,
       });
-      setNotice(`Updated workspace trackers for ${trackersModalUser.email}.`);
-      setTrackersModalUser(null);
-      loadUsers();
     } catch (err) {
+      setUsers(prevUsers);
+      setCached('admin_users_default', prevUsers);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };
 
   const handleDeleteUser = async (target: AdminUserRow) => {
     if (!window.confirm(`Permanently delete user ${target.email} and all their records?`)) return;
+    const prevUsers = users;
+    const nextUsers = users.filter((u) => u.id !== target.id);
+    setUsers(nextUsers);
+    setCached('admin_users_default', nextUsers);
+    setNotice(`Deleted user ${target.email}.`);
     try {
       await api.delete(`/admin/users/${target.id}`);
-      setNotice(`Deleted user ${target.email}.`);
-      loadUsers();
     } catch (err) {
+      setUsers(prevUsers);
+      setCached('admin_users_default', prevUsers);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };
 
   const handleToggleShare = async (share: AdminShareRow) => {
+    const nextActive = !share.isActive;
+    const prevShares = shares;
+    const nextShares = shares.map((s) => (s.id === share.id ? { ...s, isActive: nextActive } : s));
+    setShares(nextShares);
+    setCached('admin_shares_default', nextShares);
+    setNotice(share.isActive ? 'Share link revoked.' : 'Share link reactivated.');
     try {
-      await api.patch(`/admin/shares/${share.id}`, { isActive: !share.isActive });
-      setNotice(share.isActive ? 'Share link revoked.' : 'Share link reactivated.');
-      loadShares();
+      await api.patch(`/admin/shares/${share.id}`, { isActive: nextActive });
     } catch (err) {
+      setShares(prevShares);
+      setCached('admin_shares_default', prevShares);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };
 
   const handleDeleteShare = async (share: AdminShareRow) => {
     if (!window.confirm(`Delete share link by ${share.owner.email}?`)) return;
+    const prevShares = shares;
+    const nextShares = shares.filter((s) => s.id !== share.id);
+    setShares(nextShares);
+    setCached('admin_shares_default', nextShares);
+    setNotice('Share link deleted.');
     try {
       await api.delete(`/admin/shares/${share.id}`);
-      setNotice('Share link deleted.');
-      loadShares();
     } catch (err) {
+      setShares(prevShares);
+      setCached('admin_shares_default', prevShares);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };
 
   const handleDeleteRecord = async (record: AdminRecordRow) => {
     if (!window.confirm(`Delete "${record.title}" (${record.organization}) owned by ${record.user.email}?`)) return;
+    const prevRecords = records;
+    const nextRecords = records.filter((r) => r.id !== record.id);
+    setRecords(nextRecords);
+    setCached(`admin_records_${recordCategory}`, nextRecords);
+    setNotice(`Deleted ${record.category} record.`);
     try {
       await api.delete(`/admin/records/${record.category}/${record.id}`);
-      setNotice(`Deleted ${record.category} record.`);
-      loadRecords();
     } catch (err) {
+      setRecords(prevRecords);
+      setCached(`admin_records_${recordCategory}`, prevRecords);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };

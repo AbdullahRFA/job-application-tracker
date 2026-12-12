@@ -176,7 +176,7 @@ export default function DashboardPage() {
                 <ChevronDown className="h-4 w-4 text-slate-500" />
               </button>
               {viewMenuOpen && (
-                <div className="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
+                <div className="absolute left-0 sm:left-auto sm:right-0 z-20 mt-2 max-h-[70vh] w-60 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
                   {isTrackerEnabled(user, 'TECH') && (
                     <Link
                       href="/applications"
@@ -316,7 +316,7 @@ export default function DashboardPage() {
                 <ChevronDown className="h-4 w-4 text-indigo-100" />
               </button>
               {addMenuOpen && (
-                <div className="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
+                <div className="absolute left-0 sm:left-auto sm:right-0 z-20 mt-2 max-h-[70vh] w-60 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
                   {isTrackerEnabled(user, 'TECH') && (
                     <button
                       type="button"

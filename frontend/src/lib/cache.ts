@@ -6,7 +6,7 @@ export function getCached<T>(key: string): T | null {
   }
   if (typeof window === 'undefined') return null;
   try {
-    const raw = window.sessionStorage.getItem(`jobtrack_cache:${key}`);
+    const raw = window.localStorage.getItem(`jobtrack_cache:${key}`);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as T;
     memoryCache.set(key, parsed);
@@ -20,7 +20,7 @@ export function setCached<T>(key: string, value: T): void {
   memoryCache.set(key, value);
   if (typeof window === 'undefined') return;
   try {
-    window.sessionStorage.setItem(`jobtrack_cache:${key}`, JSON.stringify(value));
+    window.localStorage.setItem(`jobtrack_cache:${key}`, JSON.stringify(value));
   } catch {
     // Ignore storage quota errors
   }
@@ -30,9 +30,9 @@ export function invalidateCache(prefix?: string): void {
   if (!prefix) {
     memoryCache.clear();
     if (typeof window !== 'undefined') {
-      Object.keys(window.sessionStorage)
+      Object.keys(window.localStorage)
         .filter((k) => k.startsWith('jobtrack_cache:'))
-        .forEach((k) => window.sessionStorage.removeItem(k));
+        .forEach((k) => window.localStorage.removeItem(k));
     }
     return;
   }
@@ -41,8 +41,8 @@ export function invalidateCache(prefix?: string): void {
     if (key.startsWith(prefix)) memoryCache.delete(key);
   }
   if (typeof window !== 'undefined') {
-    Object.keys(window.sessionStorage)
+    Object.keys(window.localStorage)
       .filter((k) => k.startsWith(`jobtrack_cache:${prefix}`))
-      .forEach((k) => window.sessionStorage.removeItem(k));
+      .forEach((k) => window.localStorage.removeItem(k));
   }
 }

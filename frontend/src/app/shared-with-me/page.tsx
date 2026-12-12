@@ -175,20 +175,35 @@ export default function SharedWithMePage() {
   const handleTogglePermission = async (link: ShareLinkItem) => {
     const nextPerm: SharePermission = link.permission === 'VIEW' ? 'EDIT' : 'VIEW';
     setError(null);
+    const prevLinks = myLinks;
+    const prevViewers = connectedViewers;
+    const nextLinks = myLinks.map((l) => (l.id === link.id ? { ...l, permission: nextPerm } : l));
+    const nextViewers = connectedViewers.map((cv) =>
+      cv.shareLink.id === link.id
+        ? { ...cv, shareLink: { ...cv.shareLink, permission: nextPerm } }
+        : cv
+    );
+    setMyLinks(nextLinks);
+    setConnectedViewers(nextViewers);
+    setCached<SharedWithMeBundle>(SHARED_WITH_ME_CACHE_KEY, {
+      connections,
+      connectedViewers: nextViewers,
+      myLinks: nextLinks,
+    });
+    setNotice(`Access updated to ${nextPerm === 'EDIT' ? 'Can Edit' : 'Viewer Only'}.`);
     try {
       const res = await api.patch(`/shares/${link.id}`, { permission: nextPerm });
       const updated = res.data.data.shareLink as ShareLinkItem;
       setMyLinks((prev) => prev.map((l) => (l.id === link.id ? updated : l)));
-      setConnectedViewers((prev) =>
-        prev.map((cv) =>
-          cv.shareLink.id === link.id
-            ? { ...cv, shareLink: { ...cv.shareLink, permission: nextPerm } }
-            : cv
-        )
-      );
-      setNotice(`Access updated to ${nextPerm === 'EDIT' ? 'Can Edit' : 'Viewer Only'}.`);
-      invalidateCache(SHARED_WITH_ME_CACHE_KEY);
     } catch (err) {
+      setMyLinks(prevLinks);
+      setConnectedViewers(prevViewers);
+      setCached<SharedWithMeBundle>(SHARED_WITH_ME_CACHE_KEY, {
+        connections,
+        connectedViewers: prevViewers,
+        myLinks: prevLinks,
+      });
+      setNotice(null);
       setError(getApiErrorMessage(err, 'Failed to update access control'));
     }
   };
@@ -196,13 +211,27 @@ export default function SharedWithMePage() {
   const handleToggleActive = async (link: ShareLinkItem) => {
     const nextActive = !link.isActive;
     setError(null);
+    const prevLinks = myLinks;
+    const nextLinks = myLinks.map((l) => (l.id === link.id ? { ...l, isActive: nextActive } : l));
+    setMyLinks(nextLinks);
+    setCached<SharedWithMeBundle>(SHARED_WITH_ME_CACHE_KEY, {
+      connections,
+      connectedViewers,
+      myLinks: nextLinks,
+    });
+    setNotice(nextActive ? 'Share link reactivated.' : 'Share link cancelled / paused.');
     try {
       const res = await api.patch(`/shares/${link.id}`, { isActive: nextActive });
       const updated = res.data.data.shareLink as ShareLinkItem;
       setMyLinks((prev) => prev.map((l) => (l.id === link.id ? updated : l)));
-      setNotice(nextActive ? 'Share link reactivated.' : 'Share link cancelled / paused.');
-      invalidateCache(SHARED_WITH_ME_CACHE_KEY);
     } catch (err) {
+      setMyLinks(prevLinks);
+      setCached<SharedWithMeBundle>(SHARED_WITH_ME_CACHE_KEY, {
+        connections,
+        connectedViewers,
+        myLinks: prevLinks,
+      });
+      setNotice(null);
       setError(getApiErrorMessage(err, 'Failed to update share link status'));
     }
   };
@@ -212,13 +241,29 @@ export default function SharedWithMePage() {
       return;
     }
     setError(null);
+    const prevLinks = myLinks;
+    const prevViewers = connectedViewers;
+    const nextLinks = myLinks.filter((l) => l.id !== link.id);
+    const nextViewers = connectedViewers.filter((cv) => cv.shareLink.id !== link.id);
+    setMyLinks(nextLinks);
+    setConnectedViewers(nextViewers);
+    setCached<SharedWithMeBundle>(SHARED_WITH_ME_CACHE_KEY, {
+      connections,
+      connectedViewers: nextViewers,
+      myLinks: nextLinks,
+    });
+    setNotice('Share link deleted.');
     try {
       await api.delete(`/shares/${link.id}`);
-      setMyLinks((prev) => prev.filter((l) => l.id !== link.id));
-      setConnectedViewers((prev) => prev.filter((cv) => cv.shareLink.id !== link.id));
-      setNotice('Share link deleted.');
-      invalidateCache(SHARED_WITH_ME_CACHE_KEY);
     } catch (err) {
+      setMyLinks(prevLinks);
+      setConnectedViewers(prevViewers);
+      setCached<SharedWithMeBundle>(SHARED_WITH_ME_CACHE_KEY, {
+        connections,
+        connectedViewers: prevViewers,
+        myLinks: prevLinks,
+      });
+      setNotice(null);
       setError(getApiErrorMessage(err, 'Failed to delete share link'));
     }
   };

@@ -124,24 +124,34 @@ export default function AutonomousJobsPage() {
   }, [loadJobs]);
 
   const handleStatusChange = async (jobId: string, status: AutonomousJobStatus) => {
+    const prev = jobs;
+    const next = prev.map((j) => (j.id === jobId ? { ...j, status } : j));
+    setJobs(next);
+    setCached(AUTONOMOUS_CACHE_KEY, next);
+    setNotice('Status updated.');
     try {
       await api.patch(`/autonomous-jobs/${jobId}`, { status });
-      setJobs((prev) => prev.map((j) => (j.id === jobId ? { ...j, status } : j)));
-      invalidateCache(AUTONOMOUS_CACHE_KEY);
-      setNotice('Status updated.');
     } catch (err) {
+      setJobs(prev);
+      setCached(AUTONOMOUS_CACHE_KEY, prev);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };
 
   const handleDelete = async (job: AutonomousJobApplication) => {
     if (!window.confirm(`Delete circular for ${job.postName} (${job.organizationName})?`)) return;
+    const prev = jobs;
+    const next = prev.filter((j) => j.id !== job.id);
+    setJobs(next);
+    setCached(AUTONOMOUS_CACHE_KEY, next);
+    setNotice('Circular deleted.');
     try {
       await api.delete(`/autonomous-jobs/${job.id}`);
-      invalidateCache(AUTONOMOUS_CACHE_KEY);
-      setNotice('Circular deleted.');
-      loadJobs({ force: true });
     } catch (err) {
+      setJobs(prev);
+      setCached(AUTONOMOUS_CACHE_KEY, prev);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };

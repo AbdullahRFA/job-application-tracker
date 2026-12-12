@@ -124,30 +124,34 @@ export default function NgoJobsPage() {
   }, [fetchJobs, search, statusFilter, orgTypeFilter, overdueOnly]);
 
   const handleStatusChange = async (id: string, status: NgoJobStatus) => {
+    const prev = jobs;
+    const next = prev.map((j) => (j.id === id ? { ...j, status } : j));
+    setJobs(next);
+    setCached('ngo_jobs_list', next);
+    setNotice('Status updated.');
     try {
       await api.patch(`/ngo-jobs/${id}`, { status });
-      setJobs((prev) => {
-        const next = prev.map((j) => (j.id === id ? { ...j, status } : j));
-        setCached('ngo_jobs_list', next);
-        return next;
-      });
-      setNotice('Status updated.');
     } catch (err) {
+      setJobs(prev);
+      setCached('ngo_jobs_list', prev);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };
 
   const handleDelete = async (job: NgoJobApplication) => {
     if (!window.confirm(`Delete circular for ${job.postName} (${job.organizationName})?`)) return;
+    const prev = jobs;
+    const next = prev.filter((j) => j.id !== job.id);
+    setJobs(next);
+    setCached('ngo_jobs_list', next);
+    setNotice('Circular deleted.');
     try {
       await api.delete(`/ngo-jobs/${job.id}`);
-      setJobs((prev) => {
-        const next = prev.filter((j) => j.id !== job.id);
-        setCached('ngo_jobs_list', next);
-        return next;
-      });
-      setNotice('Circular deleted.');
     } catch (err) {
+      setJobs(prev);
+      setCached('ngo_jobs_list', prev);
+      setNotice(null);
       setError(getApiErrorMessage(err));
     }
   };

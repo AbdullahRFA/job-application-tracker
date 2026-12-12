@@ -97,6 +97,10 @@ app.post('/api/v1/analytics/visit', optionalAuthenticate, async (req: Request, r
 app.use(notFoundHandler);
 app.use(errorHandler);
 
+if (env.NODE_ENV !== 'test') {
+  prisma.$connect().catch(() => {});
+}
+
 if (require.main === module) {
   app.listen(env.PORT, () => {
     console.log(`Server running on http://localhost:${env.PORT}/api/v1/health`);
