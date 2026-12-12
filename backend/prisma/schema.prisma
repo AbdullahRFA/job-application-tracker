@@ -453,6 +453,12 @@ model User {
   mediaAviationJobs MediaAviationJobApplication[]
   researchApps      ResearchApplication[]
   siteVisits        SiteVisit[]
+  candidateProfile  CandidateProfile?
+  candidateCVs      CandidateCV[]
+  jobMatches        JobMatch[]
+  savedJobs         SavedJob[]
+  coverLetters      CoverLetter[]
+  circularAnalyses  CircularAnalysis[]
   activityLogs      ActivityLog[]
   auditActions    AuditLog[]        @relation("AdminAuditActions")
   shareLinks      ShareLink[]
@@ -1017,4 +1023,224 @@ model SiteVisit {
   @@index([createdAt])
   @@index([visitorKey])
   @@map("site_visits")
+}
+
+// =====================================================================
+// AI-Powered Job Hunting & Application Intelligence Module (SRS v1.0)
+// =====================================================================
+
+enum CvParsingStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum EligibilityStatus {
+  ELIGIBLE
+  INELIGIBLE
+  UNKNOWN
+}
+
+enum CoverLetterStatus {
+  DRAFT
+  APPROVED
+  ARCHIVED
+}
+
+enum JobSyncStatus {
+  RUNNING
+  SUCCESS
+  FAILED
+}
+
+model CandidateProfile {
+  id                  String   @id @default(uuid())
+  userId              String   @unique @map("user_id")
+  currentCountry      String?  @map("current_country")
+  workAuthorization   String?  @map("work_authorization")
+  educationSummary    String?  @db.Text @map("education_summary")
+  experienceItems     Json?    @map("experience_items")
+  projectItems        Json?    @map("project_items")
+  skillItems          Json?    @map("skill_items")
+  certifications      String[] @default([])
+  languages           String[] @default([])
+  preferredTitles     String[] @default([]) @map("preferred_titles")
+  preferredLocations  String[] @default([]) @map("preferred_locations")
+  preferredIndustries String[] @default([]) @map("preferred_industries")
+  employmentTypes     String[] @default([]) @map("employment_types")
+  workMode            String   @default("ANY") @map("work_mode")
+  minSalary           Decimal? @db.Decimal(12, 2) @map("min_salary")
+  maxSalary           Decimal? @db.Decimal(12, 2) @map("max_salary")
+  experienceLevel     String?  @map("experience_level")
+  yearsOfExperience   Float?   @map("years_of_experience")
+  verifiedFields      Json?    @map("verified_fields")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("candidate_profiles")
+}
+
+model CandidateCV {
+  id                   String          @id @default(uuid())
+  userId               String          @map("user_id")
+  fileName             String          @map("file_name")
+  fileKey              String          @map("file_key")
+  fileType             String          @map("file_type")
+  fileSize             Int             @map("file_size")
+  versionNumber        Int             @default(1) @map("version_number")
+  extractedText        String?         @db.Text @map("extracted_text")
+  extractedData        Json?           @map("extracted_data")
+  parsingStatus        CvParsingStatus @default(PENDING) @map("parsing_status")
+  parsingError         String?         @db.Text @map("parsing_error")
+  extractionConfidence Float?          @map("extraction_confidence")
+  isActive             Boolean         @default(false) @map("is_active")
+  uploadedAt           DateTime        @default(now()) @map("uploaded_at")
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobMatches   JobMatch[]
+  coverLetters CoverLetter[]
+
+  @@index([userId, isActive])
+  @@map("candidate_cvs")
+}
+
+model DiscoveredJob {
+  id                  String    @id @default(uuid())
+  sourceName          String    @map("source_name")
+  externalId          String?   @map("external_id")
+  title               String
+  company             String
+  description         String    @db.Text
+  location            String?
+  industry            String?
+  workMode            String?   @map("work_mode")
+  countryRestrictions Json?     @map("country_restrictions")
+  requiredSkills      Json?     @map("required_skills")
+  preferredSkills     Json?     @map("preferred_skills")
+  experienceLevel     String?   @map("experience_level")
+  minYearsExperience  Float?    @map("min_years_experience")
+  employmentType      String?   @map("employment_type")
+  salaryRange         String?   @map("salary_range")
+  applicationUrl      String    @map("application_url")
+  publishedAt         DateTime? @map("published_at")
+  deadline            DateTime?
+  contentHash         String?   @map("content_hash")
+  isExpired           Boolean   @default(false) @map("is_expired")
+  lastSyncedAt        DateTime  @default(now()) @map("last_synced_at")
+  createdAt           DateTime  @default(now()) @map("created_at")
+
+  jobMatches   JobMatch[]
+  savedJobs    SavedJob[]
+  coverLetters CoverLetter[]
+
+  @@unique([sourceName, externalId])
+  @@index([sourceName])
+  @@index([deadline])
+  @@index([contentHash])
+  @@map("discovered_jobs")
+}
+
+model JobMatch {
+  id                String            @id @default(uuid())
+  userId            String            @map("user_id")
+  cvId              String?           @map("cv_id")
+  jobId             String            @map("job_id")
+  totalScore        Float             @map("total_score")
+  skillScore        Float             @map("skill_score")
+  relevanceScore    Float             @map("relevance_score")
+  experienceScore   Float             @map("experience_score")
+  eligibilityStatus EligibilityStatus @map("eligibility_status")
+  matchedSkills     Json              @map("matched_skills")
+  missingSkills     Json              @map("missing_skills")
+  explanation       Json
+  algorithmVersion  String            @default("v1.0") @map("algorithm_version")
+  calculatedAt      DateTime          @default(now()) @map("calculated_at")
+
+  user User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cv   CandidateCV?  @relation(fields: [cvId], references: [id], onDelete: SetNull)
+  job  DiscoveredJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, cvId, jobId, algorithmVersion])
+  @@index([userId, calculatedAt])
+  @@index([jobId])
+  @@map("job_matches")
+}
+
+model SavedJob {
+  id                  String   @id @default(uuid())
+  userId              String   @map("user_id")
+  jobId               String   @map("job_id")
+  linkedApplicationId String?  @map("linked_application_id")
+  notes               String?  @db.Text
+  savedAt             DateTime @default(now()) @map("saved_at")
+
+  user User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job  DiscoveredJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, jobId])
+  @@index([userId, savedAt])
+  @@map("saved_jobs")
+}
+
+model CoverLetter {
+  id                 String            @id @default(uuid())
+  userId             String            @map("user_id")
+  jobId              String            @map("job_id")
+  cvId               String?           @map("cv_id")
+  title              String?
+  content            String            @db.Text
+  evidenceReferences Json              @map("evidence_references")
+  status             CoverLetterStatus @default(DRAFT)
+  createdAt          DateTime          @default(now()) @map("created_at")
+  updatedAt          DateTime          @updatedAt @map("updated_at")
+
+  user User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job  DiscoveredJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  cv   CandidateCV?  @relation(fields: [cvId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@map("cover_letters")
+}
+
+model JobSourceSync {
+  id            String        @id @default(uuid())
+  sourceName    String        @map("source_name")
+  status        JobSyncStatus @default(RUNNING)
+  jobsCollected Int           @default(0) @map("jobs_collected")
+  errorMessage  String?       @db.Text @map("error_message")
+  startedAt     DateTime      @default(now()) @map("started_at")
+  completedAt   DateTime?     @map("completed_at")
+
+  @@index([sourceName, startedAt])
+  @@map("job_source_syncs")
+}
+
+model CircularAnalysis {
+  id                   String    @id @default(uuid())
+  userId               String    @map("user_id")
+  rawText              String    @db.Text @map("raw_text")
+  sourceUrl            String?   @map("source_url")
+  organization         String?
+  position             String?
+  educationReq         String?   @db.Text @map("education_req")
+  experienceReq        String?   @map("experience_req")
+  skills               String[]  @default([])
+  location             String?
+  salary               String?
+  applicationProcedure String?   @db.Text @map("application_procedure")
+  applicationUrl       String?   @map("application_url")
+  deadline             DateTime?
+  deadlineConfidence   Float     @default(0) @map("deadline_confidence")
+  deadlineConfirmed    Boolean   @default(false) @map("deadline_confirmed")
+  suggestedTracker     String    @default("TECH") @map("suggested_tracker")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("circular_analyses")
 }
