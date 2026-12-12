@@ -107,10 +107,12 @@ export async function calculateJobMatches(
     });
 
     const corpusIdf = buildCorpusIdf(jobs.map((j) => `${j.title} ${j.description}`));
+    const cvId = cv?.id ?? null;
+    const now = new Date();
 
-    const savedMatches = [];
-    for (const job of jobs) {
-      const evalResult = calculateJobMatch(
+    const evaluated = jobs.map((job) => ({
+      job,
+      evalResult: calculateJobMatch(
         candidateInput,
         {
           id: job.id,
@@ -134,54 +136,65 @@ export async function calculateJobMatches(
         },
         weights,
         corpusIdf
-      );
+      ),
+    }));
 
-      const cvId = cv?.id ?? null;
-      if (cvId) {
-        const upserted = await prisma.jobMatch.upsert({
-          where: {
-            userId_cvId_jobId_algorithmVersion: {
-              userId,
-              cvId,
-              jobId: job.id,
-              algorithmVersion: ALGORITHM_VERSION,
-            },
-          },
-          create: {
-            userId,
-            cvId,
-            jobId: job.id,
-            totalScore: evalResult.totalScore,
-            skillScore: evalResult.skillScore,
-            relevanceScore: evalResult.relevanceScore,
-            experienceScore: evalResult.experienceScore,
-            eligibilityStatus: evalResult.eligibilityStatus,
-            matchedSkills: evalResult.matchedSkills as unknown as Prisma.InputJsonValue,
-            missingSkills: evalResult.missingSkills as unknown as Prisma.InputJsonValue,
-            explanation: evalResult.explanation as unknown as Prisma.InputJsonValue,
-            algorithmVersion: ALGORITHM_VERSION,
-            calculatedAt: new Date(),
-          },
-          update: {
-            totalScore: evalResult.totalScore,
-            skillScore: evalResult.skillScore,
-            relevanceScore: evalResult.relevanceScore,
-            experienceScore: evalResult.experienceScore,
-            eligibilityStatus: evalResult.eligibilityStatus,
-            matchedSkills: evalResult.matchedSkills as unknown as Prisma.InputJsonValue,
-            missingSkills: evalResult.missingSkills as unknown as Prisma.InputJsonValue,
-            explanation: evalResult.explanation as unknown as Prisma.InputJsonValue,
-            calculatedAt: new Date(),
-          },
-          include: { job: true },
-        });
-        savedMatches.push(upserted);
-      } else {
-        await prisma.jobMatch.deleteMany({
-          where: { userId, cvId: null, jobId: job.id, algorithmVersion: ALGORITHM_VERSION },
-        });
-        const created = await prisma.jobMatch.create({
-          data: {
+    let savedMatches: Awaited<ReturnType<typeof prisma.jobMatch.findMany>> = [];
+
+    if (cvId) {
+      const CHUNK = 15;
+      for (let i = 0; i < evaluated.length; i += CHUNK) {
+        const batch = evaluated.slice(i, i + CHUNK);
+        const rows = await Promise.all(
+          batch.map(({ job, evalResult }) =>
+            prisma.jobMatch.upsert({
+              where: {
+                userId_cvId_jobId_algorithmVersion: {
+                  userId,
+                  cvId,
+                  jobId: job.id,
+                  algorithmVersion: ALGORITHM_VERSION,
+                },
+              },
+              create: {
+                userId,
+                cvId,
+                jobId: job.id,
+                totalScore: evalResult.totalScore,
+                skillScore: evalResult.skillScore,
+                relevanceScore: evalResult.relevanceScore,
+                experienceScore: evalResult.experienceScore,
+                eligibilityStatus: evalResult.eligibilityStatus,
+                matchedSkills: evalResult.matchedSkills as unknown as Prisma.InputJsonValue,
+                missingSkills: evalResult.missingSkills as unknown as Prisma.InputJsonValue,
+                explanation: evalResult.explanation as unknown as Prisma.InputJsonValue,
+                algorithmVersion: ALGORITHM_VERSION,
+                calculatedAt: now,
+              },
+              update: {
+                totalScore: evalResult.totalScore,
+                skillScore: evalResult.skillScore,
+                relevanceScore: evalResult.relevanceScore,
+                experienceScore: evalResult.experienceScore,
+                eligibilityStatus: evalResult.eligibilityStatus,
+                matchedSkills: evalResult.matchedSkills as unknown as Prisma.InputJsonValue,
+                missingSkills: evalResult.missingSkills as unknown as Prisma.InputJsonValue,
+                explanation: evalResult.explanation as unknown as Prisma.InputJsonValue,
+                calculatedAt: now,
+              },
+              include: { job: true },
+            })
+          )
+        );
+        savedMatches.push(...rows);
+      }
+    } else {
+      await prisma.jobMatch.deleteMany({
+        where: { userId, cvId: null, algorithmVersion: ALGORITHM_VERSION },
+      });
+      if (evaluated.length > 0) {
+        await prisma.jobMatch.createMany({
+          data: evaluated.map(({ job, evalResult }) => ({
             userId,
             cvId: null,
             jobId: job.id,
@@ -194,11 +207,14 @@ export async function calculateJobMatches(
             missingSkills: evalResult.missingSkills as unknown as Prisma.InputJsonValue,
             explanation: evalResult.explanation as unknown as Prisma.InputJsonValue,
             algorithmVersion: ALGORITHM_VERSION,
-          },
-          include: { job: true },
+            calculatedAt: now,
+          })),
         });
-        savedMatches.push(created);
       }
+      savedMatches = await prisma.jobMatch.findMany({
+        where: { userId, cvId: null, algorithmVersion: ALGORITHM_VERSION },
+        include: { job: true },
+      });
     }
 
     savedMatches.sort((a, b) => b.totalScore - a.totalScore);
@@ -391,6 +407,191 @@ export async function getJobSearchAnalytics(
           topMatches: matches.slice(0, 5),
           approachingDeadlinesCount: approachingDeadlines.length,
           savedJobsCount: savedJobs.length,
+        },
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getJobSearchBundle(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const userId = req.user!.id;
+    const now = new Date();
+    const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    const in7Days = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+    const sources = ['Himalayas', 'Jobicy', 'RemoteOK', 'Remotive'];
+
+    const [
+      profile,
+      cvs,
+      jobs,
+      matches,
+      coverLetters,
+      savedJobsRaw,
+      circulars,
+      discoveredBySource,
+      discoveredTotal,
+      newlyDiscovered24h,
+      applications,
+      latestSyncs,
+    ] = await Promise.all([
+      prisma.candidateProfile.findUnique({ where: { userId } }),
+      prisma.candidateCV.findMany({
+        where: { userId },
+        select: {
+          id: true,
+          fileName: true,
+          fileType: true,
+          fileSize: true,
+          versionNumber: true,
+          extractedData: true,
+          parsingStatus: true,
+          parsingError: true,
+          extractionConfidence: true,
+          isActive: true,
+          uploadedAt: true,
+        },
+        orderBy: [{ isActive: 'desc' }, { uploadedAt: 'desc' }],
+      }),
+      prisma.discoveredJob.findMany({
+        where: { isExpired: false },
+        orderBy: [{ publishedAt: 'desc' }, { lastSyncedAt: 'desc' }],
+        take: 60,
+      }),
+      prisma.jobMatch.findMany({
+        where: { userId },
+        include: { job: true },
+        orderBy: [{ totalScore: 'desc' }, { calculatedAt: 'desc' }],
+        take: 100,
+      }),
+      prisma.coverLetter.findMany({
+        where: { userId },
+        include: { job: { select: { id: true, title: true, company: true } } },
+        orderBy: { updatedAt: 'desc' },
+      }),
+      prisma.savedJob.findMany({
+        where: { userId },
+        include: { job: true },
+        orderBy: { savedAt: 'desc' },
+      }),
+      prisma.circularAnalysis.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'desc' },
+        take: 25,
+      }),
+      prisma.discoveredJob.groupBy({
+        by: ['sourceName'],
+        _count: { id: true },
+      }),
+      prisma.discoveredJob.count({ where: { isExpired: false } }),
+      prisma.discoveredJob.count({ where: { createdAt: { gte: yesterday } } }),
+      prisma.application.findMany({
+        where: { userId },
+        select: { id: true, status: true, deadline: true, updatedAt: true },
+      }),
+      Promise.all(
+        sources.map((sourceName) =>
+          prisma.jobSourceSync.findFirst({
+            where: { sourceName },
+            orderBy: { startedAt: 'desc' },
+          })
+        )
+      ),
+    ]);
+
+    const appMap = new Map(applications.map((a) => [a.id, a]));
+    const savedJobs = savedJobsRaw.map((s) => ({
+      ...s,
+      linkedApplication: s.linkedApplicationId ? appMap.get(s.linkedApplicationId) ?? null : null,
+    }));
+
+    const skillGaps = analyzeSkillGaps(
+      matches.slice(0, 50).map((m) => ({
+        jobTitle: m.job.title,
+        totalScore: m.totalScore,
+        missingSkills: Array.isArray(m.missingSkills)
+          ? (m.missingSkills as { name: string; mandatory: boolean }[])
+          : [],
+      })),
+      profile?.preferredTitles ?? []
+    );
+
+    const sourceCountMap = new Map(discoveredBySource.map((s) => [s.sourceName, s._count.id]));
+    const sourcesStatus = sources.map((sourceName, idx) => ({
+      sourceName,
+      totalJobs: sourceCountMap.get(sourceName) ?? 0,
+      latestSync: latestSyncs[idx] ?? null,
+    }));
+
+    const linkedAppIds = new Set(
+      savedJobsRaw.map((s) => s.linkedApplicationId).filter((id): id is string => Boolean(id))
+    );
+    const appliedFromDiscovery = applications.filter((a) => linkedAppIds.has(a.id));
+    const avgMatchScore =
+      matches.length > 0
+        ? Math.round((matches.reduce((sum, m) => sum + m.totalScore, 0) / matches.length) * 10) / 10
+        : 0;
+
+    const appStatusCounts = new Map<string, number>();
+    for (const a of applications) {
+      appStatusCounts.set(a.status, (appStatusCounts.get(a.status) ?? 0) + 1);
+    }
+    const skillDemand = new Map<string, number>();
+    for (const m of matches) {
+      const reqSkills = Array.isArray(m.job.requiredSkills) ? (m.job.requiredSkills as string[]) : [];
+      for (const s of reqSkills) {
+        skillDemand.set(s, (skillDemand.get(s) ?? 0) + 1);
+      }
+    }
+    const approachingDeadlines = applications.filter(
+      (a) => a.deadline.getTime() >= now.getTime() && a.deadline.getTime() <= in7Days.getTime()
+    );
+
+    res.status(200).json({
+      success: true,
+      data: {
+        profile,
+        cvs,
+        jobs,
+        matches,
+        skillGaps,
+        coverLetters,
+        savedJobs,
+        circulars,
+        sourcesStatus,
+        analytics: {
+          summary: {
+            jobsDiscovered: discoveredTotal,
+            newlyDiscovered24h,
+            jobsSaved: savedJobs.length,
+            jobsApplied: appliedFromDiscovery.length,
+            totalApplications: applications.length,
+            averageMatchScore: avgMatchScore,
+          },
+          bySource: discoveredBySource.map((s) => ({
+            sourceName: s.sourceName,
+            count: s._count.id,
+          })),
+          byApplicationStatus: Array.from(appStatusCounts.entries()).map(([status, count]) => ({
+            status,
+            count,
+          })),
+          skillDemandTrends: Array.from(skillDemand.entries())
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 12)
+            .map(([skill, count]) => ({ skill, count })),
+          dailyReport: {
+            newlyDiscovered24h,
+            topMatches: matches.slice(0, 5),
+            approachingDeadlinesCount: approachingDeadlines.length,
+            savedJobsCount: savedJobs.length,
+          },
         },
       },
     });

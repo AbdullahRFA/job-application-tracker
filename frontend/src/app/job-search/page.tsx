@@ -34,7 +34,7 @@ import { AddToTrackerModal } from '@/components/job-search/AddToTrackerModal';
 import { BangladeshCircularTab } from '@/components/job-search/BangladeshCircularTab';
 import { CvProfileTab } from '@/components/job-search/CvProfileTab';
 import { api, getApiErrorMessage } from '@/lib/api';
-import { invalidateCache } from '@/lib/cache';
+import { getCached, invalidateCache, setCached } from '@/lib/cache';
 import {
   CandidateCV,
   CandidateProfile,
@@ -118,50 +118,59 @@ export default function JobSearchPage() {
   } | null>(null);
 
   const loadAll = useCallback(async () => {
-    setLoading(true);
+    const CACHE_KEY = 'job_search_bundle';
+    const cached = getCached<{
+      profile: CandidateProfile | null;
+      cvs: CandidateCV[];
+      jobs: DiscoveredJob[];
+      matches: JobMatchItem[];
+      skillGaps: SkillGapItem[];
+      coverLetters: CoverLetterItem[];
+      savedJobs: SavedJobItem[];
+      circulars: CircularAnalysisItem[];
+      sourcesStatus: JobSourceStatusItem[];
+      analytics: JobSearchAnalyticsData | null;
+    }>(CACHE_KEY);
+
+    if (cached) {
+      setProfile(cached.profile);
+      setCvs(cached.cvs);
+      setJobs(cached.jobs);
+      setMatches(cached.matches);
+      setSkillGaps(cached.skillGaps);
+      setCoverLetters(cached.coverLetters);
+      setSavedJobs(cached.savedJobs);
+      setCirculars(cached.circulars);
+      setSourcesStatus(cached.sourcesStatus);
+      setAnalytics(cached.analytics);
+      setLoading(false);
+    }
+
     try {
-      const [
-        profRes,
-        cvsRes,
-        jobsRes,
-        matchesRes,
-        gapsRes,
-        clRes,
-        savedRes,
-        circRes,
-        srcRes,
-        anaRes,
-      ] = await Promise.all([
-        api.get('/candidate-profile'),
-        api.get('/cvs'),
-        api.get('/discovered-jobs', { params: { limit: 60 } }),
-        api.get('/job-matches'),
-        api.get('/job-matches/skill-gaps'),
-        api.get('/cover-letters'),
-        api.get('/saved-jobs'),
-        api.get('/circular-analysis'),
-        api.get('/job-sources/status'),
-        api.get('/job-search/analytics'),
-      ]);
+      const res = await api.get('/job-search/bundle');
+      const data = res.data.data;
 
-      setProfile(profRes.data.data.profile);
-      setCvs(cvsRes.data.data.items);
-      setJobs(jobsRes.data.data.items);
-      setMatches(matchesRes.data.data.items);
-      setSkillGaps(gapsRes.data.data.gaps);
-      setCoverLetters(clRes.data.data.items);
-      setSavedJobs(savedRes.data.data.items);
-      setCirculars(circRes.data.data.items);
-      setSourcesStatus(srcRes.data.data.sources);
-      setAnalytics(anaRes.data.data);
+      setProfile(data.profile);
+      setCvs(data.cvs);
+      setJobs(data.jobs);
+      setMatches(data.matches);
+      setSkillGaps(data.skillGaps);
+      setCoverLetters(data.coverLetters);
+      setSavedJobs(data.savedJobs);
+      setCirculars(data.circulars);
+      setSourcesStatus(data.sourcesStatus);
+      setAnalytics(data.analytics);
+      setCached(CACHE_KEY, data);
 
-      if (clRes.data.data.items.length > 0 && !selectedCoverId) {
-        const first = clRes.data.data.items[0] as CoverLetterItem;
+      if (data.coverLetters.length > 0 && !selectedCoverId) {
+        const first = data.coverLetters[0] as CoverLetterItem;
         setSelectedCoverId(first.id);
         setDraftContent(first.content);
       }
     } catch (err) {
-      setError(getApiErrorMessage(err, 'Failed to load Job Search workspace'));
+      if (!cached) {
+        setError(getApiErrorMessage(err, 'Failed to load Job Search workspace'));
+      }
     } finally {
       setLoading(false);
     }

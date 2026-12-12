@@ -29,7 +29,7 @@ import coverLetterRoutes from './routes/coverLetterRoutes';
 import savedJobRoutes from './routes/savedJobRoutes';
 import circularAnalysisRoutes from './routes/circularAnalysisRoutes';
 import { getJobSourcesStatus } from './controllers/jobDiscoveryController';
-import { getJobSearchAnalytics } from './controllers/jobMatchController';
+import { getJobSearchAnalytics, getJobSearchBundle } from './controllers/jobMatchController';
 import { authenticate, optionalAuthenticate, requireVerifiedEmail } from './middlewares/authMiddleware';
 import { errorHandler, notFoundHandler } from './middlewares/errorMiddleware';
 
@@ -86,6 +86,7 @@ app.use('/api/v1/cvs', cvRoutes);
 app.use('/api/v1/discovered-jobs', jobDiscoveryRoutes);
 app.get('/api/v1/job-sources/status', authenticate, requireVerifiedEmail, getJobSourcesStatus);
 app.use('/api/v1/job-matches', jobMatchRoutes);
+app.get('/api/v1/job-search/bundle', authenticate, requireVerifiedEmail, getJobSearchBundle);
 app.get('/api/v1/job-search/analytics', authenticate, requireVerifiedEmail, getJobSearchAnalytics);
 app.use('/api/v1/cover-letters', coverLetterRoutes);
 app.use('/api/v1/saved-jobs', savedJobRoutes);
