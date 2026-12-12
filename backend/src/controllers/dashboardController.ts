@@ -101,13 +101,9 @@ export async function getDashboardSummary(req: Request, res: Response, next: Nex
         return aTime - bTime;
       });
 
-    const urgentReminders48Hours = upcomingDeadlines7Days.filter((a) => {
-      const target =
-        scheduledStatuses.has(a.status) && a.scheduledStageDate
-          ? a.scheduledStageDate
-          : a.deadline;
-      return target.getTime() <= in48Hours.getTime();
-    });
+    const urgentReminders48Hours = upcomingNotApplied7Days.filter(
+      (a) => a.deadline.getTime() <= in48Hours.getTime()
+    );
 
     const byStatus = Object.entries(statusCounts).map(([status, count]) => ({
       status,

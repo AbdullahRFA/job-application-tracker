@@ -502,32 +502,38 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {summary && summary.urgentReminders48Hours.length > 0 && (
-          <div
-            role="status"
-            className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between"
-          >
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
-              <div>
-                <h2 className="text-sm font-semibold text-amber-900">
-                  {summary.urgentReminders48Hours.length} deadline(s) within 48 hours
-                </h2>
-                <p className="text-xs text-amber-800">
-                  {summary.urgentReminders48Hours
-                    .map((a) => `${a.companyName} (${a.jobRole})`)
-                    .join(', ')}
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/applications"
-              className="text-xs font-semibold text-amber-900 underline hover:text-amber-700"
+        {(() => {
+          const urgentUnapplied48h = (summary?.urgentReminders48Hours ?? []).filter(
+            (a) => a.status === 'NOT_APPLIED_YET'
+          );
+          if (urgentUnapplied48h.length === 0) return null;
+          return (
+            <div
+              role="status"
+              className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between"
             >
-              Review now
-            </Link>
-          </div>
-        )}
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
+                <div>
+                  <h2 className="text-sm font-semibold text-amber-900">
+                    {urgentUnapplied48h.length} unapplied deadline(s) within 48 hours
+                  </h2>
+                  <p className="text-xs text-amber-800">
+                    {urgentUnapplied48h
+                      .map((a) => `${a.companyName} (${a.jobRole})`)
+                      .join(', ')}
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/applications"
+                className="text-xs font-semibold text-amber-900 underline hover:text-amber-700"
+              >
+                Review now
+              </Link>
+            </div>
+          );
+        })()}
 
         {loading ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
