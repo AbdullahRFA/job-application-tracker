@@ -56,10 +56,27 @@ const STATUS_LABELS: Record<string, string> = {
   NOT_APPLIED_YET: 'Not Applied',
   APPLIED: 'Applied',
   IN_PROGRESS: 'In Progress',
+  PRELIMINARY_SCHEDULED: 'Preliminary',
+  WRITTEN_SCHEDULED: 'Written',
   INTERVIEW_SCHEDULED: 'Interview',
   OFFER_RECEIVED: 'Offer',
   REJECTED: 'Rejected',
   WITHDRAWN: 'Withdrawn',
+};
+
+const SCHEDULED_STAGE_BADGE: Record<string, { label: string; classes: string }> = {
+  PRELIMINARY_SCHEDULED: {
+    label: 'Preliminary',
+    classes: 'bg-cyan-50 text-cyan-700 ring-1 ring-inset ring-cyan-200',
+  },
+  WRITTEN_SCHEDULED: {
+    label: 'Written Exam',
+    classes: 'bg-violet-50 text-violet-700 ring-1 ring-inset ring-violet-200',
+  },
+  INTERVIEW_SCHEDULED: {
+    label: 'Interview',
+    classes: 'bg-purple-50 text-purple-700 ring-1 ring-inset ring-purple-200',
+  },
 };
 
 export default function DashboardPage() {
@@ -587,10 +604,15 @@ export default function DashboardPage() {
               </div>
 
               <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-base font-semibold text-slate-900">
-                    Upcoming Deadlines (Next 7 Days)
-                  </h2>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-semibold text-slate-900">
+                      Upcoming Deadlines (Next 7 Days)
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Applications not applied yet on the left, and scheduled Preliminary / Written / Interview stages on the right.
+                    </p>
+                  </div>
                   {summary.counters.overdue > 0 && (
                     <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-700">
                       {summary.counters.overdue} overdue
@@ -598,30 +620,117 @@ export default function DashboardPage() {
                   )}
                 </div>
 
-                {summary.upcomingDeadlines7Days.length === 0 ? (
-                  <p className="mt-4 text-sm text-slate-500">
-                    No active deadlines within the next 7 days.
-                  </p>
-                ) : (
-                  <div className="mt-4 divide-y divide-slate-100">
-                    {summary.upcomingDeadlines7Days.map((app) => (
-                      <div
-                        key={app.id}
-                        className="flex flex-wrap items-center justify-between gap-3 py-3"
-                      >
-                        <div>
-                          <p className="text-sm font-semibold text-slate-900">
-                            {app.companyName} — <span className="font-normal text-slate-700">{app.jobRole}</span>
-                          </p>
-                          <p className="text-xs text-slate-500">
-                            Due {new Date(app.deadline).toLocaleString()} • {app.action || 'No next action set'}
-                          </p>
+                {(() => {
+                  const notAppliedList =
+                    summary.upcomingNotApplied7Days ??
+                    summary.upcomingDeadlines7Days.filter((a) => a.status === 'NOT_APPLIED_YET');
+                  const scheduledList =
+                    summary.upcomingScheduled7Days ??
+                    summary.upcomingDeadlines7Days.filter(
+                      (a) =>
+                        a.status === 'PRELIMINARY_SCHEDULED' ||
+                        a.status === 'WRITTEN_SCHEDULED' ||
+                        a.status === 'INTERVIEW_SCHEDULED'
+                    );
+
+                  return (
+                    <div className="mt-4 grid gap-6 lg:grid-cols-2">
+                      {/* Left Part: Not Applied Yet */}
+                      <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-4">
+                        <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
+                          <h3 className="text-sm font-semibold text-slate-900">
+                            Not Applied Yet
+                          </h3>
+                          <span className="rounded-full bg-slate-200/80 px-2 py-0.5 text-xs font-semibold text-slate-700">
+                            {notAppliedList.length}
+                          </span>
                         </div>
-                        <CountdownBadge deadline={app.deadline} status={app.status} />
+
+                        {notAppliedList.length === 0 ? (
+                          <p className="mt-4 text-sm text-slate-500">
+                            No unapplied applications due within the next 7 days.
+                          </p>
+                        ) : (
+                          <div className="mt-2 divide-y divide-slate-200/70">
+                            {notAppliedList.map((app) => (
+                              <div
+                                key={app.id}
+                                className="flex flex-wrap items-center justify-between gap-3 py-3"
+                              >
+                                <div className="min-w-0">
+                                  <p className="text-sm font-semibold text-slate-900">
+                                    {app.companyName} —{' '}
+                                    <span className="font-normal text-slate-700">{app.jobRole}</span>
+                                  </p>
+                                  <p className="text-xs text-slate-500">
+                                    Due {new Date(app.deadline).toLocaleString()} •{' '}
+                                    {app.action || 'Apply before deadline'}
+                                  </p>
+                                </div>
+                                <CountdownBadge deadline={app.deadline} status={app.status} />
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
-                    ))}
-                  </div>
-                )}
+
+                      {/* Right Part: Scheduled Interview / Written / Preliminary */}
+                      <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/30 p-4">
+                        <div className="flex items-center justify-between border-b border-indigo-200/70 pb-2.5">
+                          <h3 className="text-sm font-semibold text-indigo-950">
+                            Scheduled (Preliminary / Written / Interview)
+                          </h3>
+                          <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-700">
+                            {scheduledList.length}
+                          </span>
+                        </div>
+
+                        {scheduledList.length === 0 ? (
+                          <p className="mt-4 text-sm text-slate-500">
+                            No scheduled preliminary, written exam, or interview within the next 7 days.
+                          </p>
+                        ) : (
+                          <div className="mt-2 divide-y divide-indigo-200/50">
+                            {scheduledList.map((app) => {
+                              const eventDate = app.scheduledStageDate || app.deadline;
+                              const badge = SCHEDULED_STAGE_BADGE[app.status];
+                              return (
+                                <div
+                                  key={app.id}
+                                  className="flex flex-wrap items-center justify-between gap-3 py-3"
+                                >
+                                  <div className="min-w-0 space-y-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <p className="text-sm font-semibold text-slate-900">
+                                        {app.companyName} —{' '}
+                                        <span className="font-normal text-slate-700">
+                                          {app.jobRole}
+                                        </span>
+                                      </p>
+                                      {badge && (
+                                        <span
+                                          className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${badge.classes}`}
+                                        >
+                                          {badge.label}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <p className="text-xs text-slate-600">
+                                      {app.scheduledStageDate ? 'Scheduled:' : 'Expected / Deadline:'}{' '}
+                                      {new Date(eventDate).toLocaleString()}
+                                      {app.action ? ` • ${app.action}` : ''}
+                                    </p>
+                                  </div>
+                                  <CountdownBadge deadline={eventDate} status={app.status} />
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
               </section>
             </>
           )
