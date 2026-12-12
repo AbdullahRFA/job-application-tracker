@@ -154,15 +154,17 @@ export function analyzeBangladeshCircular(rawText: string, sourceUrl?: string | 
     .map((l) => l.trim())
     .filter(Boolean);
 
-  const organization =
+  const rawOrg =
     matchLineValue(rawText, ['organization', 'company', 'ministry', 'bank', 'university', 'প্রতিষ্ঠান']) ??
     lines[0] ??
     null;
+  const organization = rawOrg ? rawOrg.slice(0, 120).trim() : null;
 
-  const position =
+  const rawPos =
     matchLineValue(rawText, ['position', 'post', 'job title', 'role', 'designation', 'পদের নাম']) ??
     lines[1] ??
     null;
+  const position = rawPos ? rawPos.slice(0, 120).trim() : null;
 
   const educationReq = matchLineValue(rawText, ['education', 'educational qualification', 'qualification', 'শিক্ষাগত যোগ্যতা']);
   const experienceReq = matchLineValue(rawText, ['experience', 'অভিজ্ঞতা']);

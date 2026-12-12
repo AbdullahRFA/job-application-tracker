@@ -32,16 +32,16 @@ export function AddToTrackerModal({
 
   useEffect(() => {
     if (!open || !job) return;
-    setCompanyName(job.company);
-    setJobRole(job.title);
+    setCompanyName(job.company.slice(0, 120));
+    setJobRole(job.title.slice(0, 120));
     const defaultDt = job.deadline
       ? new Date(job.deadline)
       : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     const offset = defaultDt.getTimezoneOffset() * 60_000;
     setDeadline(new Date(defaultDt.getTime() - offset).toISOString().slice(0, 16));
     setStatus('NOT_APPLIED_YET');
-    setSalaryRange(job.salaryRange ?? '');
-    setAction(`Apply via ${job.sourceName}`);
+    setSalaryRange((job.salaryRange ?? '').slice(0, 120));
+    setAction(`Apply via ${job.sourceName}`.slice(0, 1000));
   }, [open, job]);
 
   if (!open || !job) return null;
@@ -56,14 +56,14 @@ export function AddToTrackerModal({
         targetSavedId = saveRes.data.data.savedJob.id;
       }
       await api.post(`/saved-jobs/${targetSavedId}/create-application`, {
-        companyName,
-        jobRole,
+        companyName: companyName.trim().slice(0, 120),
+        jobRole: jobRole.trim().slice(0, 120),
         deadline: new Date(deadline).toISOString(),
         status,
         jobPostLink: job.applicationUrl,
         jobDescription: job.description.slice(0, 9500),
-        salaryRange: salaryRange.trim() || null,
-        action: action.trim() || null,
+        salaryRange: salaryRange.trim().slice(0, 120) || null,
+        action: action.trim().slice(0, 1000) || null,
       });
       await onCreated();
       onClose();

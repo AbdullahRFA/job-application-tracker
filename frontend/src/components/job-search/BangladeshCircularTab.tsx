@@ -73,14 +73,14 @@ export function BangladeshCircularTab({
     }
     try {
       await api.post('/applications', {
-        companyName: item.organization || 'Bangladesh Organization',
-        jobRole: item.position || 'Circular Position',
+        companyName: (item.organization || 'Bangladesh Organization').slice(0, 120),
+        jobRole: (item.position || 'Circular Position').slice(0, 120),
         deadline: item.deadline,
         status: 'NOT_APPLIED_YET',
         jobPostLink: item.applicationUrl || item.sourceUrl || null,
         jobDescription: item.rawText.slice(0, 5000),
-        salaryRange: item.salary || null,
-        action: item.applicationProcedure || 'Review circular & apply',
+        salaryRange: item.salary ? item.salary.slice(0, 120) : null,
+        action: (item.applicationProcedure || 'Review circular & apply').slice(0, 1000),
       });
       onNotify('Circular added to your Application Tracker!');
     } catch (err) {
