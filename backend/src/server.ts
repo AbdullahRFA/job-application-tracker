@@ -21,7 +21,16 @@ import rmgJobRoutes from './routes/rmgJobRoutes';
 import autonomousJobRoutes from './routes/autonomousJobRoutes';
 import mediaAviationJobRoutes from './routes/mediaAviationJobRoutes';
 import researchAppRoutes from './routes/researchAppRoutes';
-import { optionalAuthenticate } from './middlewares/authMiddleware';
+import candidateProfileRoutes from './routes/candidateProfileRoutes';
+import cvRoutes from './routes/cvRoutes';
+import jobDiscoveryRoutes from './routes/jobDiscoveryRoutes';
+import jobMatchRoutes from './routes/jobMatchRoutes';
+import coverLetterRoutes from './routes/coverLetterRoutes';
+import savedJobRoutes from './routes/savedJobRoutes';
+import circularAnalysisRoutes from './routes/circularAnalysisRoutes';
+import { getJobSourcesStatus } from './controllers/jobDiscoveryController';
+import { getJobSearchAnalytics } from './controllers/jobMatchController';
+import { authenticate, optionalAuthenticate, requireVerifiedEmail } from './middlewares/authMiddleware';
 import { errorHandler, notFoundHandler } from './middlewares/errorMiddleware';
 
 export const app = express();
@@ -72,6 +81,15 @@ app.use('/api/v1/rmg-jobs', rmgJobRoutes);
 app.use('/api/v1/autonomous-jobs', autonomousJobRoutes);
 app.use('/api/v1/media-aviation-jobs', mediaAviationJobRoutes);
 app.use('/api/v1/research-apps', researchAppRoutes);
+app.use('/api/v1/candidate-profile', candidateProfileRoutes);
+app.use('/api/v1/cvs', cvRoutes);
+app.use('/api/v1/discovered-jobs', jobDiscoveryRoutes);
+app.get('/api/v1/job-sources/status', authenticate, requireVerifiedEmail, getJobSourcesStatus);
+app.use('/api/v1/job-matches', jobMatchRoutes);
+app.get('/api/v1/job-search/analytics', authenticate, requireVerifiedEmail, getJobSearchAnalytics);
+app.use('/api/v1/cover-letters', coverLetterRoutes);
+app.use('/api/v1/saved-jobs', savedJobRoutes);
+app.use('/api/v1/circular-analysis', circularAnalysisRoutes);
 
 app.post('/api/v1/analytics/visit', optionalAuthenticate, async (req: Request, res: Response) => {
   try {
