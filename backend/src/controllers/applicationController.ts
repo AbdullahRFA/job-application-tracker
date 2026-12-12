@@ -16,12 +16,22 @@ const TERMINAL_STATUSES = new Set<ApplicationStatus>([
   ApplicationStatus.WITHDRAWN,
 ]);
 
+const SCHEDULED_STATUSES = new Set<ApplicationStatus>([
+  ApplicationStatus.PRELIMINARY_SCHEDULED,
+  ApplicationStatus.WRITTEN_SCHEDULED,
+  ApplicationStatus.INTERVIEW_SCHEDULED,
+]);
+
 export function enrichApplication(app: Application, now = new Date()) {
-  const isOverdue = !TERMINAL_STATUSES.has(app.status) && app.deadline.getTime() < now.getTime();
+  const targetDate =
+    SCHEDULED_STATUSES.has(app.status) && app.scheduledStageDate
+      ? app.scheduledStageDate
+      : app.deadline;
+  const isOverdue = !TERMINAL_STATUSES.has(app.status) && targetDate.getTime() < now.getTime();
   return {
     ...app,
     isOverdue,
-    msRemaining: app.deadline.getTime() - now.getTime(),
+    msRemaining: targetDate.getTime() - now.getTime(),
   };
 }
 

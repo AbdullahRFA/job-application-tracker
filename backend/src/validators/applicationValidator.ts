@@ -41,6 +41,7 @@ export const createApplicationSchema = z.object({
   hrContact: optionalEmailSchema,
   jobDescription: optionalTextSchema(10000),
   approxJoiningDate: optionalDateSchema,
+  scheduledStageDate: optionalDateSchema,
   salaryRange: optionalFlexibleSalarySchema,
   feedback: optionalTextSchema(5000),
   action: optionalTextSchema(1000),

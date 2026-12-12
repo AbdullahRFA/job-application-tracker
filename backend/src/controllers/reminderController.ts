@@ -67,6 +67,8 @@ export async function sendTestReminderForMe(req: Request, res: Response, next: N
             ApplicationStatus.NOT_APPLIED_YET,
             ApplicationStatus.APPLIED,
             ApplicationStatus.IN_PROGRESS,
+            ApplicationStatus.PRELIMINARY_SCHEDULED,
+            ApplicationStatus.WRITTEN_SCHEDULED,
             ApplicationStatus.INTERVIEW_SCHEDULED,
           ],
         },

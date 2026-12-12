@@ -29,11 +29,19 @@ export async function getDashboardSummary(req: Request, res: Response, next: Nex
       NOT_APPLIED_YET: 0,
       APPLIED: 0,
       IN_PROGRESS: 0,
+      PRELIMINARY_SCHEDULED: 0,
+      WRITTEN_SCHEDULED: 0,
       INTERVIEW_SCHEDULED: 0,
       OFFER_RECEIVED: 0,
       REJECTED: 0,
       WITHDRAWN: 0,
     };
+
+    const scheduledStatuses = new Set<ApplicationStatus>([
+      ApplicationStatus.PRELIMINARY_SCHEDULED,
+      ApplicationStatus.WRITTEN_SCHEDULED,
+      ApplicationStatus.INTERVIEW_SCHEDULED,
+    ]);
 
     const monthCounts = new Map<string, number>();
 
@@ -42,7 +50,7 @@ export async function getDashboardSummary(req: Request, res: Response, next: Nex
 
       if (app.status === ApplicationStatus.APPLIED || app.status === ApplicationStatus.IN_PROGRESS) {
         counters.appliedOrInProgress++;
-      } else if (app.status === ApplicationStatus.INTERVIEW_SCHEDULED) {
+      } else if (scheduledStatuses.has(app.status)) {
         counters.interviewsScheduled++;
       } else if (app.status === ApplicationStatus.OFFER_RECEIVED) {
         counters.offersReceived++;
@@ -65,21 +73,41 @@ export async function getDashboardSummary(req: Request, res: Response, next: Nex
       ApplicationStatus.NOT_APPLIED_YET,
       ApplicationStatus.APPLIED,
       ApplicationStatus.IN_PROGRESS,
+      ApplicationStatus.PRELIMINARY_SCHEDULED,
+      ApplicationStatus.WRITTEN_SCHEDULED,
       ApplicationStatus.INTERVIEW_SCHEDULED,
     ]);
 
     const upcomingDeadlines7Days = apps
-      .filter(
-        (a) =>
-          activeStatuses.has(a.status) &&
-          a.deadline.getTime() >= now.getTime() &&
-          a.deadline.getTime() <= in7Days.getTime()
-      )
+      .filter((a) => {
+        if (!activeStatuses.has(a.status)) return false;
+        const target =
+          scheduledStatuses.has(a.status) && a.scheduledStageDate
+            ? a.scheduledStageDate
+            : a.deadline;
+        return target.getTime() >= now.getTime() && target.getTime() <= in7Days.getTime();
+      })
       .map((a) => enrichApplication(a, now));
 
-    const urgentReminders48Hours = upcomingDeadlines7Days.filter(
-      (a) => a.deadline.getTime() <= in48Hours.getTime()
+    const upcomingNotApplied7Days = upcomingDeadlines7Days.filter(
+      (a) => a.status === ApplicationStatus.NOT_APPLIED_YET
     );
+
+    const upcomingScheduled7Days = upcomingDeadlines7Days
+      .filter((a) => scheduledStatuses.has(a.status))
+      .sort((a, b) => {
+        const aTime = (a.scheduledStageDate ?? a.deadline).getTime();
+        const bTime = (b.scheduledStageDate ?? b.deadline).getTime();
+        return aTime - bTime;
+      });
+
+    const urgentReminders48Hours = upcomingDeadlines7Days.filter((a) => {
+      const target =
+        scheduledStatuses.has(a.status) && a.scheduledStageDate
+          ? a.scheduledStageDate
+          : a.deadline;
+      return target.getTime() <= in48Hours.getTime();
+    });
 
     const byStatus = Object.entries(statusCounts).map(([status, count]) => ({
       status,
@@ -95,6 +123,8 @@ export async function getDashboardSummary(req: Request, res: Response, next: Nex
       data: {
         counters,
         upcomingDeadlines7Days,
+        upcomingNotApplied7Days,
+        upcomingScheduled7Days,
         urgentReminders48Hours,
         charts: {
           byStatus,
