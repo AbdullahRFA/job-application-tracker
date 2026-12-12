@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { Calendar, CheckCircle2, FileSearch, Send } from 'lucide-react';
 import { api, getApiErrorMessage } from '@/lib/api';
+import { invalidateCache } from '@/lib/cache';
 import { CircularAnalysisItem } from '@/types/jobSearch';
 
 interface BangladeshCircularTabProps {
@@ -66,23 +67,94 @@ export function BangladeshCircularTab({
     }
   };
 
-  const handleAddToTechTracker = async (item: CircularAnalysisItem) => {
+  const handleAddToTracker = async (item: CircularAnalysisItem) => {
     if (!item.deadline) {
       onError('Please confirm the application deadline before adding to tracker.');
       return;
     }
+    const rawUrl = item.applicationUrl || item.sourceUrl || '';
+    const safeUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : null;
+    const org = (item.organization || 'Bangladesh Organization').slice(0, 120);
+    const pos = (item.position || 'Circular Position').slice(0, 120);
+    const notes = item.rawText.slice(0, 3500);
+
     try {
-      await api.post('/applications', {
-        companyName: (item.organization || 'Bangladesh Organization').slice(0, 120),
-        jobRole: (item.position || 'Circular Position').slice(0, 120),
-        deadline: item.deadline,
-        status: 'NOT_APPLIED_YET',
-        jobPostLink: item.applicationUrl || item.sourceUrl || null,
-        jobDescription: item.rawText.slice(0, 5000),
-        salaryRange: item.salary ? item.salary.slice(0, 120) : null,
-        action: (item.applicationProcedure || 'Review circular & apply').slice(0, 1000),
-      });
-      onNotify('Circular added to your Application Tracker!');
+      if (item.suggestedTracker === 'UNIVERSITY') {
+        await api.post('/university-jobs', {
+          universityName: org,
+          postName: pos,
+          campusLocation: item.location?.slice(0, 200) || null,
+          payScaleOrSalary: item.salary?.slice(0, 160) || null,
+          experienceReq: item.experienceReq?.slice(0, 3000) || null,
+          circularUrl: safeUrl,
+          closingDate: item.deadline,
+          notes,
+        });
+        invalidateCache('university_jobs_list');
+        onNotify('Circular added to University Jobs Tracker!');
+      } else if (item.suggestedTracker === 'GOVT') {
+        await api.post('/govt-jobs', {
+          ministryOrDept: org,
+          postName: pos,
+          educationReq: item.educationReq?.slice(0, 4000) || null,
+          experienceSkills: item.experienceReq?.slice(0, 3000) || null,
+          portalUrl: safeUrl,
+          closingDate: item.deadline,
+          notes,
+        });
+        invalidateCache('govt_jobs_list');
+        onNotify('Circular added to Govt Jobs Tracker!');
+      } else if (item.suggestedTracker === 'BANK') {
+        await api.post('/bank-jobs', {
+          bankName: org,
+          postName: pos,
+          salaryOrGrade: item.salary?.slice(0, 160) || null,
+          minDegreeAndSubject: item.educationReq?.slice(0, 3000) || null,
+          circularUrl: safeUrl,
+          closingDate: item.deadline,
+          notes,
+        });
+        invalidateCache('bank_jobs_list');
+        onNotify('Circular added to Bank Jobs Tracker!');
+      } else if (item.suggestedTracker === 'NGO') {
+        await api.post('/ngo-jobs', {
+          organizationName: org,
+          postName: pos,
+          dutyStation: item.location?.slice(0, 200) || null,
+          salaryOrBand: item.salary?.slice(0, 160) || null,
+          circularUrl: safeUrl,
+          closingDate: item.deadline,
+          notes,
+        });
+        invalidateCache('ngo_jobs_list');
+        onNotify('Circular added to NGO / INGO Tracker!');
+      } else if (item.suggestedTracker === 'RESEARCH') {
+        await api.post('/research-apps', {
+          institutionName: org,
+          projectTitle: pos,
+          countryOrLocation: item.location?.slice(0, 160) || null,
+          stipendOrGrant: item.salary?.slice(0, 250) || null,
+          circularUrl: safeUrl,
+          closingDate: item.deadline,
+          notes,
+        });
+        invalidateCache('research_apps_list');
+        onNotify('Circular added to Research / Thesis / PhD Tracker!');
+      } else {
+        await api.post('/applications', {
+          companyName: org,
+          jobRole: pos,
+          deadline: item.deadline,
+          status: 'NOT_APPLIED_YET',
+          jobPostLink: safeUrl,
+          jobDescription: item.rawText.slice(0, 5000),
+          salaryRange: item.salary ? item.salary.slice(0, 120) : null,
+          action: (item.applicationProcedure || 'Review circular & apply').slice(0, 1000),
+        });
+        invalidateCache('applications_list');
+        invalidateCache('dashboard_summary');
+        onNotify('Circular added to Technical Application Tracker!');
+      }
     } catch (err) {
       onError(getApiErrorMessage(err, 'Failed to add circular to tracker'));
     }
@@ -198,10 +270,10 @@ export function BangladeshCircularTab({
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <button
                 type="button"
-                onClick={() => handleAddToTechTracker(item)}
+                onClick={() => handleAddToTracker(item)}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
               >
-                <Send className="h-3.5 w-3.5" /> Add to Application Tracker
+                <Send className="h-3.5 w-3.5" /> Add to {item.suggestedTracker} Tracker
               </button>
               {TRACKER_ROUTES[item.suggestedTracker] && (
                 <Link
