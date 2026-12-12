@@ -18,7 +18,9 @@ import {
   Landmark,
   Plane,
   Plus,
+  Search,
   Shield,
+  Sparkles,
   Stethoscope,
   XCircle,
   Zap,
@@ -544,6 +546,34 @@ export default function DashboardPage() {
         ) : (
           summary && (
             <>
+              <section aria-label="Job Search Intelligence">
+                <Link
+                  href="/job-search"
+                  className="group flex flex-col gap-3 rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-600 via-indigo-600 to-violet-600 p-5 text-white shadow-sm transition-all hover:shadow-md sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="flex items-start gap-3.5">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25">
+                      <Sparkles className="h-5 w-5 text-white" />
+                    </div>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-base font-bold">Job Search &amp; AI Intelligence</h2>
+                        <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11px] font-semibold">
+                          CV Match • Skill Gaps • Cover Letters
+                        </span>
+                      </div>
+                      <p className="mt-1 text-xs text-indigo-100">
+                        Upload your CV, discover remote &amp; Bangladesh circulars, check 3-state eligibility &amp; match scores, generate evidence-based cover letters, and transfer jobs into your tracker.
+                      </p>
+                    </div>
+                  </div>
+                  <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-xl bg-white px-4 py-2 text-xs font-bold text-indigo-700 shadow-xs transition-transform group-hover:translate-x-0.5 sm:self-center">
+                    <Search className="h-3.5 w-3.5" />
+                    Open Job Search
+                  </span>
+                </Link>
+              </section>
+
               <section aria-label="Summary counters" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
                 {cards.map((card) => {
                   const Icon = card.icon;

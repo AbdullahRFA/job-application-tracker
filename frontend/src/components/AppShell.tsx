@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Search,
   ShieldCheck,
   UserCircle,
   Users,
@@ -73,6 +74,7 @@ export function AppShell({ children, allowedRoles }: AppShellProps) {
 
   const navItems = [
     { href: '/dashboard', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
+    { href: '/job-search', label: 'Job Search', shortLabel: 'Search', icon: Search },
     { href: applicationsHref, label: 'Applications', shortLabel: 'Jobs', icon: Briefcase },
     { href: '/shared-with-me', label: 'Shared With Me', shortLabel: 'Shared', icon: Users },
     { href: '/profile', label: 'Profile & Privacy', shortLabel: 'Profile', icon: UserCircle },
