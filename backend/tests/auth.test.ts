@@ -9,10 +9,11 @@ import {
   verifyPurposeToken,
   verifyRefreshToken,
 } from '../src/utils/jwt';
-import { registerSchema } from '../src/validators/authValidator';
+import { googleLoginSchema, registerSchema } from '../src/validators/authValidator';
 import { requireRole } from '../src/middlewares/authMiddleware';
 import { getSystemSettings, updateSystemSettings } from '../src/services/settingsService';
 import { AppError } from '../src/utils/appError';
+import { normalizeVerifiedGoogleProfile } from '../src/services/googleAuthService';
 
 test('JWT access, refresh, and purpose tokens sign and verify correctly', () => {
   const access = signAccessToken({
@@ -55,6 +56,25 @@ test('registerSchema enforces strong password and valid email', () => {
   if (strong.success) {
     assert.equal(strong.data.email, 'alice@example.com');
   }
+});
+
+test('Google login requires a credential and accepts only verified email claims', () => {
+  assert.equal(googleLoginSchema.safeParse({ credential: '' }).success, false);
+  assert.equal(googleLoginSchema.safeParse({ credential: 'signed-id-token' }).success, true);
+
+  assert.throws(
+    () => normalizeVerifiedGoogleProfile({ sub: 'google-user', email: 'user@example.com', email_verified: false }),
+    (error: unknown) => error instanceof AppError && error.statusCode === 401
+  );
+  assert.deepEqual(
+    normalizeVerifiedGoogleProfile({
+      sub: 'google-user',
+      email: 'User@Example.com',
+      email_verified: true,
+      name: ' Example User ',
+    }),
+    { email: 'user@example.com', name: 'Example User' }
+  );
 });
 
 test('AC-02: requireRole returns 403 AppError when Admin accesses Super Admin route', () => {

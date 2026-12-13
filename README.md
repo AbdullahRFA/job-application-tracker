@@ -44,7 +44,7 @@ The project includes specialized trackers for Bangladesh job circulars and resea
 
 ### Accounts and collaboration
 
-- Register, verify email, sign in, refresh sessions, reset passwords, and update a profile.
+- Register, verify email, sign in with a password or Google, refresh sessions, reset passwords, and update a profile.
 - Choose enabled tracker categories and maintain candidate-profile information.
 - Share application or tracker records using links with view or edit permissions, for all records or selected records.
 - Export personal data and request account deletion.
@@ -145,7 +145,7 @@ Edit `backend/.env` and set at least:
 - `DIRECT_URL` — direct PostgreSQL connection URL used by Prisma migrations.
 - `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` — long, random secrets; replace the development defaults.
 
-Add SMTP and Supabase Storage settings if you need email delivery or avatar uploads. See [Environment variables](#environment-variables) for details.
+Add SMTP and Supabase Storage settings if you need email delivery or avatar uploads. To enable Google sign-in, set `GOOGLE_CLIENT_ID` in `backend/.env` and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` in `frontend/.env.local` to the same Google OAuth 2.0 Web client ID. Add your frontend origin (for example, `http://localhost:3000`) as an authorized JavaScript origin in Google Cloud. See [Environment variables](#environment-variables) for details.
 
 ### Apply migrations and seed roles
 
@@ -182,6 +182,7 @@ Backend settings are loaded from `backend/.env`. Do not commit environment files
 | `JWT_REFRESH_SECRET` | Yes in production | Signs refresh tokens. The development fallback must not be used in production. |
 | `PORT` | No | API port; defaults to `4000`. |
 | `FRONTEND_URL` | No | Allowed frontend origin for credentialed CORS and links in email; defaults to `http://localhost:3000`. |
+| `GOOGLE_CLIENT_ID` | For Google sign-in | Google OAuth 2.0 Web client ID used by the API to verify Google ID tokens. |
 | `NODE_ENV` | No | Runtime mode. Production requires explicit JWT secrets. |
 | `JWT_ACCESS_EXPIRES_IN` | No | Access-token lifetime; defaults to `2h`. |
 | `JWT_REFRESH_EXPIRES_IN` | No | Refresh-token lifetime; defaults to `30d`. |
@@ -202,6 +203,7 @@ Frontend:
 | Variable | Required | Purpose |
 | --- | :---: | --- |
 | `NEXT_PUBLIC_API_URL` | No | API base URL, including `/api/v1`; defaults to `http://localhost:4000/api/v1`. |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | For Google sign-in | Same Google OAuth 2.0 Web client ID as `GOOGLE_CLIENT_ID`; enables the Google sign-in button. |
 
 ## Database and migrations
 

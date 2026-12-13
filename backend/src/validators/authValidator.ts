@@ -25,6 +25,10 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
+export const googleLoginSchema = z.object({
+  credential: z.string().min(1, 'Google credential is required').max(8192),
+});
+
 export const emailOnlySchema = z.object({
   email: z.string().trim().email('Valid email address is required').toLowerCase(),
 });

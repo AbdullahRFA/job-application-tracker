@@ -20,6 +20,7 @@ interface AuthContextValue {
   idleNotice: string | null;
   clearIdleNotice: () => void;
   login: (email: string, password: string) => Promise<User>;
+  loginWithGoogle: (credential: string) => Promise<User>;
   logout: (reason?: string) => Promise<void>;
   refreshUser: () => Promise<void>;
   setUser: React.Dispatch<React.SetStateAction<User | null>>;
@@ -34,6 +35,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [idleNotice, setIdleNotice] = useState<string | null>(null);
   const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const router = useRouter();
+  const clearIdleNotice = useCallback(() => setIdleNotice(null), []);
 
   const refreshUser = useCallback(async () => {
     const hasToken = Boolean(getStoredToken() || getStoredRefreshToken());
@@ -145,6 +147,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return loggedInUser;
   };
 
+  const loginWithGoogle = useCallback(async (credential: string): Promise<User> => {
+    setIdleNotice(null);
+    invalidateCache();
+    const res = await api.post('/auth/google', { credential });
+    const {
+      accessToken,
+      refreshToken,
+      user: loggedInUser,
+      sessionIdleTimeoutMinutes: timeout,
+    } = res.data.data;
+    if (accessToken) setStoredToken(accessToken);
+    if (refreshToken) setStoredRefreshToken(refreshToken);
+    if (typeof timeout === 'number') setSessionIdleTimeoutMinutes(timeout);
+    setUser(loggedInUser);
+    setCached('auth_user', loggedInUser);
+    return loggedInUser;
+  }, []);
+
   return (
     <AuthContext.Provider
       value={{
@@ -152,8 +172,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         sessionIdleTimeoutMinutes,
         idleNotice,
-        clearIdleNotice: () => setIdleNotice(null),
+        clearIdleNotice,
         login,
+        loginWithGoogle,
         logout,
         refreshUser,
         setUser,

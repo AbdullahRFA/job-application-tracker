@@ -1,6 +1,7 @@
 import { CookieOptions, NextFunction, Request, Response } from 'express';
+import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcrypt';
-import { UserStatus } from '@prisma/client';
+import { Prisma, UserStatus } from '@prisma/client';
 import { prisma } from '../config/db';
 import { env } from '../config/env';
 import { AppError } from '../utils/appError';
@@ -14,8 +15,10 @@ import {
 import { getSystemSettings } from '../services/settingsService';
 import { logActivity } from '../services/activityService';
 import { sendPasswordResetEmail, sendVerificationEmail } from '../services/emailService';
+import { verifyGoogleCredential } from '../services/googleAuthService';
 import {
   emailOnlySchema,
+  googleLoginSchema,
   loginSchema,
   registerSchema,
   resetPasswordSchema,
@@ -50,6 +53,11 @@ const USER_PROFILE_SELECT = {
   enabledTrackers: true,
   createdAt: true,
   lastLoginAt: true,
+} as const;
+
+const GOOGLE_LOGIN_USER_SELECT = {
+  ...USER_PROFILE_SELECT,
+  deletedAt: true,
 } as const;
 
 function getCookieOptions(maxAgeMs: number): CookieOptions {
@@ -312,6 +320,94 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
           locationLng: user.locationLng,
           enabledTrackers: user.enabledTrackers,
         },
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function googleLogin(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { credential } = googleLoginSchema.parse(req.body);
+    const profile = await verifyGoogleCredential(credential);
+    const now = new Date();
+    let user = await prisma.user.findUnique({
+      where: { email: profile.email },
+      select: GOOGLE_LOGIN_USER_SELECT,
+    });
+
+    if (!user) {
+      const passwordHash = await bcrypt.hash(randomBytes(32).toString('hex'), env.BCRYPT_ROUNDS);
+      try {
+        user = await prisma.user.create({
+          data: {
+            name: profile.name,
+            email: profile.email,
+            passwordHash,
+            isEmailVerified: true,
+            ...(profile.picture ? { avatarUrl: profile.picture } : {}),
+          },
+          select: GOOGLE_LOGIN_USER_SELECT,
+        });
+      } catch (error) {
+        if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') {
+          throw error;
+        }
+        user = await prisma.user.findUnique({
+          where: { email: profile.email },
+          select: GOOGLE_LOGIN_USER_SELECT,
+        });
+        if (!user) throw error;
+      }
+    }
+
+    if (user.deletedAt !== null) {
+      throw new AppError('User account not found', 404);
+    }
+    if (user.status === UserStatus.SUSPENDED) {
+      throw new AppError('Your account has been suspended. Please contact an administrator.', 403);
+    }
+
+    const authenticatedUser = await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        isEmailVerified: true,
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+        lastLoginAt: now,
+      },
+      select: USER_PROFILE_SELECT,
+    });
+
+    const settings = getSystemSettings();
+    const accessToken = signAccessToken({
+      sub: user.id,
+      email: authenticatedUser.email,
+      role: authenticatedUser.role,
+      name: authenticatedUser.name,
+      isEmailVerified: authenticatedUser.isEmailVerified,
+    });
+    const refreshToken = signRefreshToken(authenticatedUser.id);
+
+    await logActivity({
+      userId: authenticatedUser.id,
+      actionType: 'LOGIN',
+      entity: 'Auth',
+      ipAddress: getClientIp(req),
+      metadata: { provider: 'GOOGLE' },
+    });
+
+    res.cookie('accessToken', accessToken, getCookieOptions(2 * 60 * 60 * 1000));
+    res.cookie('refreshToken', refreshToken, getCookieOptions(30 * 24 * 60 * 60 * 1000));
+    res.status(200).json({
+      success: true,
+      message: 'Login successful',
+      data: {
+        accessToken,
+        refreshToken,
+        sessionIdleTimeoutMinutes: settings.sessionIdleTimeoutMinutes,
+        user: authenticatedUser,
       },
     });
   } catch (err) {

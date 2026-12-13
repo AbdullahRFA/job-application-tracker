@@ -5,6 +5,7 @@ import {
   exportPersonalData,
   forgotPassword,
   getMe,
+  googleLogin,
   login,
   logout,
   refresh,
@@ -35,6 +36,7 @@ router.post('/verify-email', verifyEmail);
 router.get('/verify-email', verifyEmail);
 router.post('/resend-verification', authRateLimiter, resendVerification);
 router.post('/login', authRateLimiter, login);
+router.post('/google', authRateLimiter, googleLogin);
 router.post('/refresh', refresh);
 router.post('/logout', authenticate, logout);
 router.post('/forgot-password', authRateLimiter, forgotPassword);
