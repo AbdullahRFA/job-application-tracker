@@ -338,10 +338,6 @@ Contributions, bug reports, and documentation improvements are welcome.
 6. Never commit `.env` files, credentials, personal data, or uploaded CVs.
 7. Open a pull request with a clear summary, testing performed, and screenshots for user-facing changes when helpful.
 
-## Contributors
-
-Thank you to everyone who contributes to JobTrack. See the [contributors page](https://github.com/AbdullahRFA/job-application-tracker/graphs/contributors) for the contributors recorded on GitHub.
-
 ## Author
 
 **Abdullah Nazmus-Sakib**
